@@ -13,6 +13,16 @@ function vestir(visual) {
 }
 vestir(ler('visual', {}));
 
+let nivelAntes = null;
+
+/** Atualiza o nível no topo, avisa quando ele sobe e marca o link do passe se há recompensa para pegar. */
+function mostrarNivel({ nivel, passe }) {
+  for (const lugar of document.querySelectorAll('[data-nivel]')) lugar.textContent = `Nível ${nivel.numero}`;
+  if (nivelAntes !== null && nivel.numero > nivelAntes) avisar(`Você subiu para o nível ${nivel.numero}!`);
+  nivelAntes = nivel.numero;
+  for (const atalho of document.querySelectorAll('nav a[href="passe.html"]')) atalho.classList.toggle('tem-novidade', passe.etapa > passe.pego);
+}
+
 /**
  * Monta a moldura em volta do <main> da página.
  * Com exigeLogin, quem não entrou vai para a tela de login, e a página só começa depois que
@@ -33,7 +43,10 @@ export async function montarPagina({ exigeLogin = false } = {}) {
   }
 
   if (!usuario) vestir({});
-  window.addEventListener('carteira', (evento) => vestir(evento.detail.visual));
+  window.addEventListener('carteira', (evento) => {
+    vestir(evento.detail.visual);
+    mostrarNivel(evento.detail);
+  });
 
   document.body.prepend(
     criar('a', { classe: 'pular', href: '#conteudo', texto: 'Ir para o conteúdo' }),
@@ -79,6 +92,7 @@ function menuLateral(pagina, usuario) {
   if (usuario) {
     navegacao.append(
       link('carteira.html', '<span class="mini mini-conta">C</span>Carteira', pagina === 'carteira'),
+      link('passe.html', '<span class="mini mini-conta">P</span>Passe do mês', pagina === 'passe'),
       link('loja.html', '<span class="mini mini-conta">L</span>Loja', pagina === 'loja'),
       criar('button', { classe: 'menu-item', type: 'button', html: '<span class="mini mini-sair">×</span>Sair', onclick: sairDaConta }),
     );
@@ -111,6 +125,7 @@ function topo(pagina, usuario) {
 
   barra.append(
     criar('span', { classe: 'ola', texto: `Oi, ${usuario.nome.split(' ')[0]}` }),
+    criar('a', { classe: 'nivel-topo', href: 'passe.html', 'data-nivel': true }),
     montarPresente(pagina),
     criar('a', { classe: 'saldo', href: 'carteira.html', 'aria-label': 'Abrir carteira' },
       criar('span', { classe: 'ficha', 'aria-hidden': 'true' }), valor, criar('span', { classe: 'saldo-rotulo', texto: 'fichas' })),
@@ -120,14 +135,24 @@ function topo(pagina, usuario) {
 
 function menuDoCelular(pagina, usuario) {
   const emJogo = JOGOS.some((jogo) => jogo.id === pagina);
-  return criar('nav', { classe: 'celular', 'aria-label': 'Menu do celular' },
-    link('index.html', 'Início', pagina === 'inicio', ''),
-    link('index.html#jogos', 'Jogos', emJogo, ''),
-    link('online.html', 'Online', pagina === 'online', ''),
-    usuario && link('loja.html', 'Loja', pagina === 'loja', ''),
-    usuario
-      ? link('carteira.html', 'Carteira', pagina === 'carteira', '')
-      : link('entrar.html', 'Entrar', pagina === 'entrar' || pagina === 'cadastro', ''));
+  const menu = criar('nav', { classe: 'celular', 'aria-label': 'Menu do celular' });
+  if (usuario) { // cabem cinco: para o início, o caminho é o logo no topo
+    menu.append(
+      link('index.html#jogos', 'Jogos', emJogo || pagina === 'inicio', ''),
+      link('online.html', 'Online', pagina === 'online', ''),
+      link('passe.html', 'Passe', pagina === 'passe', ''),
+      link('loja.html', 'Loja', pagina === 'loja', ''),
+      link('carteira.html', 'Carteira', pagina === 'carteira', ''),
+    );
+  } else {
+    menu.append(
+      link('index.html', 'Início', pagina === 'inicio', ''),
+      link('index.html#jogos', 'Jogos', emJogo, ''),
+      link('online.html', 'Online', pagina === 'online', ''),
+      link('entrar.html', 'Entrar', pagina === 'entrar' || pagina === 'cadastro', ''),
+    );
+  }
+  return menu;
 }
 
 function rodape() {

@@ -33,6 +33,16 @@
   --verso-tamanho: .44;
   --verso-desenho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='20' cy='20' r='17' fill='%23ffc226'/%3E%3Ccircle cx='20' cy='20' r='11' fill='%232536d6'/%3E%3Ccircle cx='20' cy='20' r='5' fill='%23ffc226'/%3E%3C/svg%3E");
 }
+.verso-espadas {
+  --verso-cor: #2b1550;
+  --verso-tamanho: .36;
+  --verso-desenho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-14 -10 128 120' width='40' height='40'%3E%3Cpath fill='%23b69cff' d='M50 5C64 26 92 42 92 63c0 13-9 21-20 21-7 0-13-3-17-8 1 8 4 14 9 19H36c5-5 8-11 9-19-4 5-10 8-17 8C17 84 8 76 8 63 8 42 36 26 50 5Z'/%3E%3C/svg%3E");
+}
+.verso-confete {
+  --verso-cor: var(--creme);
+  --verso-tamanho: .5;
+  --verso-desenho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cg stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M9 12l7 5M42 46l8-3' stroke='%23f4472e'/%3E%3Cpath d='M34 9l-3 8M10 45l7 4' stroke='%232536d6'/%3E%3Cpath d='M51 21l-8 3M28 53l-2-8' stroke='%232cc295'/%3E%3Cpath d='M25 30l8 2M54 6l1 0M6 29l1 0' stroke='%23e09a00'/%3E%3C/g%3E%3C/svg%3E");
+}
 
 /* ---------- Toalha da mesa ---------- */
 :root, .mesa-classica {
@@ -61,9 +71,16 @@
   --mesa-casa: #a8730a;
   --mesa-desenho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M28 2 54 28 28 54 2 28Z' fill='none' stroke='%23ffc226' stroke-opacity='.32' stroke-width='2'/%3E%3Cpath d='M28 18 38 28 28 38 18 28Z' fill='%23ffc226' fill-opacity='.22'/%3E%3C/svg%3E");
 }
+.mesa-tarde {
+  --mesa-cor: #5a2a86;
+  --mesa-borda: #37165a;
+  --mesa-casa: #8a4fc0;
+  --mesa-desenho: linear-gradient(#ff9d4d00 30%, #e0567077 78%, #f08a4a99);
+}
 
 /* ---------- Avião: cada variável é uma dobra do papel ---------- */
 :root, .aviao-classico { --papel: var(--creme); --papel-claro: #fffaf0; --papel-sombra: #e6d3a8; --papel-fundo: #bfa974; }
 .aviao-hortela { --papel: #6fe3bd; --papel-claro: #b3f5de; --papel-sombra: #2cc295; --papel-fundo: #16805f; }
 .aviao-seda { --papel: #ff9dbb; --papel-claro: #ffd0de; --papel-sombra: #ef6b95; --papel-fundo: #b23a63; }
 .aviao-dourado { --papel: #ffc226; --papel-claro: #ffe9a8; --papel-sombra: #dd9300; --papel-fundo: #8f5a00; }
+.aviao-jornal { --papel: #d9d9d2; --papel-claro: #f4f4ee; --papel-sombra: #a5a59d; --papel-fundo: #6b6b66; }

@@ -1,4 +1,4 @@
--- Banco do Espadilha no Supabase.
+-- Banco do Espadilha no Supabase. Ordem dos arquivos: banco, mesas, loja, passe e carteira.
 -- Fica no mesmo projeto do Canto do Cupim, por isso tudo aqui começa com "espadilha_".
 -- O login usa a tabela auth.users, que é do próprio Supabase. A senha nunca passa por estas tabelas.
 
@@ -37,26 +37,6 @@ create policy "cada um ve as proprias apostas" on public.espadilha_apostas
 -- São o único jeito de mudar o saldo. "security definer" deixa a função gravar nas tabelas,
 -- e auth.uid() garante que ela só mexe na conta de quem chamou.
 -- "for update" trava a carteira durante a conta, para duas abas não gastarem as mesmas fichas.
-
--- Devolve saldo e histórico. No primeiro acesso, cria a carteira com 1.000 fichas.
--- loja.sql troca esta função por uma que devolve também o presente do dia e o visual em uso.
-create function public.espadilha_carteira() returns jsonb
-language plpgsql security definer set search_path = ''
-as $$
-declare
-  eu uuid := auth.uid();
-begin
-  if eu is null then raise exception 'Entre na sua conta para jogar.'; end if;
-  insert into public.espadilha_perfis (user_id) values (eu) on conflict do nothing;
-
-  return jsonb_build_object(
-    'saldo', (select saldo from public.espadilha_perfis where user_id = eu),
-    'historico', coalesce((
-      select jsonb_agg(to_jsonb(a) - 'user_id' order by a.data desc)
-      from (select * from public.espadilha_apostas where user_id = eu order by data desc limit 200) a
-    ), '[]'::jsonb)
-  );
-end $$;
 
 -- Tira as fichas do saldo e abre a aposta. Devolve o novo saldo.
 -- O id vem do site: se a internet cair e o pedido for repetido, a aposta não é cobrada duas vezes.
@@ -150,7 +130,7 @@ as $$
 $$;
 
 -- Só quem entrou na conta pode chamar as funções.
-revoke execute on function public.espadilha_carteira(), public.espadilha_apostar(uuid, text, numeric),
+revoke execute on function public.espadilha_apostar(uuid, text, numeric),
   public.espadilha_aumentar(uuid, numeric), public.espadilha_pagar(uuid, numeric), public.espadilha_recarregar() from public, anon;
-grant execute on function public.espadilha_carteira(), public.espadilha_apostar(uuid, text, numeric),
+grant execute on function public.espadilha_apostar(uuid, text, numeric),
   public.espadilha_aumentar(uuid, numeric), public.espadilha_pagar(uuid, numeric), public.espadilha_recarregar() to authenticated;

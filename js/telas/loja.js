@@ -1,7 +1,8 @@
 // Tela da loja. Preços e donos vêm do banco (supabase/loja.sql), e o visual está em css/itens.css.
-import { comprarItem, lerCarteira, lerLoja, usarItem } from '../banco.js';
-import { AVIAO } from '../desenhos.js';
+import { comprarItem, lerCarteira, lerLoja, recarregarFichas, usarItem } from '../banco.js';
+import { amostraDoItem } from '../desenhos.js';
 import { montarPagina } from '../layout.js';
+import { SALDO_INICIAL } from '../regras/carteira.js';
 import { achar, avisar, criar, fichas } from '../util.js';
 
 const PRATELEIRAS = [
@@ -9,18 +10,22 @@ const PRATELEIRAS = [
   { tipo: 'mesa', nome: 'Toalhas de mesa' },
   { tipo: 'aviao', nome: 'Aviões' },
 ];
-const CARTA = '<div class="carta carta-verso"></div>';
-const AMOSTRAS = {
-  verso: CARTA + CARTA,
-  mesa: CARTA + CARTA,
-  aviao: `<svg viewBox="-60 -40 125 85">${AVIAO}</svg>`,
-};
 
 let itens = [];
 let ocupado = false; // true enquanto o banco responde
 
+/** Prateleira das fichas: todos os jeitos de conseguir mais, sem pagar. */
+function desenharFichas({ saldo, presente, passe }) {
+  const paraPegar = passe.etapa - passe.pego;
+  achar('#recarregar').disabled = saldo >= SALDO_INICIAL;
+  achar('#texto-presente').textContent = presente.disponivel ? 'O de hoje está esperando por você.' : `Já pego hoje. Amanhã vale ${fichas(presente.amanha)}.`;
+  achar('#presente').disabled = !presente.disponivel;
+  achar('#texto-passe').textContent = paraPegar > 0 ? `Você tem ${paraPegar} ${paraPegar === 1 ? 'etapa' : 'etapas'} para pegar.` : 'Jogue qualquer rodada para avançar.';
+}
+
 function desenhar() {
   const { saldo, visual } = lerCarteira();
+  desenharFichas(lerCarteira());
   const comFoco = document.activeElement?.closest('[data-item]')?.dataset.item;
   achar('#prateleiras').replaceChildren(...PRATELEIRAS.map(({ tipo, nome }) => criar('section', {},
     criar('h2', { texto: nome }),
@@ -28,7 +33,7 @@ function desenhar() {
       // Sem nada escolhido, vale o clássico, que é o item de preço 0.
       const emUso = visual[tipo] ? visual[tipo] === item.id : item.preco === 0;
       return criar('article', { classe: `item ${emUso ? 'em-uso' : ''}`, tabindex: -1, 'data-item': item.id },
-        criar('div', { classe: `amostra amostra-${tipo} ${item.id}`, 'aria-hidden': 'true', html: AMOSTRAS[tipo] }),
+        amostraDoItem(item),
         criar('h3', { texto: item.nome }),
         criar('p', { classe: 'item-preco', texto: precoDo(item) }),
         botaoDo(item, emUso, saldo));
@@ -39,9 +44,10 @@ function desenhar() {
   }
 }
 
-function precoDo({ tem, preco, dia }) {
+function precoDo({ tem, preco, dia, etapa }) {
   if (tem) return preco === 0 ? 'Vem com a conta' : 'Seu';
-  return preco === null ? `Só no presente do dia ${dia}` : `${fichas(preco)} fichas`;
+  if (preco !== null) return `${fichas(preco)} fichas`;
+  return etapa ? `Etapa ${etapa} do passe` : `Só no presente do dia ${dia}`;
 }
 
 function botaoDo(item, emUso, saldo) {
@@ -94,6 +100,8 @@ if (await montarPagina({ exigeLogin: true })) {
   try {
     itens = await lerLoja();
     desenhar();
+    achar('#recarregar').addEventListener('click', () => enviar(recarregarFichas, `Pronto: você tem ${fichas(SALDO_INICIAL)} fichas de novo.`));
+    achar('#presente').addEventListener('click', () => achar('.presente-botao').click());
     window.addEventListener('carteira', async () => {
       if (ocupado) return;
       itens = await lerLoja().catch(() => itens); // o presente do dia também pode trazer item

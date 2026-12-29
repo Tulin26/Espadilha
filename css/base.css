@@ -130,6 +130,12 @@ main { grid-area: conteudo; min-width: 0; overflow-x: clip; }
 }
 .topo .marca { display: none; margin-right: auto; }
 .ola { color: var(--texto-suave); }
+.nivel-topo { padding: 7px 14px; border-radius: 99px; background: var(--noite-clara); font-weight: 700; text-decoration: none; }
+.nivel-topo:hover { background: var(--azul); }
+.nivel-topo:empty { display: none; }
+/* Bolinha no link do passe quando há recompensa para pegar. */
+.tem-novidade::after { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--gema); }
+.lateral .tem-novidade::after { margin-left: auto; }
 .saldo {
   display: inline-flex;
   align-items: center;
@@ -303,7 +309,7 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: l
   .topo .marca { display: inline-flex; min-width: 32px; overflow: hidden; } /* com saldo grande, o nome encolhe e o logo fica */
   .topo .botao { min-height: 42px; padding: 8px 14px; white-space: nowrap; }
   .topo .botao-claro { display: none; } /* no celular, o link Entrar fica no menu de baixo */
-  .ola, .saldo-rotulo { display: none; }
+  .ola, .saldo-rotulo, .nivel-topo { display: none; }
   .presente-botao { padding: 6px 9px; }
   .presente-botao span { display: none; }
   .celular {
@@ -317,8 +323,9 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: l
     background: var(--noite);
     border-top: 1px solid #ffffff2b;
   }
-  .celular a { display: grid; place-items: center; border-block: 3px solid transparent; font-weight: 700; text-decoration: none; }
+  .celular a { position: relative; display: grid; place-items: center; border-block: 3px solid transparent; font-weight: 700; text-decoration: none; }
   .celular a[aria-current='page'] { border-top-color: var(--gema); }
+  .celular .tem-novidade::after { position: absolute; top: 8px; right: 10px; }
   .conta { grid-template-columns: 1fr; min-height: 0; }
   .conta-lado { display: none; }
   .resumo { grid-template-columns: 1fr 1fr; }

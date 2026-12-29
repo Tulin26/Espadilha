@@ -19,9 +19,29 @@
   <main id="conteudo" class="loja">
     <header>
       <h1>Loja</h1>
-      <p>Troque suas fichas de mentira por um visual novo. Os itens mudam só a sua tela e não aumentam a chance de ganhar.</p>
+      <p>Pegue mais fichas de graça e troque por um visual novo. Os itens mudam só a sua tela e não aumentam a chance de ganhar.</p>
       <p id="recado" role="status"></p>
     </header>
+    <section>
+      <h2>Fichas</h2>
+      <div class="fichas-gratis">
+        <article>
+          <h3>Recarga grátis</h3>
+          <p>Completa seu saldo até 1.000 fichas quando ele estiver abaixo disso.</p>
+          <button class="botao" type="button" id="recarregar" disabled>Recarregar</button>
+        </article>
+        <article>
+          <h3>Presente do dia</h3>
+          <p id="texto-presente"></p>
+          <button class="botao" type="button" id="presente" disabled>Abrir presente</button>
+        </article>
+        <article>
+          <h3>Passe do mês</h3>
+          <p id="texto-passe"></p>
+          <a class="botao" href="passe.html">Ver o passe</a>
+        </article>
+      </div>
+    </section>
     <div id="prateleiras" class="loja-prateleiras"></div>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>

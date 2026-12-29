@@ -98,6 +98,11 @@ export const AVIAO = `
     <polygon points="-46,-26 52,0 -30,-2" fill="var(--papel-claro)"/>
   </g>`;
 
+/** Amostras dos itens, usadas na loja e no passe. A cor vem da classe com o id do item (css/itens.css). */
+const VERSO = '<div class="carta carta-verso"></div>';
+const AMOSTRAS = { verso: VERSO + VERSO, mesa: VERSO + VERSO, aviao: `<svg viewBox="-60 -40 125 85">${AVIAO}</svg>` };
+export const amostraDoItem = ({ id, tipo }) => criar('div', { classe: `amostra amostra-${tipo} ${id}`, 'aria-hidden': 'true', html: AMOSTRAS[tipo] });
+
 const casa = (x, y, conteudo = '', cor = '#ffffff22') =>
   `<rect x="${x}" y="${y}" width="50" height="50" rx="11" fill="${cor}"/>${conteudo}`;
 const dentroDaCasa = (desenho, x, y, tamanho = 38) =>

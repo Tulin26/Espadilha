@@ -1,0 +1,67 @@
+-- Carteira do Espadilha. Rode por último: junta o que os outros arquivos criaram.
+-- Devolve em um pedido só tudo que as páginas mostram: saldo, histórico, presente do dia, visual em uso, nível e passe.
+-- No primeiro acesso, cria a carteira com 1.000 fichas.
+create function public.espadilha_carteira() returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  eu uuid := auth.uid();
+  hoje date := public.espadilha_hoje();
+  perfil public.espadilha_perfis;
+  dia_atual integer;
+  comeco integer;
+  nivel integer;
+begin
+  if eu is null then raise exception 'Entre na sua conta para jogar.'; end if;
+  insert into public.espadilha_perfis (user_id) values (eu) on conflict do nothing;
+  select * into perfil from public.espadilha_perfis where user_id = eu;
+
+  dia_atual := case
+    when perfil.ultimo_presente = hoje then perfil.dias_seguidos          -- já pegou o de hoje
+    when perfil.ultimo_presente = hoje - 1 then perfil.dias_seguidos + 1  -- veio ontem: a sequência continua
+    else 1                                                                -- pulou um dia: recomeça
+  end;
+  comeco := (dia_atual - 1) / 7 * 7 + 1; -- primeiro dia da semana que aparece na tela
+
+  nivel := public.espadilha_nivel(perfil.xp);
+  if perfil.passe_mes is distinct from public.espadilha_mes() then -- mês novo, passe novo
+    perfil.passe_xp := 0;
+    perfil.passe_pego := 0;
+  end if;
+
+  return jsonb_build_object(
+    'saldo', perfil.saldo,
+    'historico', coalesce((
+      select jsonb_agg(to_jsonb(a) - 'user_id' order by a.data desc)
+      from (select * from public.espadilha_apostas where user_id = eu order by data desc limit 200) a
+    ), '[]'::jsonb),
+    'presente', jsonb_build_object(
+      'dia', dia_atual,
+      'disponivel', perfil.ultimo_presente is distinct from hoje,
+      'amanha', public.espadilha_valor_do_dia(dia_atual + 1),
+      'semana', (
+        select jsonb_agg(jsonb_build_object(
+          'dia', d, 'fichas', public.espadilha_valor_do_dia(d),
+          'item', (select i.nome from public.espadilha_itens i where i.dia = d)
+        ) order by d)
+        from generate_series(comeco, comeco + 6) d
+      )
+    ),
+    'visual', coalesce((
+      select jsonb_object_agg(i.tipo, i.id)
+      from public.espadilha_compras c join public.espadilha_itens i on i.id = c.item
+      where c.user_id = eu and c.em_uso
+    ), '{}'::jsonb),
+    'nivel', jsonb_build_object(
+      'numero', nivel, 'xp', perfil.xp,
+      'de', public.espadilha_xp_do_nivel(nivel), 'ate', public.espadilha_xp_do_nivel(nivel + 1)
+    ),
+    'passe', jsonb_build_object(
+      'xp', perfil.passe_xp, 'etapa', public.espadilha_etapa(perfil.passe_xp), 'pego', perfil.passe_pego,
+      'fim', (public.espadilha_mes() + interval '1 month - 1 day')::date
+    )
+  );
+end $$;
+
+revoke execute on function public.espadilha_carteira() from public, anon;
+grant execute on function public.espadilha_carteira() to authenticated;

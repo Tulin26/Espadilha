@@ -41,7 +41,11 @@ begin
     'codigo', m.codigo,
     'versao', m.versao,
     'agora', floor(extract(epoch from clock_timestamp()) * 1000),
-    'visao', case when m.versao is distinct from p_versao then l.visao end
+    'visao', case when m.versao is distinct from p_versao then l.visao end,
+    'niveis', ( -- nível de quem está em cada lugar (passe.sql)
+      select jsonb_object_agg(p->>'lugar', public.espadilha_nivel(f.xp))
+      from jsonb_array_elements(m.estado->'pessoas') p join public.espadilha_perfis f on f.user_id = (p->>'id')::uuid
+    )
   ) into resposta
   from public.espadilha_lugares l join public.espadilha_mesas m on m.id = l.mesa_id
   where l.user_id = eu;

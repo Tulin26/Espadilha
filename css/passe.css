@@ -1,0 +1,47 @@
+/* Página do passe: a carta do nível e as 20 etapas, em fileiras de cinco. A última carta de cada fileira traz um item. */
+.passe { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 34px; max-width: 980px; padding: clamp(20px, 3vw, 36px); }
+.passe h2 { font-size: 1.7rem; }
+.passe-apoio { margin: 6px 0 14px; color: var(--texto-suave); }
+
+.nivel { display: flex; align-items: center; gap: clamp(16px, 3vw, 28px); padding: clamp(18px, 3vw, 28px); border-radius: var(--raio); background: var(--estampa), var(--azul); }
+.nivel > div { flex: 1; min-width: 0; }
+.nivel-carta { display: grid; place-items: center; width: clamp(68px, 12vw, 92px); aspect-ratio: 5 / 7; flex: none; border-radius: 10px; background: var(--creme); color: var(--noite); font: 400 clamp(1.9rem, 5vw, 2.7rem)/1 var(--titulo); transform: rotate(-6deg); box-shadow: 0 3px 0 #0003; }
+progress { display: block; width: 100%; height: 14px; margin: 12px 0 8px; border: 0; border-radius: 99px; overflow: hidden; background: var(--azul-escuro); appearance: none; }
+progress::-webkit-progress-bar { background: var(--azul-escuro); }
+progress::-webkit-progress-value { border-radius: 99px; background: var(--gema); transition: width .5s; }
+progress::-moz-progress-bar { border-radius: 99px; background: var(--gema); }
+
+.passe-topo { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 24px; }
+.passe-topo h1 { margin-bottom: 8px; font-size: clamp(2.2rem, 4vw, 3rem); }
+.passe-topo p, .passe-regra { color: var(--texto-suave); }
+.passe-recado { min-height: 1.5em; margin: 10px 0; color: var(--gema); font-weight: 700; }
+.passe-regra { margin-top: 16px; font-size: .92rem; }
+
+.etapas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.5fr); gap: 10px; }
+.etapas li { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; min-height: 132px; padding: 10px 6px; border: 2px solid transparent; border-radius: 12px; background: var(--noite-clara); text-align: center; }
+.etapas li:nth-child(5n) { padding: 8px; }
+.etapas .numero, .etapas .estado { font-size: .84rem; font-weight: 600; }
+.etapas .valor { align-self: center; font-size: 1.3rem; line-height: 1.1; }
+.etapas .valor small { display: block; margin-top: 3px; font-size: .8rem; font-weight: 600; }
+.etapas .amostra { width: 100%; height: 66px; margin: 4px 0; }
+.etapas .amostra .carta { --l: 40px; }
+.etapas .amostra .carta:first-child { transform: translateX(-13px) rotate(-10deg); }
+.etapas .amostra .carta:last-child { transform: translateX(13px) rotate(8deg); }
+.etapas .amostra svg { height: 54px; }
+.etapas .liberada { background: var(--gema); color: var(--noite); }
+.etapas .pega { background: var(--creme); color: var(--noite); }
+.etapas .proxima { border-color: var(--gema); }
+
+.xp-jogos { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.xp-jogos a { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 9px 12px; border-radius: 12px; background: var(--noite-clara); font-weight: 600; text-decoration: none; }
+.xp-jogos a:hover { background: var(--azul); }
+.xp-jogos strong { margin-left: auto; color: var(--gema); white-space: nowrap; }
+
+@media (max-width: 560px) {
+  .etapas { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .etapas li { min-height: 96px; padding: 8px 3px; }
+  .etapas li:nth-child(5n) { grid-column: 1 / -1; grid-template: 'numero amostra' auto 'valor amostra' 1fr 'estado amostra' auto / 1fr 1fr; column-gap: 12px; padding: 10px; }
+  .etapas li:nth-child(5n) .amostra { grid-area: amostra; height: 100%; min-height: 84px; margin: 0; }
+  .etapas .valor { font-size: 1.1rem; }
+  .passe-topo .botao { width: 100%; }
+}

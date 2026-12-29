@@ -13,8 +13,9 @@ create table public.espadilha_itens (
   nome   text not null,
   preco  numeric,  -- 0 é o visual que todo mundo já tem; vazio é item que não se vende
   dia    integer,  -- ganha o item quem chegar a este número de dias seguidos
+  etapa  integer,  -- ganha o item quem chegar a esta etapa do passe (passe.sql)
   -- A recarga grátis vai até 1.000 fichas. Acima disso, só dá para comprar jogando ou voltando todo dia.
-  check (preco = 0 or preco > 1000 or (preco is null and dia is not null))
+  check (preco = 0 or preco > 1000 or (preco is null and (dia is not null or etapa is not null)))
 );
 
 insert into public.espadilha_itens (id, tipo, nome, preco, dia) values
@@ -34,6 +35,12 @@ insert into public.espadilha_itens (id, tipo, nome, preco, dia) values
   ('aviao-hortela',  'aviao', 'Papel hortelã',     2000,  null),
   ('aviao-seda',     'aviao', 'Papel de seda',     3500,  null),
   ('aviao-dourado',  'aviao', 'Papel dourado',     12000, null);
+
+insert into public.espadilha_itens (id, tipo, nome, etapa) values
+  ('aviao-jornal',   'aviao', 'Folha de jornal',   5),
+  ('verso-espadas',  'verso', 'Noite de espadas',  10),
+  ('mesa-tarde',     'mesa',  'Fim de tarde',      15),
+  ('verso-confete',  'verso', 'Confete',           20);
 
 -- Itens de cada pessoa. Quem não tem nenhum em uso vê o visual clássico.
 create table public.espadilha_compras (
@@ -59,54 +66,6 @@ as $$ select (now() at time zone 'America/Sao_Paulo')::date $$;
 create function public.espadilha_valor_do_dia(p_dia integer) returns integer
 language sql immutable set search_path = ''
 as $$ select 200 * p_dia $$;
-
--- Mesma função de banco.sql, agora com o presente do dia e o visual em uso.
-create or replace function public.espadilha_carteira() returns jsonb
-language plpgsql security definer set search_path = ''
-as $$
-declare
-  eu uuid := auth.uid();
-  hoje date := public.espadilha_hoje();
-  perfil public.espadilha_perfis;
-  dia_atual integer;
-  comeco integer;
-begin
-  if eu is null then raise exception 'Entre na sua conta para jogar.'; end if;
-  insert into public.espadilha_perfis (user_id) values (eu) on conflict do nothing;
-  select * into perfil from public.espadilha_perfis where user_id = eu;
-
-  dia_atual := case
-    when perfil.ultimo_presente = hoje then perfil.dias_seguidos          -- já pegou o de hoje
-    when perfil.ultimo_presente = hoje - 1 then perfil.dias_seguidos + 1  -- veio ontem: a sequência continua
-    else 1                                                                -- pulou um dia: recomeça
-  end;
-  comeco := (dia_atual - 1) / 7 * 7 + 1; -- primeiro dia da semana que aparece na tela
-
-  return jsonb_build_object(
-    'saldo', perfil.saldo,
-    'historico', coalesce((
-      select jsonb_agg(to_jsonb(a) - 'user_id' order by a.data desc)
-      from (select * from public.espadilha_apostas where user_id = eu order by data desc limit 200) a
-    ), '[]'::jsonb),
-    'presente', jsonb_build_object(
-      'dia', dia_atual,
-      'disponivel', perfil.ultimo_presente is distinct from hoje,
-      'amanha', public.espadilha_valor_do_dia(dia_atual + 1),
-      'semana', (
-        select jsonb_agg(jsonb_build_object(
-          'dia', d, 'fichas', public.espadilha_valor_do_dia(d),
-          'item', (select i.nome from public.espadilha_itens i where i.dia = d)
-        ) order by d)
-        from generate_series(comeco, comeco + 6) d
-      )
-    ),
-    'visual', coalesce((
-      select jsonb_object_agg(i.tipo, i.id)
-      from public.espadilha_compras c join public.espadilha_itens i on i.id = c.item
-      where c.user_id = eu and c.em_uso
-    ), '{}'::jsonb)
-  );
-end $$;
 
 -- Dá o presente de hoje e devolve a carteira. Repetir o pedido no mesmo dia não dá nada a mais.
 create function public.espadilha_pegar_presente() returns jsonb
@@ -140,9 +99,9 @@ create function public.espadilha_loja() returns jsonb
 language sql stable security definer set search_path = ''
 as $$
   select jsonb_agg(jsonb_build_object(
-    'id', i.id, 'tipo', i.tipo, 'nome', i.nome, 'preco', i.preco, 'dia', i.dia,
+    'id', i.id, 'tipo', i.tipo, 'nome', i.nome, 'preco', i.preco, 'dia', i.dia, 'etapa', i.etapa,
     'tem', i.preco is not distinct from 0 or c.item is not null
-  ) order by i.preco nulls last, i.dia)
+  ) order by i.preco nulls last, i.dia, i.etapa)
   from public.espadilha_itens i
   left join public.espadilha_compras c on c.item = i.id and c.user_id = auth.uid();
 $$;

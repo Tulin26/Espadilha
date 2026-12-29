@@ -1,4 +1,4 @@
-// Banco de fichas: conversa com as funções do Supabase que estão em supabase/banco.sql e supabase/loja.sql.
+// Banco de fichas: conversa com as funções do Supabase que estão em supabase/ (banco.sql, loja.sql, passe.sql e carteira.sql).
 //
 // Quem decide o saldo é sempre o banco. A página guarda uma cópia da carteira para desenhar a tela.
 import { abrirAposta, aumentarAposta, criarCarteira, encerrarAposta } from './regras/carteira.js';
@@ -45,6 +45,7 @@ export function pagar(id, retorno) {
     const nova = encerrarAposta(carteira, id, retorno);
     const saldo = await chamar('espadilha_pagar', { p_id: id, p_retorno: retorno });
     guardar({ ...nova, saldo });
+    carregarCarteira().catch(() => {}); // a rodada deu XP: busca o nível e o passe novos
   }).catch((erro) => {
     console.error(erro);
     avisar('O resultado desta rodada não foi salvo, porque o banco de fichas não respondeu.');
@@ -62,6 +63,11 @@ export const pegarPresente = () => naFila(async () => guardar(await chamar('espa
 export const lerLoja = () => chamar('espadilha_loja');
 export const comprarItem = (id) => naFila(async () => guardar(await chamar('espadilha_comprar', { p_item: id })));
 export const usarItem = (id) => naFila(async () => guardar(await chamar('espadilha_usar', { p_item: id })));
+
+/** Etapas do passe do mês e quanto XP cada jogo dá. */
+export const lerPasse = () => chamar('espadilha_passe');
+/** Entrega todas as etapas já alcançadas. O banco não entrega a mesma duas vezes. */
+export const pegarPasse = () => naFila(async () => guardar(await chamar('espadilha_pegar_passe')));
 
 function guardar(nova) {
   carteira = { ...carteira, ...nova }; // as apostas só mudam saldo e histórico; o resto continua

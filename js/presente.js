@@ -5,7 +5,7 @@ import { PRESENTE } from './desenhos.js';
 import { achar, criar, fichas } from './util.js';
 
 // Nas páginas dos jogos a janela não abre sozinha, para não atrapalhar a rodada.
-const ABRE_SOZINHA = ['inicio', 'carteira', 'loja'];
+const ABRE_SOZINHA = ['inicio', 'carteira', 'loja', 'passe'];
 const JA_ABRIU = 'espadilha:presente';
 
 /** Cria a janela e devolve o botão que vai no topo da página. */

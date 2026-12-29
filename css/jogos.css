@@ -214,13 +214,15 @@
 .mesa-dados .atalho, #sair-mesa { padding-inline: 14px; }
 .codigo strong { letter-spacing: .12em; color: var(--gema); }
 .sentados { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
-.sentados li > :not(.nome) { flex: none; }
+.sentados li > :not(.nome, .vazio) { flex: none; }
 #mesa .erro:empty { display: none; }
 #mesa .painel { grid-template-columns: minmax(0, 1fr); }
 .sentados li { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 4px 10px; border-radius: 10px; background: var(--noite); }
 .sentados li > :last-child:not(:first-child) { margin-left: auto; }
 .sentados .eu { box-shadow: inset 3px 0 var(--gema); }
-.sentados .nome { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sentados .nome { font-weight: 700; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sentados .nome small { display: block; color: var(--texto-suave); font-weight: 600; }
+.sentados .vazio { line-height: 1.2; }
 .sentados .atalho { min-height: 34px; padding: 0 10px; font-size: .85rem; }
 .dupla { flex: none; padding: 1px 8px; border-radius: 6px; font-size: .78rem; font-weight: 700; }
 .dupla-0 { background: var(--gema); color: var(--noite); }

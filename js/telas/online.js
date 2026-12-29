@@ -17,6 +17,7 @@ const parametros = new URLSearchParams(location.search);
 let jogoEscolhido = Object.hasOwn(OPCOES, parametros.get('jogo') ?? '') ? parametros.get('jogo') : 'poker';
 
 let visao = null; // o que o servidor deixa esta pessoa ver; null quando está no saguão
+let niveis = {}; // nível da pessoa de cada lugar
 let codigo = null;
 let versao = null;
 let diferenca = 0; // relógio do servidor menos o deste aparelho
@@ -125,12 +126,20 @@ async function andarSeVenceu() {
 
 function receber(resposta) {
   diferenca = resposta.agora - Date.now();
+  if (resposta.niveis) mostrarNiveis(resposta.niveis);
   if (!resposta.visao || (versao !== null && resposta.versao < versao)) return;
   const faseAntes = visao?.fase;
   ({ codigo, versao, visao } = resposta);
   if (!faseAntes) scrollTo(0, 0); // acabou de sentar
   if (faseAntes !== visao.fase || visao.jogo === 'poker') carregarCarteira().catch(() => {});
   desenharMesa();
+}
+
+/** O nível vem do banco a cada pergunta, mesmo quando a mesa não mudou. */
+function mostrarNiveis(novos) {
+  if (JSON.stringify(novos) === JSON.stringify(niveis)) return;
+  niveis = novos;
+  if (visao) desenharLugares();
 }
 
 function deixarMesa() {
@@ -210,7 +219,7 @@ function desenharMesa() {
   else botao.textContent = pronto ? 'Cancelar' : `Apostar ${emFichas(visao.aposta)}`;
   if (pronto && visao.fase === 'espera' && !visao.partida) botao.textContent = 'Cancelar';
 
-  achar('#sentados').replaceChildren(...Array.from({ length: visao.lugares }, (_, lugar) => linhaDoLugar(lugar)));
+  desenharLugares();
   desenharPalco(achar('#palco'), visao);
   desenharMinhasCartas(achar('#minhas-cartas'), visao, enviarJogada);
 
@@ -236,15 +245,20 @@ function mostrarAcoes() {
 /** A "jogada" vai junto para o servidor ignorar um clique repetido. */
 const enviarJogada = (jogar) => pedir({ acao: 'jogar', jogada: visao.jogada, jogar });
 
+function desenharLugares() {
+  achar('#sentados').replaceChildren(...Array.from({ length: visao.lugares }, (_, lugar) => linhaDoLugar(lugar)));
+}
+
 function linhaDoLugar(lugar) {
   const pessoa = visao.pessoas.find((p) => p.lugar === lugar);
   const emDuplas = visao.jogo === 'truco' && visao.lugares === 4;
   const linha = criar('li', { classe: pessoa?.eu ? 'eu' : '' });
   if (emDuplas) linha.append(criar('span', { classe: `dupla dupla-${lugar % 2}`, texto: `Dupla ${lugar % 2 + 1}` }));
   linha.append(criar('span', { classe: pessoa ? 'nome' : 'vazio', texto: pessoa ? `${pessoa.nome}${pessoa.eu ? ' (você)' : ''}` : visao.robos ? 'Livre ou robô' : 'Livre' }));
+  if (pessoa && niveis[lugar]) achar('.nome', linha).append(criar('small', { texto: `Nível ${niveis[lugar]}` }));
   if (pessoa) linha.append(criar('span', { classe: pessoa.pronto ? 'ganhou' : 'vazio', texto: pessoa.pronto ? 'Pronto' : 'Olhando' }));
   else if (emDuplas && visao.fase === 'espera') {
-    linha.append(criar('button', { classe: 'atalho', type: 'button', texto: 'Mudar para cá', onclick: () => pedir({ acao: 'lugar', lugar }) }));
+    linha.append(criar('button', { classe: 'atalho', type: 'button', texto: 'Trocar', 'aria-label': `Trocar para o lugar ${lugar + 1}, da dupla ${lugar % 2 + 1}`, onclick: () => pedir({ acao: 'lugar', lugar }) }));
   }
   return linha;
 }
