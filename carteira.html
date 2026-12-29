@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carteira | Espadilha</title>
+  <meta name="description" content="Saldo de fichas fictícias e histórico de apostas.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#11154a">
+  <link rel="icon" href="img/espadilha.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+</head>
+<body data-pagina="carteira">
+  <main id="conteudo" class="carteira">
+    <section class="carteira-saldo">
+      <div>
+        <h1>Suas fichas</h1>
+        <p class="carteira-valor" id="saldo"></p>
+      </div>
+      <div class="carteira-acoes">
+        <button class="botao" type="button" id="recarregar">Recarregar grátis</button>
+        <p id="aviso-recarga" role="status"></p>
+      </div>
+    </section>
+
+    <dl class="resumo">
+      <div><dt>Rodadas</dt><dd id="rodadas"></dd></div>
+      <div><dt>Apostado</dt><dd id="apostado"></dd></div>
+      <div><dt>Voltou para você</dt><dd id="retorno"></dd></div>
+      <div><dt>Resultado</dt><dd id="resultado"></dd></div>
+    </dl>
+
+    <section>
+      <div class="historico-topo">
+        <h2>Histórico de apostas</h2>
+        <select id="filtro" aria-label="Filtrar por jogo"><option value="">Todos os jogos</option></select>
+      </div>
+      <p class="vazio">Mostra as últimas 200 apostas. Se você sair no meio de uma rodada, ela fica como “Não terminou” e a aposta não volta.</p>
+      <div class="tabela">
+        <table>
+          <thead><tr><th scope="col">Jogo</th><th scope="col">Data</th><th scope="col">Apostado</th><th scope="col">Voltou</th><th scope="col">Resultado</th></tr></thead>
+          <tbody id="linhas"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <button class="botao botao-claro" type="button" id="sair" style="justify-self: start">Sair da conta</button>
+  </main>
+  <script type="module" src="js/telas/carteira.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+// Pequenas funções usadas por várias telas.
+
+const formatoFichas = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+const formatoMultiplicador = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export const fichas = (valor) => formatoFichas.format(valor);
+/** Quantidade com o nome certo: "1 ficha" ou "50 fichas". */
+export const emFichas = (valor) => `${fichas(valor)} ${valor === 1 ? 'ficha' : 'fichas'}`;
+export const vezes = (valor) => `${formatoMultiplicador.format(valor)}x`;
+
+/** Resultado com sinal: +50 ou −20. */
+export function comSinal(valor) {
+  if (valor === 0) return '0';
+  return `${valor > 0 ? '+' : '−'}${fichas(Math.abs(valor))}`;
+}
+
+export const esperar = (ms) => new Promise((pronto) => { setTimeout(pronto, ms); });
+
+export const achar = (seletor, dentro = document) => dentro.querySelector(seletor);
+
+/**
+ * Cria um elemento. O texto entra por textContent, então nomes digitados
+ * pelo usuário nunca são interpretados como HTML.
+ */
+export function criar(tag, { classe, texto, html, ...atributos } = {}, ...filhos) {
+  const elemento = document.createElement(tag);
+  if (classe) elemento.className = classe;
+  if (texto !== undefined) elemento.textContent = texto;
+  if (html !== undefined) elemento.innerHTML = html; // use só com HTML escrito no próprio código
+  for (const [nome, valor] of Object.entries(atributos)) {
+    if (nome.startsWith('on')) elemento.addEventListener(nome.slice(2), valor);
+    else if (valor === true) elemento.setAttribute(nome, '');
+    else if (valor !== false && valor != null) elemento.setAttribute(nome, valor);
+  }
+  elemento.append(...filhos.filter(Boolean));
+  return elemento;
+}
+
+/** Pede confirmação do navegador se a pessoa tentar sair no meio de uma rodada. */
+export function avisarAoSair(temRodadaAberta) {
+  window.addEventListener('beforeunload', (evento) => {
+    if (temRodadaAberta()) evento.preventDefault();
+  });
+}
+
+/** Mostra as mensagens de erro ao lado de cada campo de um formulário. */
+export function mostrarErros(formulario, erros) {
+  for (const espaco of formulario.querySelectorAll('[data-erro]')) {
+    const mensagem = erros[espaco.dataset.erro] ?? '';
+    espaco.textContent = mensagem;
+    const campo = formulario.elements[espaco.dataset.erro];
+    if (campo) campo.setAttribute('aria-invalid', String(Boolean(mensagem)));
+  }
+  const primeiro = Object.keys(erros).find((nome) => formulario.elements[nome]);
+  if (primeiro) formulario.elements[primeiro].focus();
+}

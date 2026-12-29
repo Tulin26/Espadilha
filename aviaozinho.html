@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aviãozinho | Espadilha</title>
+  <meta name="description" content="Aviãozinho com fichas fictícias: retire antes que ele suma.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#11154a">
+  <link rel="icon" href="img/espadilha.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/jogos.css">
+</head>
+<body data-pagina="aviaozinho">
+  <main id="conteudo" class="jogo">
+    <header class="jogo-cabeca">
+      <h1>Aviãozinho</h1>
+      <details class="ajuda">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Aposte e solte o avião. O multiplicador sobe enquanto ele voa.</li>
+          <li>Retire antes que ele suma para receber a aposta vezes o multiplicador.</li>
+          <li>Com a retirada automática, o jogo retira sozinho no valor que você escolher.</li>
+          <li>O ponto em que o avião some é sorteado antes da decolagem. As rodadas passadas não ajudam a prever a próxima.</li>
+          <li>Em média, voltam 97 de cada 100 fichas apostadas.</li>
+        </ul>
+      </details>
+    </header>
+
+    <section class="painel" aria-label="Aposta">
+      <div id="aposta-espaco"></div>
+      <div>
+        <label for="alvo">Retirar sozinho em (opcional)</label>
+        <input type="number" id="alvo" min="1.01" step="any" placeholder="Ex.: 2" inputmode="decimal" aria-describedby="erro-alvo">
+        <p class="erro" id="erro-alvo" role="alert"></p>
+      </div>
+      <button class="botao botao-largo" type="button" id="principal">Apostar e decolar</button>
+    </section>
+
+    <section class="palco palco-voo" id="palco" aria-label="Voo">
+      <ul class="voos" id="voos" aria-label="Últimos voos"></ul>
+      <svg class="ceu" viewBox="0 0 800 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <path class="vento" d="M0 262H800M0 372H800" />
+        <path class="vento" d="M60 316H800M-90 418H800" />
+        <path class="rastro" id="rastro" />
+        <g id="aviao"><g id="aviao-dentro"></g></g>
+      </svg>
+      <div class="voo-numero">
+        <strong id="numero">1,00x</strong>
+        <p class="recado" id="recado" role="status"></p>
+      </div>
+    </section>
+
+    <section class="ultimas-caixa"><h2>Suas últimas rodadas</h2><ul class="ultimas" id="ultimas"></ul></section>
+  </main>
+  <script type="module" src="js/telas/aviaozinho.js"></script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blackjack | Espadilha</title>
+  <meta name="description" content="Blackjack com fichas fictícias contra a banca.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#11154a">
+  <link rel="icon" href="img/espadilha.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/jogos.css">
+</head>
+<body data-pagina="blackjack">
+  <main id="conteudo" class="jogo">
+    <header class="jogo-cabeca">
+      <h1>Blackjack</h1>
+      <details class="ajuda">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Chegue mais perto de 21 do que a banca. Passou de 21, perdeu.</li>
+          <li>J, Q e K valem 10. O ás vale 11 ou 1, o que for melhor.</li>
+          <li>Ás com carta de valor 10 logo de cara é blackjack e paga 3 para 2.</li>
+          <li>Dobrar coloca mais uma aposta igual e dá só mais uma carta.</li>
+          <li>A banca compra até ter 17 e para. São seis baralhos, embaralhados a cada rodada.</li>
+        </ul>
+      </details>
+    </header>
+
+    <section class="painel" aria-label="Aposta">
+      <div id="aposta-espaco"></div>
+      <button class="botao botao-largo" type="button" id="dar">Dar as cartas</button>
+      <div class="acoes" id="acoes" hidden>
+        <button class="botao" type="button" id="pedir">Pedir</button>
+        <button class="botao botao-tomate" type="button" id="parar">Parar</button>
+        <button class="botao botao-claro inteiro" type="button" id="dobrar">Dobrar</button>
+      </div>
+    </section>
+
+    <section class="palco palco-blackjack" aria-label="Mesa">
+      <div class="lado">
+        <span class="placa">Banca <span id="total-banca"></span></span>
+        <div class="mao" id="banca"></div>
+      </div>
+      <p class="recado" id="recado" role="status">Faça sua aposta para começar.</p>
+      <div class="lado">
+        <div class="mao" id="jogador"></div>
+        <span class="placa">Você <span id="total-jogador"></span></span>
+      </div>
+    </section>
+
+    <section class="ultimas-caixa"><h2>Suas últimas rodadas</h2><ul class="ultimas" id="ultimas"></ul></section>
+  </main>
+  <script type="module" src="js/telas/blackjack.js"></script>
+</body>
+</html>

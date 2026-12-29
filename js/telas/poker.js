@@ -1,0 +1,209 @@
+// Tela do Poker. As regras ficam em js/regras/poker.js e os robôs em js/regras/poker-bot.js.
+import { apostar, aumentar, lerCarteira, pagar } from '../banco.js';
+import { criarCarta, esquecerCartas } from '../desenhos.js';
+import { montarPagina } from '../layout.js';
+import { mostrarUltimas } from '../painel-aposta.js';
+import { decidirAcao } from '../regras/poker-bot.js';
+import { avaliarMao } from '../regras/poker-maos.js';
+import { acoesPossiveis, agir, iniciarMao, somarPote } from '../regras/poker.js';
+import { achar, avisarAoSair, criar, esperar, emFichas, fichas } from '../util.js';
+
+const EU = 0; // a pessoa sempre ocupa o assento 0
+const ROBOS = ['Dona Lurdes', 'Seu Nonato', 'Tião'];
+const BLINDS_POR_PESSOA = 100;
+
+let estado = null;
+let botao = 0;
+let acoes = []; // última ação de cada assento, em texto
+let minhaAposta = null; // { id, total, pilhaInicial }
+
+const jogando = () => estado !== null && estado.fase !== 'fim';
+
+function iniciar() {
+  achar('#nova').addEventListener('click', comecar);
+  achar('#desistir').addEventListener('click', () => minhaJogada({ tipo: 'desistir' }));
+  achar('#pagar').addEventListener('click', () => {
+    minhaJogada({ tipo: acoesPossiveis(estado).podePassar ? 'passar' : 'pagar' });
+  });
+  achar('#aumentar').addEventListener('click', () => minhaJogada({ tipo: 'aumentar', valor: achar('#valor').valueAsNumber }));
+  achar('#valor').addEventListener('input', desenharAumento);
+  for (const atalho of document.querySelectorAll('[data-pote]')) {
+    atalho.addEventListener('click', () => escolherAumento(atalho.dataset.pote));
+  }
+  avisarAoSair(jogando);
+  mostrarUltimas('poker');
+  desenhar();
+}
+
+function comecar() {
+  const blind = Number(achar('#blind').value);
+  const pilha = Math.min(Math.floor(lerCarteira().saldo), blind * BLINDS_POR_PESSOA);
+  if (pilha < blind) {
+    achar('#erro-mesa').textContent = `Esta mesa pede pelo menos ${emFichas(blind)}. Escolha outra ou recarregue na carteira.`;
+    return;
+  }
+  achar('#erro-mesa').textContent = '';
+  esquecerCartas();
+
+  const jogadores = [{ nome: 'Você', pilha }, ...ROBOS.map((nome) => ({ nome, pilha: blind * BLINDS_POR_PESSOA }))];
+  botao = (botao + 1) % jogadores.length;
+  estado = iniciarMao({ jogadores, botao, blind });
+  acoes = estado.jogadores.map((j) => (j.total > 0 ? `Blind ${fichas(j.total)}` : ''));
+  minhaAposta = { id: null, total: 0, pilhaInicial: pilha };
+  colocarNoPote(estado.jogadores[EU].total);
+  dizer('Cartas na mesa.');
+  continuar();
+}
+
+/** Tira da carteira as fichas que a pessoa acabou de colocar no pote. */
+function colocarNoPote(valor) {
+  if (valor === 0) return;
+  if (minhaAposta.id === null) minhaAposta.id = apostar('poker', valor);
+  else aumentar(minhaAposta.id, valor);
+  minhaAposta.total += valor;
+}
+
+function minhaJogada(acao) {
+  if (estado.vez !== EU) return;
+  const opcoes = acoesPossiveis(estado);
+  const custo = { desistir: 0, passar: 0, pagar: opcoes.valorParaPagar, aumentar: acao.valor - estado.jogadores[EU].naRodada }[acao.tipo];
+  try {
+    colocarNoPote(custo);
+  } catch (erro) {
+    dizer(erro.message, 'perdeu'); // pode acontecer se o saldo foi gasto em outra aba
+    return;
+  }
+  aplicar(acao);
+  continuar();
+}
+
+function aplicar(acao) {
+  const quem = estado.vez;
+  const fase = estado.fase;
+  const { valorParaPagar } = acoesPossiveis(estado);
+  const primeiraAposta = estado.maiorAposta === 0;
+  estado = agir(estado, acao);
+
+  if (estado.fase !== fase && estado.fase !== 'fim') acoes = acoes.map((texto) => (texto === 'Desistiu' ? texto : ''));
+  else {
+    acoes[quem] = {
+      desistir: 'Desistiu',
+      passar: 'Passou',
+      pagar: `Pagou ${fichas(valorParaPagar)}`,
+      aumentar: `${primeiraAposta ? 'Apostou' : 'Foi a'} ${fichas(acao.valor)}`,
+    }[acao.tipo];
+  }
+  if (acao.tipo === 'desistir') acoes[quem] = 'Desistiu';
+}
+
+/** Joga pelos robôs até chegar a vez da pessoa ou a mão acabar. */
+async function continuar() {
+  desenhar();
+  while (jogando() && estado.vez !== EU) {
+    await esperar(estado.jogadores[EU].desistiu ? 250 : 850); // acelera se a pessoa já saiu
+    aplicar(decidirAcao(estado));
+    desenhar();
+  }
+  if (jogando()) dizer('Sua vez.');
+  else encerrar();
+}
+
+function encerrar() {
+  const { ganhos, maos } = estado.resultado;
+  const recebido = estado.jogadores[EU].pilha - (minhaAposta.pilhaInicial - minhaAposta.total);
+  if (minhaAposta.id !== null) pagar(minhaAposta.id, recebido);
+
+  const lucro = recebido - minhaAposta.total;
+  const vencedores = estado.jogadores.flatMap((j, i) => (ganhos[i] > 0 ? [i] : []));
+  const nomeDaMao = maos[vencedores[0]] ? ` com ${maos[vencedores[0]].nome.toLowerCase()}` : '';
+  if (vencedores.includes(EU)) {
+    const texto = vencedores.length > 1 ? 'Pote dividido: você' : `Você ganhou${nomeDaMao} e`;
+    dizer(`${texto} recebeu ${emFichas(ganhos[EU])}.`, lucro >= 0 ? 'ganhou' : '');
+  } else {
+    const nomes = vencedores.map((i) => estado.jogadores[i].nome).join(' e ');
+    const perda = minhaAposta.total > recebido ? ` Você perdeu ${emFichas(minhaAposta.total - recebido)}.` : '';
+    dizer(`${nomes} ${vencedores.length > 1 ? 'dividiram o pote' : 'ganhou'}${nomeDaMao}.${perda}`, 'perdeu');
+  }
+  desenhar();
+}
+
+// ---------- Desenho ----------
+
+function desenhar() {
+  const minhaVez = jogando() && estado.vez === EU;
+  achar('#preparo').hidden = jogando();
+  achar('#acoes').hidden = !minhaVez;
+  achar('#espera').hidden = !jogando() || minhaVez;
+  achar('#nova').textContent = estado ? 'Jogar outra mão' : 'Jogar uma mão';
+  if (minhaVez) desenharAcoes();
+  if (!estado) {
+    achar('#adversarios').replaceChildren(...ROBOS.map((nome) => criar('div', { classe: 'assento' },
+      criar('span', { classe: 'assento-nome', texto: nome }))));
+    achar('#mesa').replaceChildren(...vagas(5));
+    return;
+  }
+
+  achar('#pote').textContent = fichas(somarPote(estado));
+  achar('#mesa').replaceChildren(...estado.mesa.map((carta, i) => criarCarta(carta, { lugar: `mesa-${i}` })), ...vagas(5 - estado.mesa.length));
+  achar('#adversarios').replaceChildren(...ROBOS.map((_, i) => assento(i + 1)));
+  achar('#voce').replaceChildren(assento(EU));
+}
+
+const vagas = (quantas) => Array.from({ length: quantas }, () => criar('div', { classe: 'vaga' }));
+
+function assento(i) {
+  const jogador = estado.jogadores[i];
+  const fim = estado.resultado;
+  const mostrar = i === EU || (fim?.mostrar && !jogador.desistiu);
+  const classes = ['assento', estado.vez === i && 'na-vez', jogador.desistiu && 'desistiu', fim?.ganhos[i] > 0 && 'venceu'];
+
+  let descricao = acoes[i];
+  if (fim?.maos[i]) descricao = fim.maos[i].nome;
+  else if (i === EU && !jogador.desistiu && estado.mesa.length >= 3) {
+    descricao = `Você tem ${avaliarMao([...jogador.cartas, ...estado.mesa]).nome.toLowerCase()}`;
+  }
+
+  const nome = criar('span', { classe: 'assento-nome', texto: jogador.nome });
+  if (estado.botao === i) nome.append(criar('span', { classe: 'dealer', texto: 'D', title: 'Dá as cartas nesta mão' }));
+  return criar('div', { classe: classes.filter(Boolean).join(' ') },
+    criar('div', { classe: 'mao' }, ...jogador.cartas.map((carta, c) => criarCarta(carta, { oculta: !mostrar, lugar: `${i}-${c}-${mostrar}` }))),
+    nome,
+    criar('span', { classe: 'assento-pilha', texto: jogador.pilha === 0 && jogando() ? 'Apostou tudo' : emFichas(jogador.pilha) }),
+    criar('span', { classe: 'assento-acao', texto: descricao }));
+}
+
+function desenharAcoes() {
+  const opcoes = acoesPossiveis(estado);
+  achar('#pagar').textContent = opcoes.podePassar ? 'Passar' : `Pagar ${fichas(opcoes.valorParaPagar)}`;
+  achar('#aumento').hidden = !opcoes.podeAumentar;
+  if (!opcoes.podeAumentar) return;
+  const campo = achar('#valor');
+  campo.min = opcoes.aumentoMinimo;
+  campo.max = opcoes.aumentoMaximo;
+  campo.value = opcoes.aumentoMinimo;
+  desenharAumento();
+}
+
+function escolherAumento(parteDoPote) {
+  const opcoes = acoesPossiveis(estado);
+  const desejado = parteDoPote === 'tudo'
+    ? opcoes.aumentoMaximo
+    : estado.maiorAposta + Math.round(somarPote(estado) * Number(parteDoPote));
+  achar('#valor').value = Math.min(Math.max(desejado, opcoes.aumentoMinimo), opcoes.aumentoMaximo);
+  desenharAumento();
+}
+
+function desenharAumento() {
+  const valor = achar('#valor').valueAsNumber;
+  achar('#valor-texto').textContent = fichas(valor);
+  const tudo = valor === acoesPossiveis(estado).aumentoMaximo;
+  const verbo = estado.maiorAposta === 0 ? 'Apostar' : 'Aumentar para';
+  achar('#aumentar').textContent = tudo ? 'Apostar tudo' : `${verbo} ${fichas(valor)}`;
+}
+
+function dizer(texto, classe = '') {
+  achar('#recado').textContent = texto;
+  achar('#recado').className = `recado ${classe}`;
+}
+
+if (montarPagina({ exigeLogin: true })) iniciar();

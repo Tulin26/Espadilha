@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Criar conta | Espadilha</title>
+  <meta name="description" content="Crie uma conta grátis no simulador Espadilha e receba 1.000 fichas fictícias.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#11154a">
+  <link rel="icon" href="img/espadilha.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/inicio.css">
+</head>
+<body data-pagina="cadastro">
+  <main id="conteudo" class="conta">
+    <section class="conta-formulario">
+      <h1>Criar conta</h1>
+      <p class="apoio">Você começa com 1.000 fichas de mentira. Não pedimos CPF, cartão nem Pix.</p>
+      <form class="formulario" id="formulario" novalidate>
+        <label for="nome">Como quer ser chamado</label>
+        <input id="nome" name="nome" type="text" autocomplete="given-name" maxlength="40" aria-describedby="erro-nome">
+        <p class="erro" id="erro-nome" data-erro="nome"></p>
+
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="email" aria-describedby="erro-email">
+        <p class="erro" id="erro-email" data-erro="email"></p>
+
+        <label for="senha">Senha, com 8 caracteres, letra e número</label>
+        <div class="senha-linha">
+          <input id="senha" name="senha" type="password" autocomplete="new-password" aria-describedby="erro-senha">
+          <button type="button" data-mostrar="senha">Mostrar</button>
+        </div>
+        <p class="erro" id="erro-senha" data-erro="senha"></p>
+
+        <label for="confirmacao">Repita a senha</label>
+        <input id="confirmacao" name="confirmacao" type="password" autocomplete="new-password" aria-describedby="erro-confirmacao">
+        <p class="erro" id="erro-confirmacao" data-erro="confirmacao"></p>
+
+        <label class="marcar">
+          <input name="maiorDeIdade" type="checkbox" aria-describedby="erro-idade">
+          <span>Tenho 18 anos ou mais e sei que as fichas não valem dinheiro.</span>
+        </label>
+        <p class="erro" id="erro-idade" data-erro="maiorDeIdade"></p>
+
+        <p class="erro" data-erro="geral" role="alert"></p>
+        <button class="botao botao-largo" type="submit">Criar conta</button>
+      </form>
+      <p class="troca">Já tem conta? <a href="entrar.html" id="outra">Entrar</a></p>
+    </section>
+    <div class="conta-lado" id="lado" aria-hidden="true"></div>
+  </main>
+  <script type="module" src="js/telas/cadastro.js"></script>
+</body>
+</html>

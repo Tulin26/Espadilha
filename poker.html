@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Poker | Espadilha</title>
+  <meta name="description" content="Texas Hold'em com fichas fictícias contra três adversários do computador.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#11154a">
+  <link rel="icon" href="img/espadilha.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/jogos.css">
+</head>
+<body data-pagina="poker">
+  <main id="conteudo" class="jogo">
+    <header class="jogo-cabeca">
+      <h1>Poker</h1>
+      <details class="ajuda">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Cada um recebe duas cartas. Cinco cartas abertas na mesa servem para todos.</li>
+          <li>Ganha a melhor mão de cinco cartas, ou quem sobrar se todos desistirem.</li>
+          <li>Da maior para a menor: royal flush, straight flush, quadra, full house, flush, sequência, trinca, dois pares, par e carta alta.</li>
+          <li>Os blinds são apostas obrigatórias que mudam de lugar a cada mão. O D marca quem dá as cartas.</li>
+          <li>Você leva para a mesa até 100 blinds do seu saldo. Só sai da carteira o que você colocar no pote.</li>
+        </ul>
+      </details>
+    </header>
+
+    <section class="painel" aria-label="Suas ações">
+      <div id="preparo">
+        <label for="blind">Mesa</label>
+        <select id="blind">
+          <option value="10">Blinds 5 e 10</option>
+          <option value="20" selected>Blinds 10 e 20</option>
+          <option value="100">Blinds 50 e 100</option>
+        </select>
+        <p class="erro" id="erro-mesa" role="alert"></p>
+        <button class="botao botao-largo" type="button" id="nova">Jogar uma mão</button>
+      </div>
+      <div class="acoes" id="acoes" hidden>
+        <button class="botao botao-tomate" type="button" id="desistir">Desistir</button>
+        <button class="botao" type="button" id="pagar">Passar</button>
+        <div class="inteiro" id="aumento">
+          <label class="linha-rotulo" for="valor">Aumentar para <output id="valor-texto" for="valor"></output></label>
+          <input type="range" id="valor">
+          <div class="aposta-atalhos">
+            <button class="atalho" type="button" data-pote="0">Mín.</button>
+            <button class="atalho" type="button" data-pote="0.5">½ pote</button>
+            <button class="atalho" type="button" data-pote="1">Pote</button>
+            <button class="atalho" type="button" data-pote="tudo">Tudo</button>
+          </div>
+          <button class="botao botao-claro botao-largo" type="button" id="aumentar" style="margin-top: 8px"></button>
+        </div>
+      </div>
+      <p id="espera" class="vazio" hidden>Aguarde a sua vez.</p>
+    </section>
+
+    <section class="palco palco-poker" aria-label="Mesa">
+      <div class="adversarios" id="adversarios"></div>
+      <div class="centro">
+        <span class="placa">Pote <span id="pote">0</span></span>
+        <div class="mesa-cartas" id="mesa"></div>
+        <p class="recado" id="recado" role="status">Escolha a mesa e jogue uma mão.</p>
+      </div>
+      <div class="voce" id="voce"></div>
+    </section>
+
+    <section class="ultimas-caixa"><h2>Suas últimas rodadas</h2><ul class="ultimas" id="ultimas"></ul></section>
+  </main>
+  <script type="module" src="js/telas/poker.js"></script>
+</body>
+</html>

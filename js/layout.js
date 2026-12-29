@@ -1,0 +1,108 @@
+// Partes que se repetem em todas as páginas: menu lateral, topo, menu do celular e rodapé.
+import { lerCarteira } from './banco.js';
+import { sair, usuarioAtual } from './contas.js';
+import { JOGOS, LOGO } from './desenhos.js';
+import { criar, fichas } from './util.js';
+
+/**
+ * Monta a moldura em volta do <main> da página.
+ * Com exigeLogin, quem não entrou vai para a tela de login. Devolve o usuário ou null.
+ */
+export function montarPagina({ exigeLogin = false } = {}) {
+  const pagina = document.body.dataset.pagina;
+  const usuario = usuarioAtual();
+  if (exigeLogin && !usuario) {
+    location.replace(`entrar.html?voltar=${encodeURIComponent(pagina)}`);
+    return null;
+  }
+
+  document.body.prepend(
+    criar('a', { classe: 'pular', href: '#conteudo', texto: 'Ir para o conteúdo' }),
+    menuLateral(pagina, usuario),
+    topo(usuario),
+  );
+  document.body.append(rodape(), menuDoCelular(pagina, usuario));
+  return usuario;
+}
+
+function link(href, conteudo, ativo, classe = 'menu-item') {
+  return criar('a', { classe, href, html: conteudo, 'aria-current': ativo ? 'page' : null });
+}
+
+function menuLateral(pagina, usuario) {
+  const menu = criar('aside', { classe: 'lateral' });
+  const navegacao = criar('nav', { 'aria-label': 'Menu principal' });
+  navegacao.append(
+    link('index.html', '<span class="mini mini-inicio">E</span>Início', pagina === 'inicio'),
+    criar('p', { classe: 'menu-titulo', texto: 'Jogos' }),
+    ...JOGOS.map((jogo) => link(
+      `${jogo.id}.html`,
+      `<span class="mini cor-${jogo.id}">${jogo.letra}</span>${jogo.nome}`,
+      pagina === jogo.id,
+    )),
+    criar('p', { classe: 'menu-titulo', texto: 'Conta' }),
+  );
+  if (usuario) {
+    navegacao.append(
+      link('carteira.html', '<span class="mini mini-conta">C</span>Carteira', pagina === 'carteira'),
+      criar('button', { classe: 'menu-item', type: 'button', html: '<span class="mini mini-sair">×</span>Sair', onclick: sairDaConta }),
+    );
+  } else {
+    navegacao.append(
+      link('entrar.html', '<span class="mini mini-conta">→</span>Entrar', pagina === 'entrar'),
+      link('cadastro.html', '<span class="mini mini-conta">+</span>Criar conta', pagina === 'cadastro'),
+    );
+  }
+  menu.append(marca(), navegacao, criar('p', { classe: 'lateral-aviso', texto: 'Fichas sem valor. Só para maiores de 18.' }));
+  return menu;
+}
+
+function marca() {
+  return criar('a', { classe: 'marca', href: 'index.html', 'aria-label': 'Espadilha, página inicial', html: `${LOGO}<span>Espadilha</span>` });
+}
+
+function topo(usuario) {
+  const barra = criar('header', { classe: 'topo' }, marca());
+  if (!usuario) {
+    barra.append(
+      criar('a', { classe: 'botao botao-claro', href: 'entrar.html', texto: 'Entrar' }),
+      criar('a', { classe: 'botao', href: 'cadastro.html', texto: 'Criar conta' }),
+    );
+    return barra;
+  }
+
+  const valor = criar('strong', { texto: fichas(lerCarteira().saldo) });
+  window.addEventListener('carteira', (evento) => { valor.textContent = fichas(evento.detail.saldo); });
+  // Se outra aba mudar o saldo, esta também atualiza.
+  window.addEventListener('storage', () => { if (usuarioAtual()) valor.textContent = fichas(lerCarteira().saldo); });
+
+  barra.append(
+    criar('span', { classe: 'ola', texto: `Oi, ${usuario.nome.split(' ')[0]}` }),
+    criar('a', { classe: 'saldo', href: 'carteira.html', 'aria-label': 'Abrir carteira' },
+      criar('span', { classe: 'ficha', 'aria-hidden': 'true' }), valor, criar('span', { classe: 'saldo-rotulo', texto: 'fichas' })),
+  );
+  return barra;
+}
+
+function menuDoCelular(pagina, usuario) {
+  const emJogo = JOGOS.some((jogo) => jogo.id === pagina);
+  return criar('nav', { classe: 'celular', 'aria-label': 'Menu do celular' },
+    link('index.html', 'Início', pagina === 'inicio', ''),
+    link('index.html#jogos', 'Jogos', emJogo, ''),
+    usuario
+      ? link('carteira.html', 'Carteira', pagina === 'carteira', '')
+      : link('entrar.html', 'Entrar', pagina === 'entrar' || pagina === 'cadastro', ''));
+}
+
+function rodape() {
+  return criar('footer', { classe: 'rodape', html: `
+    <span class="maiores">18+</span>
+    <p><strong>Isto é um simulador de estudo.</strong> As fichas são fictícias, não valem dinheiro e não podem ser compradas,
+    sacadas ou trocadas por prêmios. O site não tem ligação com nenhuma casa de apostas.
+    Se o jogo virou problema para você ou alguém próximo, procure o CAPS da sua cidade ou ligue 188 (CVV).</p>` });
+}
+
+export function sairDaConta() {
+  sair();
+  location.href = 'index.html';
+}

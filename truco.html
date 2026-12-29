@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Truco | Espadilha</title>
+  <meta name="description" content="Truco paulista com fichas fictícias contra o computador.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#11154a">
+  <link rel="icon" href="img/espadilha.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/jogos.css">
+</head>
+<body data-pagina="truco">
+  <main id="conteudo" class="jogo">
+    <header class="jogo-cabeca">
+      <h1>Truco</h1>
+      <details class="ajuda">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Truco paulista, um contra um. Quem fizer 12 pontos primeiro ganha o dobro da aposta.</li>
+          <li>Da mais fraca para a mais forte: 4, 5, 6, 7, Q, J, K, A, 2, 3.</li>
+          <li>A carta seguinte à vira é a manilha e ganha de todas. Entre manilhas: ouros, espadas, copas e paus, que é o zap.</li>
+          <li>Cada mão tem até três vazas, e quem ganhar duas leva. Se uma empatar, vale a primeira que não empatou.</li>
+          <li>A mão vale 1. Com truco vale 3, depois 6, 9 e 12. Quem corre entrega o valor anterior.</li>
+          <li>Com 11 pontos você vê suas cartas e decide se joga valendo 3 ou se corre. Com 11 a 11, todos jogam sem ver.</li>
+        </ul>
+      </details>
+    </header>
+
+    <section class="painel" aria-label="Suas ações">
+      <div id="preparo">
+        <div id="aposta-espaco"></div>
+        <button class="botao botao-largo" type="button" id="comecar" style="margin-top: 8px">Começar partida</button>
+      </div>
+      <p id="valendo" class="vazio" hidden></p>
+      <button class="botao botao-tomate botao-largo" type="button" id="pedir" hidden>Pedir truco</button>
+      <div class="acoes" id="resposta" hidden>
+        <button class="botao" type="button" data-resposta="aceitar">Aceitar</button>
+        <button class="botao botao-claro" type="button" data-resposta="correr">Correr</button>
+        <button class="botao botao-tomate inteiro" type="button" data-resposta="aumentar" id="aumentar"></button>
+      </div>
+      <div class="acoes" id="onze" hidden>
+        <button class="botao" type="button" data-onze="sim">Jogar valendo 3</button>
+        <button class="botao botao-claro" type="button" data-onze="nao">Correr</button>
+      </div>
+    </section>
+
+    <section class="palco palco-truco" aria-label="Mesa">
+      <div class="placar">
+        <div><span>Você</span><strong id="pontos-meus">0</strong></div>
+        <div class="vale" id="vale">Mão vale 1</div>
+        <div><span>Seu Nonato</span><strong id="pontos-dele">0</strong></div>
+      </div>
+      <div class="oponente">
+        <div class="mao" id="cartas-dele"></div>
+        <div class="balao" id="balao" role="status" hidden></div>
+      </div>
+      <div class="mesa-truco" id="mesa"></div>
+      <div class="vazas" id="vazas" role="img"></div>
+      <p class="recado" id="recado" role="status">Faça sua aposta e comece a partida.</p>
+      <div class="minhas"><div class="mao" id="minhas"></div></div>
+    </section>
+
+    <section class="ultimas-caixa"><h2>Suas últimas partidas</h2><ul class="ultimas" id="ultimas"></ul></section>
+  </main>
+  <script type="module" src="js/telas/truco.js"></script>
+</body>
+</html>

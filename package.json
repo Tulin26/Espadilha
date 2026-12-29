@@ -1,0 +1,14 @@
+{
+  "name": "espadilha",
+  "version": "1.0.0",
+  "description": "Simulador de cassino para estudo, com fichas fictícias e sem dinheiro real",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node servidor.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

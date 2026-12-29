@@ -1,0 +1,206 @@
+/* Páginas dos jogos: painel de aposta ao lado da mesa. */
+
+.jogo {
+  display: grid;
+  grid-template: 'cabeca cabeca' auto 'painel palco' auto 'painel ultimas' 1fr / 300px minmax(0, 1fr);
+  gap: 16px;
+  max-width: 1240px;
+  padding: 22px clamp(12px, 3vw, 36px) 40px;
+}
+.jogo-cabeca { grid-area: cabeca; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; }
+.jogo-cabeca h1 { font-size: 2.3rem; }
+.ajuda { position: relative; }
+.ajuda summary { padding: 8px 14px; border-radius: 10px; background: #ffffff17; font-weight: 600; cursor: pointer; list-style: none; }
+.ajuda summary::-webkit-details-marker { display: none; }
+.ajuda ul {
+  position: absolute;
+  right: 0;
+  z-index: 15;
+  display: grid;
+  gap: 10px;
+  width: min(400px, 88vw);
+  margin-top: 8px;
+  padding: 20px 20px 20px 36px;
+  border-radius: 14px;
+  background: var(--creme);
+  color: var(--noite);
+  box-shadow: 0 18px 40px #0007;
+  list-style: disc;
+}
+
+/* ---------- Painel de aposta ---------- */
+.painel { grid-area: painel; align-self: start; display: grid; gap: 14px; padding: 20px; border-radius: var(--raio); background: var(--noite-clara); }
+.painel label, .painel .rotulo { display: block; margin-bottom: 6px; font-weight: 600; }
+.painel input[type='number'], .painel select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 14px;
+  border: 2px solid #ffffff2e;
+  border-radius: 12px;
+  background: var(--noite);
+  font-weight: 700;
+  appearance: textfield;
+}
+.painel input::-webkit-inner-spin-button { appearance: none; }
+.painel input[type='range'] { width: 100%; height: 30px; accent-color: var(--gema); }
+.painel input:disabled, .painel select:disabled { opacity: .55; }
+.aposta-linha { display: grid; grid-template-columns: 1fr 48px 48px; gap: 6px; }
+.aposta-atalhos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+.atalho { min-height: 40px; padding: 0 6px; border: 0; border-radius: 10px; background: #ffffff17; font-weight: 700; white-space: nowrap; }
+[data-pote] { font-size: .88rem; }
+.atalho:hover:not(:disabled) { background: #ffffff2e; }
+.atalho:disabled { opacity: .45; }
+.painel .linha-rotulo { display: flex; justify-content: space-between; }
+.linha-rotulo output { font-weight: 800; }
+.dados { display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--noite); }
+.dados div { display: flex; justify-content: space-between; gap: 10px; }
+.dados dt { color: var(--texto-suave); }
+.dados dd { margin: 0; font-weight: 700; }
+.acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.acoes .botao { padding-inline: 10px; }
+.acoes .inteiro { grid-column: 1 / -1; }
+
+/* ---------- Mesa ---------- */
+.palco {
+  grid-area: palco;
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 520px;
+  padding: 24px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--estampa), var(--azul);
+  box-shadow: inset 0 0 0 6px var(--azul-escuro), inset 0 0 0 8px #ffffff2b;
+}
+.recado { min-height: 1.5em; font-size: 1.15rem; font-weight: 700; text-align: center; text-wrap: balance; }
+.recado.ganhou { color: var(--gema); }
+.recado.perdeu { color: #ffd0c7; }
+
+.ultimas-caixa { grid-area: ultimas; }
+.ultimas-caixa h2 { font: 600 1rem/1.4 var(--letra); margin-bottom: 8px; }
+.ultimas { display: flex; flex-wrap: wrap; gap: 6px; }
+.ultimas li { padding: 5px 12px; border-radius: 8px; background: var(--noite-clara); font-weight: 700; }
+.ultimas .vazio { font-weight: 400; background: none; padding-left: 0; }
+
+/* ---------- Mines ---------- */
+.palco-mines { gap: 16px; }
+.campo { display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(6px, 1.2vw, 10px); width: min(100%, 440px); }
+.casa {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 14%;
+  background: #4a5af0;
+  box-shadow: inset 0 -5px 0 #0003;
+  transition: transform .12s, background .12s;
+}
+.casa svg { width: 68%; animation: brotar .25s cubic-bezier(.2, .9, .3, 1.6); }
+.casa:not(:disabled):hover { background: #6c7af8; transform: translateY(-3px); }
+.casa.segura, .casa.mina { background: var(--azul-escuro); box-shadow: none; }
+.casa.explodiu { background: var(--tomate); animation: tremer .35s; }
+.casa.revelada { opacity: .5; }
+@keyframes brotar { from { transform: scale(0); } }
+@keyframes tremer { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+
+/* ---------- Aviãozinho ---------- */
+.palco-voo { padding: 0; align-content: stretch; }
+.ceu { grid-area: 1 / 1; width: 100%; height: 100%; min-height: 520px; }
+.ceu .rastro { fill: none; stroke: var(--gema); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1 16; }
+.ceu .vento { stroke: #ffffff30; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 60 240; }
+.voando .vento { animation: ventar 1s linear infinite; }
+@keyframes ventar { to { stroke-dashoffset: 300; } }
+.foi-embora { transform: translate(420px, -420px); transition: transform .55s ease-in; }
+.voo-numero { grid-area: 1 / 1; z-index: 1; align-self: start; margin-top: 60px; display: grid; justify-items: center; gap: 6px; text-align: center; pointer-events: none; }
+.voo-numero strong { font-size: clamp(4rem, 10vw, 7rem); font-weight: 800; line-height: 1; letter-spacing: -.03em; }
+.voo-numero .perdeu { color: #ffb3a5; }
+.voos { position: absolute; top: 16px; left: 16px; right: 16px; z-index: 2; display: flex; gap: 6px; overflow: hidden; }
+.voos li { flex: none; padding: 3px 10px; border-radius: 99px; background: #11154acc; font-size: .88rem; font-weight: 700; }
+.voos .alto { background: var(--gema); color: var(--noite); }
+
+/* ---------- Mesas de cartas ---------- */
+.mao { display: flex; justify-content: center; min-height: calc(var(--largura-carta, 84px) * 1.4); }
+.mao .carta + .carta { margin-left: 6px; }
+.mao:has(.carta:nth-child(5)) .carta + .carta { margin-left: calc(var(--largura-carta, 84px) * -.4); } /* com cinco ou mais, uma cobre a outra */
+.placa { display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px; border-radius: 99px; background: #11154ab3; font-weight: 700; }
+
+.palco-blackjack { --largura-carta: clamp(74px, 9vw, 118px); align-content: space-evenly; gap: 14px; }
+.lado { display: grid; justify-items: center; gap: 10px; }
+
+/* ---------- Poker ---------- */
+.palco-poker { --largura-carta: clamp(50px, 6.2vw, 74px); align-content: space-between; gap: 12px; }
+.adversarios { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+.assento { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border: 3px solid transparent; border-radius: 14px; text-align: center; }
+.assento.na-vez { background: #ffffff1c; }
+.assento.venceu { border-color: var(--gema); }
+.assento.desistiu .mao { opacity: .3; }
+.adversarios .mao { --largura-carta: clamp(38px, 4.6vw, 56px); }
+.assento-nome { font-weight: 700; line-height: 1.2; }
+.assento-pilha { font-size: .92rem; }
+.assento-acao { min-height: 1.5em; font-size: .88rem; font-weight: 700; color: var(--gema); }
+.dealer { display: inline-grid; place-items: center; width: 21px; height: 21px; margin-left: 5px; border-radius: 50%; background: var(--creme); color: var(--noite); font-size: .78rem; font-weight: 800; }
+.centro { display: grid; justify-items: center; gap: 10px; }
+.mesa-cartas { display: flex; gap: 6px; }
+.vaga { width: var(--largura-carta); aspect-ratio: 5 / 7; border: 2px dashed #ffffff40; border-radius: 8px; }
+.voce .mao { --largura-carta: clamp(66px, 7.6vw, 90px); }
+
+/* ---------- Truco ---------- */
+.palco-truco { --largura-carta: clamp(64px, 7.6vw, 88px); align-content: space-between; gap: 10px; padding-block: 18px; }
+.placar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; width: 100%; }
+.placar div { display: grid; }
+.placar div:last-child { text-align: right; }
+.placar strong { font: 400 2.5rem/1 var(--titulo); }
+.placar .vale { justify-items: center; padding: 6px 14px; border-radius: 12px; background: var(--gema); color: var(--noite); font-weight: 800; text-align: center; }
+.vazas { display: flex; gap: 6px; justify-content: center; }
+.vazas i { width: 13px; height: 13px; border: 2px solid var(--creme); border-radius: 50%; }
+.vazas .minha { background: var(--gema); border-color: var(--gema); }
+.vazas .dele { background: var(--tomate); border-color: var(--tomate); }
+.vazas .empate { background: #ffffff80; }
+.oponente { position: relative; display: grid; justify-items: center; gap: 4px; }
+.oponente .mao { --largura-carta: clamp(44px, 5vw, 58px); }
+.balao {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 4px;
+  z-index: 3;
+  padding: 9px 17px;
+  border-radius: 18px 18px 18px 3px;
+  background: var(--creme);
+  color: var(--tomate);
+  font: 400 1.5rem/1.1 var(--titulo);
+  white-space: nowrap;
+  animation: brotar .22s cubic-bezier(.2, .9, .3, 1.6);
+}
+.mesa-truco { display: grid; grid-template-columns: repeat(3, auto); align-items: center; gap: clamp(12px, 4vw, 44px); }
+.mesa-truco figure { display: grid; justify-items: center; gap: 6px; margin: 0; }
+.mesa-truco figcaption { font-size: .9rem; font-weight: 600; text-align: center; }
+.mesa-truco .venceu .carta { outline: 4px solid var(--gema); outline-offset: 2px; }
+.minhas .mao { gap: 10px; }
+.minhas .mao .carta + .carta { margin-left: 0; }
+.minhas button.carta { transition: transform .15s; }
+.minhas button.carta:not(:disabled):hover { transform: translateY(-10px); }
+.minhas button.carta:disabled { cursor: default; }
+.eh-manilha::after { content: 'manilha'; position: absolute; inset: auto 0 -1px; padding: 1px 0 2px; border-radius: 0 0 8px 8px; background: var(--gema); font-size: .74rem; font-weight: 800; line-height: 1.3; text-align: center; color: var(--noite); }
+.eh-manilha .carta-meio { bottom: 19%; }
+
+@media (max-width: 960px) {
+  .jogo { grid-template: 'cabeca' auto 'palco' auto 'painel' auto 'ultimas' auto / minmax(0, 1fr); gap: 12px; padding-top: 12px; }
+  .jogo-cabeca h1 { font-size: 1.8rem; }
+  .jogo-cabeca { position: relative; z-index: 3; }
+  .ajuda { position: static; } /* o quadro se alinha ao cabeçalho e não sai da tela */
+  .palco { min-height: 400px; padding: 18px 12px; border-radius: 18px; }
+  .palco-voo { padding: 0; }
+  .ceu { min-height: 330px; }
+  .palco-voo { min-height: 330px; }
+  .palco-mines { min-height: 0; }
+  .campo { width: min(100%, 380px); }
+  .painel { padding: 16px; }
+}
+@media (max-width: 420px) {
+  .balao { left: 74%; font-size: 1.25rem; }
+  .assento-nome { font-size: .9rem; }
+}

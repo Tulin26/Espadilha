@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mines | Espadilha</title>
+  <meta name="description" content="Mines com fichas fictícias: abra as casas e fuja das minas.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#11154a">
+  <link rel="icon" href="img/espadilha.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/jogos.css">
+</head>
+<body data-pagina="mines">
+  <main id="conteudo" class="jogo">
+    <header class="jogo-cabeca">
+      <h1>Mines</h1>
+      <details class="ajuda">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Escolha a aposta e quantas minas ficam escondidas nas 25 casas.</li>
+          <li>Cada casa segura aumenta o multiplicador. Mais minas, multiplicador maior.</li>
+          <li>Retire quando quiser. Se abrir uma mina, a aposta é perdida.</li>
+          <li>Em média, voltam 97 de cada 100 fichas apostadas.</li>
+        </ul>
+      </details>
+    </header>
+
+    <section class="painel" aria-label="Aposta">
+      <div id="aposta-espaco"></div>
+      <div>
+        <label class="linha-rotulo" for="minas">Minas <output id="minas-valor" for="minas">3</output></label>
+        <input type="range" id="minas" min="1" max="24" value="3">
+      </div>
+      <dl class="dados">
+        <div><dt>Agora</dt><dd id="agora"></dd></div>
+        <div><dt>Próxima casa</dt><dd id="proxima"></dd></div>
+        <div><dt>Chance de ser segura</dt><dd id="chance"></dd></div>
+      </dl>
+      <button class="botao botao-largo" type="button" id="principal">Apostar</button>
+    </section>
+
+    <section class="palco palco-mines" aria-label="Tabuleiro">
+      <div class="campo" id="campo"></div>
+      <p class="recado" id="recado" role="status"></p>
+    </section>
+
+    <section class="ultimas-caixa"><h2>Suas últimas rodadas</h2><ul class="ultimas" id="ultimas"></ul></section>
+  </main>
+  <script type="module" src="js/telas/mines.js"></script>
+</body>
+</html>

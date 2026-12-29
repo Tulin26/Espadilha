@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Espadilha | Simulador de cassino com fichas de mentira</title>
+  <meta name="description" content="Mines, aviãozinho, blackjack, poker e truco com fichas fictícias, sem dinheiro real. Projeto de estudo para maiores de 18 anos.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#11154a">
+  <link rel="icon" href="img/espadilha.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/inicio.css">
+</head>
+<body data-pagina="inicio">
+  <main id="conteudo">
+    <section class="abertura">
+      <div class="abertura-texto">
+        <h1>Escolha <span>sua carta.</span></h1>
+        <p id="chamada">Cinco jogos em um cassino de mentira. Você começa com 1.000 fichas grátis, e nenhuma delas vale dinheiro.</p>
+        <div class="abertura-botoes" id="botoes">
+          <a class="botao" href="cadastro.html">Criar conta grátis</a>
+          <a class="botao botao-claro" href="entrar.html">Já tenho conta</a>
+        </div>
+      </div>
+      <nav class="leque" id="leque" aria-label="Escolha um jogo"></nav>
+    </section>
+
+    <div class="faixa" aria-hidden="true"><div id="faixa"></div></div>
+
+    <section class="jogos" id="jogos">
+      <h2>O que tem na mesa</h2>
+      <div class="grade" id="grade"></div>
+    </section>
+
+    <section class="regras">
+      <h2>Sem carta na manga</h2>
+      <div class="regras-lista">
+        <div>
+          <h3>As fichas não valem nada</h3>
+          <p>Não existe depósito, saque nem prêmio. Se acabarem, recarregue de graça na carteira quantas vezes quiser.</p>
+        </div>
+        <div>
+          <h3>A casa tem vantagem, e a gente mostra</h3>
+          <p>No Mines e no Aviãozinho, de cada 100 fichas apostadas voltam 97 em média. Quanto mais você joga, mais perto chega dessa conta.</p>
+        </div>
+        <div>
+          <h3>O resultado sai antes da jogada</h3>
+          <p>As minas, o ponto em que o avião some e a ordem do baralho são sorteados no começo da rodada. Nada muda depois da aposta.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="js/telas/inicio.js"></script>
+</body>
+</html>

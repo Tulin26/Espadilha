@@ -1,0 +1,124 @@
+/* Página inicial: leque de cartas, faixa inclinada e grade dos jogos. */
+
+/* ---------- Abertura ---------- */
+.abertura {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  gap: 24px;
+  min-height: min(660px, calc(100vh - 68px));
+  padding: 40px clamp(16px, 4vw, 56px) 110px;
+  overflow: hidden;
+  background: var(--estampa), var(--azul);
+}
+.abertura h1 { font-size: clamp(3.4rem, 7.4vw, 6.6rem); line-height: .92; }
+.abertura h1 span { display: block; color: var(--gema); }
+.abertura-texto p { max-width: 40ch; margin: 22px 0 28px; font-size: 1.12rem; }
+.abertura-botoes { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* ---------- Leque: cada jogo é uma carta na mão ---------- */
+.leque { --carta: clamp(120px, 14.8vw, 226px); position: relative; height: calc(var(--carta) * 2.05); }
+.leque a {
+  --giro: calc((var(--i) - 2) * 13deg);
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: var(--carta);
+  margin-left: calc(var(--carta) / -2);
+  text-decoration: none;
+  transform-origin: 50% 195%;
+  transform: rotate(var(--giro));
+  transition: transform .28s cubic-bezier(.2, .9, .3, 1.3);
+  animation: abrir-leque .7s cubic-bezier(.2, .9, .3, 1.15) backwards;
+  animation-delay: calc(.15s + var(--i) * .07s);
+}
+.leque a:hover, .leque a:focus-visible { transform: rotate(var(--giro)) translateY(-13%) scale(1.04); outline: none; }
+.leque a:focus-visible .carta-jogo { outline: 4px solid var(--gema); outline-offset: 3px; }
+@keyframes abrir-leque { from { transform: translateY(70%) rotate(0deg); opacity: 0; } }
+
+.carta-jogo {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  aspect-ratio: 5 / 7.4;
+  padding: 6%;
+  border-radius: calc(var(--carta, 200px) * .09);
+  background: var(--creme);
+  color: var(--noite);
+  box-shadow: 0 4px 0 #0003, 0 16px 34px #0005;
+}
+.carta-jogo-topo { display: flex; align-items: center; gap: 7%; padding: 1% 2% 5%; font-size: calc(var(--carta, 200px) * .107); font-family: var(--titulo); line-height: 1.1; }
+.carta-jogo-topo b { font: 800 1.35em/1 var(--letra); }
+.carta-jogo-arte { display: grid; place-items: center; border-radius: calc(var(--carta, 200px) * .05); overflow: hidden; }
+.carta-jogo-arte .desenho { width: 92%; }
+
+/* ---------- Faixa inclinada ---------- */
+.faixa {
+  position: relative;
+  z-index: 2;
+  width: 104%;
+  margin: -46px 0 0 -2%;
+  padding: 13px 0;
+  overflow: hidden;
+  background: var(--gema);
+  color: var(--noite);
+  font: 400 1.4rem/1.2 var(--titulo);
+  white-space: nowrap;
+  transform: rotate(-1.6deg);
+}
+.faixa div { display: inline-block; animation: correr 38s linear infinite; }
+.faixa span { margin: 0 .85em; }
+.faixa span:nth-child(even) { color: #a8240f; }
+@keyframes correr { to { transform: translateX(-50%); } }
+
+/* ---------- Grade dos jogos ---------- */
+.jogos { padding: 84px clamp(16px, 4vw, 56px) 72px; scroll-margin-top: 60px; }
+.jogos h2, .regras h2 { font-size: clamp(2.2rem, 4.6vw, 3.6rem); margin-bottom: 28px; }
+.grade { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+.grade a {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  grid-column: span 2;
+  min-height: 310px;
+  padding: 22px;
+  border-radius: 20px;
+  overflow: hidden;
+  color: var(--noite);
+  text-decoration: none;
+  transition: transform .2s;
+}
+.grade a:nth-child(-n + 2) { grid-column: span 3; }
+.grade a:hover { transform: translateY(-5px); }
+.grade .cor-truco { color: var(--creme); }
+.grade h3 { font-size: 2.1rem; margin-bottom: 6px; }
+.grade p { max-width: 31ch; font-weight: 500; }
+.grade .desenho { position: absolute; top: 14px; right: 14px; width: 168px; transition: transform .35s cubic-bezier(.2, .9, .3, 1.4); }
+.grade a:nth-child(-n + 2) .desenho { width: 196px; }
+.grade a:hover .desenho { transform: rotate(-5deg) scale(1.07); }
+.grade .letra { position: absolute; top: 16px; left: 22px; font-size: 1.7rem; font-weight: 800; }
+
+/* ---------- Como funciona ---------- */
+.regras { padding: 76px clamp(16px, 4vw, 56px); background: var(--creme); color: var(--noite); }
+.regras-lista { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
+.regras h3 { font: 700 1.2rem/1.3 var(--letra); margin-bottom: 8px; }
+.regras p { max-width: 44ch; }
+
+@media (max-width: 960px) {
+  .abertura { grid-template-columns: 1fr; gap: 34px; min-height: 0; padding: 36px 20px 92px; }
+  .leque { --carta: clamp(116px, 33vw, 210px); height: calc(var(--carta) * 1.62); }
+  .leque a { --giro: calc((var(--i) - 2) * 12deg); }
+  .grade a, .grade a:nth-child(-n + 2) { grid-column: span 3; min-height: 280px; }
+  .grade a:last-child { grid-column: span 6; }
+  .grade a:nth-child(-n + 2) .desenho { width: 168px; }
+  .regras-lista { grid-template-columns: 1fr; gap: 24px; }
+}
+@media (max-width: 600px) {
+  .faixa { font-size: 1.15rem; margin-top: -34px; }
+  .jogos { padding-block: 60px 52px; }
+  .grade a, .grade a:nth-child(-n + 2), .grade a:last-child { grid-column: span 6; min-height: 190px; padding-right: 146px; }
+  .grade .desenho, .grade a:nth-child(-n + 2) .desenho { top: 50%; right: 12px; width: 124px; margin-top: -62px; }
+  .grade .letra { display: none; }
+  .grade h3 { position: relative; z-index: 1; font-size: 1.8rem; }
+}
