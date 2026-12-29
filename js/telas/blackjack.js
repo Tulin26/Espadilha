@@ -1,12 +1,13 @@
 // Tela do Blackjack. As regras ficam em js/regras/blackjack.js.
 import { apostar, aumentar, lerCarteira, pagar } from '../banco.js';
+import { encosto, sinalDaVez } from '../cadeiras.js';
 import { crupie, entregar, recolher } from '../crupie.js';
 import { criarCarta } from '../desenhos.js';
 import { montarPagina } from '../layout.js';
 import { montarAposta, mostrarUltimas } from '../painel-aposta.js';
 import { PAGAMENTOS, dobrar, novaRodada, parar, pedir, podeDobrar, somarMao } from '../regras/blackjack.js';
 import { arredondar } from '../regras/carteira.js';
-import { achar, avisarAoSair, esperar, emFichas } from '../util.js';
+import { achar, avisarAoSair, criar, esperar, emFichas } from '../util.js';
 
 let rodada = null;
 let aposta = null; // { id, valor } da rodada em andamento
@@ -15,7 +16,10 @@ let dando = false; // true enquanto as cartas andam: ignora cliques
 function iniciar() {
   const painel = montarAposta(achar('#aposta-espaco'));
   const palco = achar('.palco');
-  achar('.lado', palco).prepend(crupie());
+  achar('#lado-banca').prepend(sinalDaVez('Vez da banca'), crupie());
+  achar('#meu-lugar').prepend(sinalDaVez('Sua vez'));
+  achar('#meu-lugar').append(encosto('Você', {},
+    criar('span', { classe: 'assento-nome', texto: 'Você' }), criar('span', { classe: 'assento-pilha', id: 'total-jogador' })));
 
   achar('#dar').addEventListener('click', comecar);
   achar('#pedir').addEventListener('click', () => jogar(pedir));
@@ -65,6 +69,7 @@ function iniciar() {
     rodada = jogada(rodada);
     const acabou = rodada.fase === 'fim';
     achar('#acoes').hidden = acabou;
+    achar('#meu-lugar').classList.toggle('na-vez', !acabou);
     achar('#dobrar').disabled = !podeDobrar(rodada) || lerCarteira().saldo < aposta.valor;
 
     mostrarMao('jogador', rodada.jogador);
@@ -85,6 +90,7 @@ function iniciar() {
   /** Vira a carta escondida e mostra as compras da banca uma por uma. */
   async function mostrarBanca() {
     dizer('Vez da banca.');
+    achar('#lado-banca').classList.add('banca-joga');
     for (let quantas = 2; quantas <= rodada.banca.length; quantas++) {
       await esperar(300);
       const visiveis = rodada.banca.slice(0, quantas);
@@ -93,6 +99,7 @@ function iniciar() {
       achar('#total-banca').textContent = textoDoTotal(visiveis);
     }
     await esperar(350);
+    achar('#lado-banca').classList.remove('banca-joga');
   }
 
   function travarAcoes(travado) {

@@ -1,5 +1,6 @@
 // Tela do Truco. As regras ficam em js/regras/truco.js e o robô em js/regras/truco-bot.js.
 import { apostar, pagar } from '../banco.js';
+import { cadeira, encosto, sinalDaVez } from '../cadeiras.js';
 import { crupie, entregar, recolher } from '../crupie.js';
 import { criarCarta } from '../desenhos.js';
 import { montarPagina } from '../layout.js';
@@ -23,6 +24,9 @@ let vazaNaMesa = null; // vaza que acabou de fechar, mostrada por um instante
 function iniciar() {
   const painel = montarAposta(achar('#aposta-espaco'), { inicial: 50 });
   achar('.palco').append(crupie());
+  achar('.oponente').prepend(sinalDaVez('Jogando'), cadeira('Seu Nonato', { robo: true }));
+  achar('.minhas').prepend(sinalDaVez('Sua vez'));
+  achar('.minhas').append(encosto('Você', {}, criar('span', { classe: 'assento-nome', texto: 'Você' })));
 
   achar('#comecar').addEventListener('click', async () => {
     const valor = painel.lerValor();
@@ -92,17 +96,20 @@ async function continuar() {
       jogo = novaMao(jogo);
       dizer(jogo.mao.maoDeFerro ? 'Mão de ferro: ninguém vê as cartas.' : 'Nova mão.');
     } else if (mao.esperandoOnze === ELE) {
+      dizer('Seu Nonato está decidindo se joga.');
       await esperar(1000);
       const joga = querJogarMaoDeOnze(jogo, ELE);
       falar(joga ? 'Vou jogar!' : 'Corro!');
       await aplicar(decidirMaoDeOnze(jogo, ELE, joga));
     } else if (mao.pedido?.de === EU) {
+      dizer('Seu Nonato está pensando.');
       await esperar(1100);
       const resposta = responder(jogo, ELE);
       falar({ aceitar: 'Desce!', correr: 'Corro!', aumentar: `${NOME_DO_PEDIDO[proximoPedido(mao.pedido.valor)]}!` }[resposta]);
       if (resposta === 'aceitar') dizer(`Ele aceitou. A mão vale ${mao.pedido.valor}.`);
       await aplicar(responderPedido(jogo, ELE, resposta));
     } else if (mao.vez === ELE && !mao.pedido && mao.esperandoOnze === null) {
+      dizer('Vez de Seu Nonato.');
       await esperar(900);
       if (querPedir(jogo, ELE)) {
         await aplicar(pedirAumento(jogo, ELE));
@@ -170,6 +177,12 @@ function desenhar() {
   achar('#valendo').textContent = emPartida ? `Partida valendo ${emFichas(aposta.valor)}.` : '';
   achar('#resposta').hidden = !(minhaVez && mao.pedido);
   achar('#onze').hidden = !(minhaVez && mao.esperandoOnze === EU);
+
+  // De quem o jogo espera uma decisão: jogar a carta, responder um pedido ou resolver a mão de 11.
+  const parado = !emPartida || !mao || mao.fim || vazaNaMesa;
+  const decide = parado ? null : mao.esperandoOnze ?? (mao.pedido ? 1 - mao.pedido.de : mao.vez);
+  achar('.oponente').classList.toggle('na-vez', decide === ELE);
+  achar('.minhas').classList.toggle('na-vez', decide === EU);
 
   const possoPedir = minhaVez && podePedir(jogo, EU);
   const alguemComOnze = jogo?.placar.includes(11); // nesse caso ninguém pode trucar

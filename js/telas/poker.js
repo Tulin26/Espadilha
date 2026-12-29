@@ -1,5 +1,6 @@
 // Tela do Poker. As regras ficam em js/regras/poker.js e os robôs em js/regras/poker-bot.js.
 import { apostar, aumentar, lerCarteira, pagar } from '../banco.js';
+import { cadeira, encosto, sinalDaVez } from '../cadeiras.js';
 import { crupie, entregar, recolher } from '../crupie.js';
 import { criarCarta } from '../desenhos.js';
 import { montarPagina } from '../layout.js';
@@ -134,6 +135,7 @@ async function mostrar() {
 async function continuar() {
   await mostrar();
   while (jogando() && estado.vez !== EU) {
+    dizer(`Vez de ${estado.jogadores[estado.vez].nome}.`);
     await esperar(estado.jogadores[EU].desistiu ? 250 : 850); // acelera se a pessoa já saiu
     aplicar(decidirAcao(estado));
     await mostrar();
@@ -175,7 +177,8 @@ function desenhar() {
   if (minhaVez) desenharAcoes();
   if (!estado) {
     achar('#adversarios').replaceChildren(...ROBOS.map((nome) => criar('div', { classe: 'assento' },
-      criar('span', { classe: 'assento-nome', texto: nome }))));
+      cadeira(nome, { robo: true }), criar('div', { classe: 'mao' }), criar('span', { classe: 'assento-nome', texto: nome }))));
+    achar('#voce').replaceChildren(criar('div', { classe: 'assento' }, criar('div', { classe: 'mao' }), encosto('Você', {}, criar('span', { classe: 'assento-nome', texto: 'Você' }))));
     achar('#mesa').replaceChildren(...vagas(5));
     return;
   }
@@ -203,11 +206,15 @@ function assento(i) {
 
   const nome = criar('span', { classe: 'assento-nome', texto: jogador.nome });
   if (estado.botao === i) nome.append(criar('span', { classe: 'dealer', texto: 'D', title: 'Dá as cartas nesta mão' }));
-  return criar('div', { classe: classes.filter(Boolean).join(' ') },
-    criar('div', { classe: 'mao' }, ...jogador.cartas.map((carta, c) => criarCarta(carta, { oculta: !mostrar, lugar: `${i}-${c}`, ordem: mostrar && i !== EU ? 9 : c }))),
+  const cartas = criar('div', { classe: 'mao' }, ...jogador.cartas.map((carta, c) => criarCarta(carta, { oculta: !mostrar, lugar: `${i}-${c}`, ordem: mostrar && i !== EU ? 9 : c })));
+  const textos = [
     nome,
     criar('span', { classe: `assento-pilha ${fim ? 'so-depois' : ''}`, texto: jogador.pilha === 0 && jogando() ? 'Apostou tudo' : emFichas(jogador.pilha) }),
-    criar('span', { classe: `assento-acao ${depois}`, texto: descricao }));
+    criar('span', { classe: `assento-acao ${depois}`, texto: descricao }),
+  ];
+  return criar('div', { classe: classes.filter(Boolean).join(' ') },
+    sinalDaVez(i === EU ? 'Sua vez' : 'Jogando'),
+    ...(i === EU ? [cartas, encosto(jogador.nome, {}, ...textos)] : [cadeira(jogador.nome, { robo: true }), cartas, ...textos]));
 }
 
 function desenharAcoes() {

@@ -111,6 +111,8 @@ Quem soma o XP é um gatilho (trigger) do banco: ele roda sozinho quando uma apo
 
 Nas mesas de cartas, `js/crupie.js` desenha o crupiê (dealer) e anima a entrega. A tela só desenha as cartas no lugar final e chama `entregar(palco)`: cada carta nova sai do baralho, voa e vira. Para mudar a velocidade, mexa nos tempos do começo do arquivo.
 
+As cadeiras e os personagens ficam em `js/cadeiras.js`: `cadeira()` desenha quem está do outro lado da mesa, de frente, e `encosto()` desenha quem está do lado de cá, de costas. Para sinalizar a vez, a tela só põe a classe `na-vez` no lugar da pessoa; o CSS (`css/jogos.css`, bloco "Salão, mesa e cadeiras") deixa a cadeira dourada e mostra a placa. A mesa é o `::before` do palco e usa a toalha escolhida na loja.
+
 Quando a pessoa sobe de nível, `js/festa.js` mostra a faixa com a carta virando. Quando ela ganha um item, o mesmo arquivo abre a janela que revela o prêmio. As animações são só CSS (`css/festa.css`) e ficam paradas para quem pede menos movimento no aparelho.
 
 ## Organização
@@ -134,6 +136,7 @@ js/layout.js        topo, menu e rodapé
 js/desenhos.js      cartas e ilustrações
 js/icones.js        ícones do menu
 js/crupie.js        o dealer e a entrega das cartas
+js/cadeiras.js      as cadeiras, os personagens e a placa da vez
 supabase/banco.sql  tabelas, segurança e funções da carteira
 supabase/mesas.sql  tabelas e funções das mesas online
 supabase/loja.sql   presente do dia, itens e compras

@@ -1,5 +1,6 @@
 // Desenho das mesas online: Poker, Blackjack e Truco.
 // "visao" vem do servidor já sem as cartas que esta pessoa não pode ver.
+import { cadeira, encosto, sinalDaVez } from '../cadeiras.js';
 import { chegou, crupie, recolher } from '../crupie.js';
 import { criarCarta } from '../desenhos.js';
 import { somarMao } from '../regras/blackjack.js';
@@ -12,16 +13,24 @@ const vaga = () => criar('div', { classe: 'vaga' });
 const juntar = (...classes) => classes.filter(Boolean).join(' ');
 let maoNaTela = null;
 
+/** Texto que identifica a mão. Não usa o objeto da carta direto, porque o banco pode devolver os campos dela em outra ordem. */
+function chaveDaMao(jogo, p) {
+  const texto = (carta) => (carta ? `${carta.valor}-${carta.naipe}` : '');
+  if (jogo === 'poker') return [jogo, p.botao, ...(p.jogadores[p.eu]?.cartas ?? []).map(texto)].join(' ');
+  if (jogo === 'blackjack') return [jogo, texto(p.banca[0]), ...p.maos.map((mao) => texto(mao.cartas[0]))].join(' ');
+  return [jogo, texto(p.vira)].join(' ');
+}
+
 export function desenharPalco(palco, visao) {
   const classes = `palco palco-online palco-${visao.jogo}`;
   if (!visao.partida) {
-    palco.className = `${classes} palco-vazio`;
-    palco.replaceChildren(crupie());
+    palco.className = 'palco palco-online palco-poker palco-vazio'; // sala de espera: a mesa oval serve para os três jogos
+    palco.replaceChildren(crupie(), fileira(Array.from({ length: visao.lugares }, (_, lugar) => lugar), (lugar) => lugarNaEspera(visao, lugar)));
     return;
   }
   // Mão nova: as cartas antigas voltam para o baralho.
   const p = visao.partida;
-  const chave = JSON.stringify({ poker: [p.botao, p.jogadores?.[p.eu]?.cartas], blackjack: [p.banca?.[0], p.maos?.map((m) => m.cartas[0])], truco: p.vira }[visao.jogo]);
+  const chave = chaveDaMao(visao.jogo, p);
   if (chave !== maoNaTela) {
     maoNaTela = chave;
     recolher(palco);
@@ -41,12 +50,38 @@ function fileira(indices, desenhar) {
   return criar('div', { classe: 'adversarios', style: `--colunas: ${indices.length}` }, ...indices.map(desenhar));
 }
 
-function nomeDe(p, i, extra) {
-  const nome = criar('span', { classe: 'assento-nome', texto: i === p.eu ? 'Você' : p.participantes[i].nome });
-  if (p.participantes[i].robo) nome.append(criar('span', { classe: 'selo-robo', texto: 'robô' }));
-  if (extra) nome.append(extra);
-  return nome;
+/** Antes da partida: quem já sentou e as cadeiras que ainda estão livres. */
+function lugarNaEspera(visao, lugar) {
+  const pessoa = visao.pessoas.find((x) => x.lugar === lugar);
+  return criar('div', { classe: 'assento' },
+    cadeira(pessoa?.nome, { lugar }),
+    criar('div', { classe: 'mao' }),
+    criar('span', { classe: 'assento-nome', texto: pessoa ? (pessoa.eu ? 'Você' : pessoa.nome) : 'Livre' }),
+    criar('span', { classe: 'assento-acao', texto: pessoa ? (pessoa.pronto ? 'Pronto' : 'Olhando') : visao.robos ? 'ou robô' : '' }));
 }
+
+/** De quem o jogo espera uma decisão agora. No truco em duplas, um pedido é respondido por qualquer um dos dois. */
+function naVez(visao, p, i) {
+  if (visao.fase !== 'jogando' || p.fim) return false;
+  const time = p.esperandoOnze ?? (p.pedido ? 1 - p.pedido.de : null);
+  return time === null ? p.vez === i : timeDe(i) === time;
+}
+
+function nomeDe(p, i, extra) {
+  return criar('span', { classe: 'assento-nome', texto: i === p.eu ? 'Você' : p.participantes[i].nome }, extra);
+}
+
+const seloDeRobo = (p, i) => p.participantes[i].robo && criar('span', { classe: 'selo-robo', texto: 'robô' });
+const sinal = (p, i) => sinalDaVez(i === p.eu ? 'Sua vez' : 'Jogando');
+
+/** Do outro lado da mesa: a pessoa de frente, com as cartas e os textos embaixo. */
+const deFrente = (p, i, cartas, ...textos) => [
+  sinal(p, i), cadeira(p.participantes[i].nome, { lugar: i, robo: p.participantes[i].robo }), seloDeRobo(p, i), cartas, ...textos,
+];
+/** Do lado de cá: as cartas na mesa e a cadeira de costas, com os textos no encosto. */
+const deCostas = (p, i, cartas, ...textos) => [
+  sinal(p, i), cartas, encosto(p.participantes[i].nome, { lugar: i, robo: p.participantes[i].robo }, ...textos, seloDeRobo(p, i)),
+];
 
 // ---------- Poker ----------
 
@@ -59,11 +94,11 @@ function palcoDoPoker(visao, p) {
     }
     const depois = (p.ganhos || (i === p.eu && p.cartasDaMesa.length >= 3)) && 'so-depois'; // só aparece quando as cartas chegarem
     const cartas = jogador.cartas ?? [null, null];
-    return criar('div', { classe: juntar('assento', p.vez === i && 'na-vez', jogador.desistiu && 'desistiu', p.ganhos?.[i] > 0 && 'venceu') },
+    return criar('div', { classe: juntar('assento', naVez(visao, p, i) && 'na-vez', jogador.desistiu && 'desistiu', p.ganhos?.[i] > 0 && 'venceu') }, ...(i === p.eu ? deCostas : deFrente)(p, i,
       criar('div', { classe: 'mao' }, ...cartas.map((carta, c) => criarCarta(carta, { lugar: `${i}-${c}`, ordem: p.ganhos && i !== p.eu ? 9 : c }))),
       nomeDe(p, i, p.botao === i && criar('span', { classe: 'dealer', texto: 'D', title: 'Dá as cartas nesta mão' })),
       criar('span', { classe: juntar('assento-pilha', p.ganhos && 'so-depois'), texto: jogador.pilha === 0 && !p.ganhos ? 'Apostou tudo' : emFichas(jogador.pilha) }),
-      criar('span', { classe: juntar('assento-acao', depois), texto: descricao }));
+      criar('span', { classe: juntar('assento-acao', depois), texto: descricao })));
   };
   return [
     fileira(outros(p), assento),
@@ -78,18 +113,19 @@ function palcoDoPoker(visao, p) {
 
 function palcoDoBlackjack(visao, p) {
   const abertas = p.banca.filter(Boolean);
+  const meio = (p.participantes.length - 1) / 2;
   const total = (cartas) => { const { total: soma } = somarMao(cartas); return soma > 21 ? `${soma}, passou` : soma; };
   const assento = (i) => {
     const mao = p.maos[i];
-    return criar('div', { classe: juntar('assento', p.vez === i && 'na-vez', ['vitoria', 'blackjack'].includes(mao.resultado) && 'venceu', i === p.eu && 'eu') },
+    return criar('div', { classe: juntar('assento', naVez(visao, p, i) && 'na-vez', ['vitoria', 'blackjack'].includes(mao.resultado) && 'venceu'), style: `--curva: ${meio ? ((i - meio) / 2) ** 2 : 0}` }, ...deCostas(p, i,
       criar('div', { classe: 'mao' }, ...mao.cartas.map((carta, c) => criarCarta(carta, { lugar: `${i}-${c}`, ordem: c * 2 }))),
       nomeDe(p, i),
       criar('span', { classe: juntar('assento-pilha', !chegou(`${i}-${mao.cartas.length - 1}`) && 'so-depois'), texto: total(mao.cartas) }),
-      criar('span', { classe: juntar('assento-acao', mao.resultado && 'so-depois'), texto: mao.resultado ? RESULTADOS[mao.resultado] : mao.dobrou ? 'Dobrou' : mao.parou ? 'Parou' : '' }));
+      criar('span', { classe: juntar('assento-acao', mao.resultado && 'so-depois'), texto: mao.resultado ? RESULTADOS[mao.resultado] : mao.dobrou ? 'Dobrou' : mao.parou ? 'Parou' : '' })));
   };
   return [
-    criar('div', { classe: 'lado' },
-      crupie(),
+    criar('div', { classe: juntar('lado', visao.fase === 'espera' && 'abrindo') },
+      sinalDaVez('Vez da banca'), crupie(),
       criar('span', { classe: 'placa' }, 'Banca ', criar('span', { classe: juntar((visao.fase === 'espera' || !chegou('banca-1')) && 'so-depois'), texto: total(abertas) })),
       criar('div', { classe: 'mao' }, ...p.banca.map((carta, c) => criarCarta(carta, { lugar: `banca-${c}`, ordem: c * 2 + 1 })))),
     fileira(p.participantes.map((_, i) => i), assento),
@@ -107,12 +143,11 @@ function palcoDoTruco(visao, p) {
   const mostrarVaza = vaza && p.cartasDaMesa.every((carta) => !carta);
   const cartas = mostrarVaza ? vaza.cartas : p.cartasDaMesa;
 
-  const daVez = visao.fase === 'jogando' && !p.pedido && p.esperandoOnze === null && !p.fim ? p.vez : -1;
   const fala = (i) => p.fala?.quem === i && criar('span', { classe: 'fala', role: 'status', texto: p.fala.texto });
-  const assento = (i) => criar('div', { classe: juntar('assento', `time-${timeDe(i) === meuTime ? 'nosso' : 'deles'}`, i === daVez && 'na-vez') },
+  const assento = (i) => criar('div', { classe: juntar('assento', `time-${timeDe(i) === meuTime ? 'nosso' : 'deles'}`, naVez(visao, p, i) && 'na-vez') }, ...deFrente(p, i,
     criar('div', { classe: 'mao' }, ...p.cartas[i].map((carta, c) => criarCarta(carta, { lugar: `${i}-${c}`, ordem: c }))),
     nomeDe(p, i),
-    fala(i) || criar('span', { classe: 'assento-acao', texto: total === 4 && p.eu !== -1 && timeDe(i) === meuTime ? 'Sua dupla' : '' }));
+    fala(i) || criar('span', { classe: 'assento-acao', texto: total === 4 && p.eu !== -1 && timeDe(i) === meuTime ? 'Sua dupla' : '' })));
 
   const naMesa = (i) => {
     const venceu = mostrarVaza && vaza.vencedor === timeDe(i);
@@ -137,7 +172,8 @@ function palcoDoTruco(visao, p) {
     fileira(outros(p).reverse(), assento), // quem joga depois de mim fica à direita
     criar('div', { classe: `mesa-truco de-${total}` }, ...p.participantes.map((_, i) => naMesa(i)), vira),
     criar('div', { classe: 'vazas', role: 'img', 'aria-label': `${p.vazas.length} vazas jogadas` }, ...[0, 1, 2].map((i) => criar('i', { classe: classeDaVaza(p.vazas[i]?.vencedor) }))),
-    p.eu !== -1 && criar('div', { classe: 'minhas' }, fala(p.eu), criar('div', { classe: 'mao', id: 'minhas-cartas' })),
+    p.eu !== -1 && criar('div', { classe: juntar('minhas', naVez(visao, p, p.eu) && 'na-vez') }, sinal(p, p.eu), fala(p.eu),
+      criar('div', { classe: 'mao', id: 'minhas-cartas' }), encosto('Você', { lugar: p.eu }, nomeDe(p, p.eu))),
   ].filter(Boolean);
 }
 

@@ -139,8 +139,91 @@
 .camada-cartas .carta { position: absolute; }
 /* Enquanto as cartas andam, não conta o resultado. */
 .dando .so-depois { visibility: hidden; }
-.dando .venceu { border-color: transparent; }
 .dando .venceu .carta { outline-color: transparent; }
+
+/* ---------- Salão, mesa e cadeiras ----------
+   Nos jogos de cartas o palco é o salão. A mesa é o ::before, atrás de tudo, com a toalha escolhida na loja.
+   --cad é a largura da cadeira. A beirada de cima da mesa passa na altura do peito de quem está sentado. */
+.palco:is(.palco-poker, .palco-truco, .palco-blackjack) {
+  --cad: clamp(66px, 12vh, 104px);
+  --topo: 22px; /* espaço acima das cadeiras, onde fica o sinal da vez */
+  --mesa-topo: calc(var(--topo) + var(--cad) * .78);
+  --mesa-raio: 170px;
+  --mesa-base: 44px;
+  --lado: 26px;
+  --cadeira: #a8321f;
+  --madeira: #6b3a17;
+  isolation: isolate;
+  padding: var(--topo) var(--lado) 14px;
+  background: radial-gradient(ellipse 70% 62% at 50% 48%, #4a55c266, #4a55c200), repeating-linear-gradient(90deg, #0000 0 70px, #0b0e3a66 70px 72px), #1c2269;
+  box-shadow: inset 0 0 0 2px #ffffff14;
+}
+.palco:is(.palco-poker, .palco-truco, .palco-blackjack)::before {
+  content: '';
+  position: absolute;
+  inset: var(--mesa-topo) var(--lado) var(--mesa-base);
+  z-index: -1;
+  border-radius: var(--mesa-raio);
+  background: var(--mesa-desenho), var(--mesa-cor);
+  box-shadow: inset 0 0 0 5px var(--mesa-borda), inset 0 0 0 7px #ffffff2b, 0 0 0 11px #7a3f12, 0 0 0 13px #c46a2b, 0 22px 0 6px #0b0e3a99, 0 30px 40px #000a;
+}
+.assento, .minhas, .oponente, .lado { position: relative; }
+.cadeira { z-index: -2; width: var(--cad); margin-bottom: calc(var(--cad) * -.2); }
+.cadeira svg, .cabeca svg { display: block; width: 100%; height: auto; }
+.assento > .cadeira { position: relative; }
+.oponente > .cadeira { position: relative; }
+.encosto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 8px;
+  min-width: 132px;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 3px 14px 5px;
+  border: 4px solid var(--madeira);
+  border-radius: 24px 24px 10px 10px;
+  background: var(--cadeira);
+  box-shadow: 0 8px 14px #0007;
+  line-height: 1.25;
+}
+.voce .encosto { min-height: 56px; } /* cabe a segunda linha sem a mesa mudar de tamanho */
+.encosto .assento-acao { width: 100%; }
+.encosto .assento-acao:empty { display: none; }
+.cabeca { display: none; }
+.selo-robo { position: absolute; top: calc(var(--cad) * .1); left: calc(50% + var(--cad) * .3); }
+
+/* Vez de jogar: cadeira dourada e uma placa apontando para ela. Enquanto as cartas andam, espera. */
+.sinal-vez {
+  display: none;
+  position: absolute;
+  top: -15px;
+  left: 50%;
+  z-index: 6;
+  padding: 1px 12px 2px;
+  border-radius: 99px;
+  background: var(--gema);
+  color: var(--noite);
+  font-size: .88rem;
+  font-weight: 800;
+  white-space: nowrap;
+  text-shadow: none;
+  translate: -50% 0;
+  animation: apontar 1s ease-in-out infinite alternate;
+}
+.sinal-vez::after { content: ''; position: absolute; top: calc(100% - 1px); left: calc(50% - 7px); border: 7px solid transparent; border-top-color: var(--gema); border-bottom: 0; }
+@keyframes apontar { from { transform: translateY(-2px); } to { transform: translateY(3px); } }
+/* Na cadeira do lado de cá, a placa fica à esquerda das cartas, para não cobrir o recado do centro. */
+:is(.voce .assento, .minhas, #meu-lugar) > .sinal-vez { top: 26%; left: auto; right: calc(100% + 14px); translate: none; animation-name: apontar-lado; }
+:is(.voce .assento, .minhas, #meu-lugar) > .sinal-vez::after { top: calc(50% - 7px); left: calc(100% - 1px); border: 7px solid transparent; border-left-color: var(--gema); border-right: 0; }
+@keyframes apontar-lado { from { transform: translateX(-4px); } to { transform: translateX(3px); } }
+.palco:not(.dando) .na-vez > .sinal-vez, .banca-joga > .sinal-vez, .dando .abrindo > .sinal-vez { display: block; }
+.palco:not(.dando) .na-vez { --cadeira: var(--gema); --madeira: #fff3da; }
+.palco:not(.dando) .na-vez > .cadeira { filter: drop-shadow(0 0 12px #ffc226cc); }
+.palco:not(.dando) .na-vez > .encosto { color: var(--noite); text-shadow: none; box-shadow: 0 0 22px #ffc226b3; }
+.palco:not(.dando) .na-vez > .encosto .assento-acao { color: inherit; }
+.lado > .crupie ~ *, .lado > .crupie { z-index: 1; }
 
 /* ---------- Mesas de cartas ---------- */
 .mao { display: flex; justify-content: center; min-height: calc(var(--largura-carta, 84px) * 1.4); }
@@ -148,27 +231,29 @@
 .mao:has(.carta:nth-child(5)) .carta + .carta { margin-left: calc(var(--largura-carta, 84px) * -.4); } /* com cinco ou mais, uma cobre a outra */
 .placa { display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px; border-radius: 99px; background: #11154ab3; font-weight: 700; }
 
-.palco-blackjack { --largura-carta: clamp(74px, min(9vw, 14vh), 118px); --crupie: clamp(112px, 21vh, 180px); align-content: space-evenly; gap: 12px; padding-block: 14px; }
+.palco-blackjack { --largura-carta: clamp(74px, min(9vw, 14vh), 118px); --crupie: clamp(112px, 21vh, 180px); align-content: space-between; gap: 8px; }
+.palco.palco-blackjack { --topo: 20px; --mesa-topo: calc(var(--topo) + var(--crupie) * .62); --mesa-raio: 46px 46px 50% 50% / 46px 46px 62% 62%; }
 .lado { display: grid; justify-items: center; gap: 10px; }
 .crupie + .placa { position: relative; background: #11154a; }
 .lado .crupie + .placa { margin-top: calc(var(--crupie) * -.16 - 6px); } /* a placa fica no balcão dele */
 
 /* ---------- Poker ---------- */
-.palco-poker { --largura-carta: clamp(50px, min(6.2vw, 9vh), 74px); align-content: space-between; gap: 12px; }
+.palco-poker { --largura-carta: clamp(46px, min(6.2vw, 7.6vh), 74px); align-content: space-between; gap: 6px; }
 .adversarios { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
-.assento { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border: 3px solid transparent; border-radius: 14px; text-align: center; }
-.assento.na-vez { background: #ffffff1c; }
-.assento.venceu { border-color: var(--gema); }
+.assento { display: grid; justify-items: center; align-content: start; gap: 3px; min-width: 0; text-align: center; }
+.assento.venceu .mao .carta { outline: 3px solid var(--gema); outline-offset: 1px; }
 .assento.desistiu .mao { opacity: .3; }
-.adversarios .mao { --largura-carta: clamp(38px, 4.6vw, 56px); }
+.assento.desistiu .cadeira { opacity: .45; }
+.adversarios .mao { --largura-carta: clamp(38px, min(4.6vw, 6.4vh), 58px); }
 .assento-nome { font-weight: 700; line-height: 1.2; }
-.assento-pilha { font-size: .92rem; }
-.assento-acao { min-height: 1.5em; font-size: .88rem; font-weight: 700; color: var(--gema); }
+.assento-pilha { font-size: .92rem; line-height: 1.2; }
+.assento-acao { min-height: 1.25em; line-height: 1.25; font-size: .88rem; font-weight: 700; color: var(--gema); }
 .dealer { display: inline-grid; place-items: center; width: 21px; height: 21px; margin-left: 5px; border-radius: 50%; background: var(--creme); color: var(--noite); font-size: .78rem; font-weight: 800; }
-.centro { display: grid; justify-items: center; gap: 10px; }
+.adversarios .dealer { position: absolute; top: calc(var(--cad) * .1); right: calc(50% + var(--cad) * .34); margin: 0; }
+.centro { display: grid; justify-items: center; gap: 6px; }
 .pote-linha { display: flex; align-items: center; gap: 12px; }
 /* Mesa estreita: o crupiê fica ao lado do pote. Mesa larga: fica à esquerda, no meio da altura. */
-.palco-poker, .palco-truco { container-type: inline-size; }
+.palco-poker, .palco-truco, .palco-blackjack { container-type: inline-size; }
 .palco-poker .crupie { --crupie: 92px; }
 @container (min-width: 582px) {
   .palco:is(.palco-poker, .palco-truco) .crupie { --crupie: min(180px, 50cqw - 191px); position: absolute; top: 50%; left: 10px; translate: 0 -50%; }
@@ -176,15 +261,21 @@
 }
 .mesa-cartas { display: flex; gap: 6px; }
 .vaga { width: var(--largura-carta); aspect-ratio: 5 / 7; border: 2px dashed #ffffff40; border-radius: 8px; }
-.voce .mao { --largura-carta: clamp(66px, min(7.6vw, 11vh), 90px); }
+.voce .mao { --largura-carta: clamp(62px, min(7.6vw, 9.4vh), 90px); }
 
 /* ---------- Truco ---------- */
-.palco-truco { --largura-carta: clamp(64px, 7.6vw, 88px); align-content: space-between; gap: 10px; padding-block: 18px; }
+.palco-truco { --largura-carta: clamp(60px, min(7.6vw, 9.4vh), 88px); align-content: space-between; gap: 6px; }
 .palco-truco .crupie { --crupie: clamp(62px, 21cqw, 92px); position: absolute; top: 98px; left: 10px; }
-.palco-truco:has(.de-4) .crupie { --crupie: 80px; top: 37%; } /* em duplas, a fileira de cima está cheia */
-.placar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; width: 100%; }
-.placar div { display: grid; }
-.placar div:last-child { text-align: right; }
+@container (max-width: 581px) {
+  .palco-truco:has(.de-4) .crupie { --crupie: 72px; top: 40%; } /* em duplas, a fileira de cima está cheia */
+}
+/* Placar nos cantos do salão. O valor da mão fica na ponta da mesa, do lado oposto ao crupiê. */
+.placar { display: contents; }
+.placar div { position: absolute; z-index: 1; display: grid; line-height: 1.2; }
+.placar div:first-child { top: 10px; left: 16px; }
+.placar div:last-child { top: 10px; right: 16px; text-align: right; }
+.placar .vale { top: 50%; right: 52px; translate: 0 -50%; }
+.palco-truco:not(:has(.minhas)) { --topo: 78px; } /* quem só assiste vê todos em cima: abre espaço para os nomes do placar */
 .placar strong { font: 400 2.5rem/1 var(--titulo); }
 .placar .vale { justify-items: center; padding: 6px 14px; border-radius: 12px; background: var(--gema); color: var(--noite); font-weight: 800; text-align: center; }
 .vazas { display: flex; gap: 6px; justify-content: center; }
@@ -192,8 +283,8 @@
 .vazas .minha { background: var(--gema); border-color: var(--gema); }
 .vazas .dele { background: var(--tomate); border-color: var(--tomate); }
 .vazas .empate { background: #ffffff80; }
-.oponente { position: relative; display: grid; justify-items: center; gap: 4px; }
-.oponente .mao { --largura-carta: clamp(44px, 5vw, 58px); }
+.oponente { display: grid; justify-items: center; gap: 3px; }
+.oponente .mao { --largura-carta: clamp(38px, min(4.6vw, 6.4vh), 58px); }
 .balao {
   position: absolute;
   left: calc(100% + 12px);
@@ -269,16 +360,24 @@
 .palco-moldura .palco { grid-area: auto; }
 .palco-online { grid-template-columns: minmax(0, 1fr); }
 .palco-online .adversarios { grid-template-columns: repeat(var(--colunas), minmax(0, 1fr)); }
-.palco-online .assento { min-width: 0; align-content: start; }
 .palco-online .assento-nome { max-width: 100%; overflow-wrap: anywhere; }
 .palco-online.palco-blackjack .adversarios .mao { --largura-carta: clamp(40px, 4.6vw, 64px); }
 .palco-online.palco-blackjack .mao .carta + .carta { margin-left: calc(var(--largura-carta) * -.45); }
 .palco-online.palco-blackjack .lado { --largura-carta: clamp(60px, 7vw, 96px); }
 .palco-online.palco-blackjack .lado .carta + .carta { margin-left: 6px; }
-.palco-online .assento.eu .assento-nome { color: var(--gema); }
-.selo-robo { margin-left: 5px; padding: 0 6px; border-radius: 5px; background: #11154a99; font-size: .72rem; font-weight: 600; white-space: nowrap; }
-.palco.palco-vazio { container-type: normal; }
-.palco.palco-vazio .crupie { --crupie: min(260px, 60vw); position: relative; inset: auto; translate: none; }
+/* Blackjack: todos sentam do lado curvo da mesa, de costas. Quem fica na ponta sobe, acompanhando a curva. */
+.palco-online.palco-blackjack { --mesa-raio: 46px 46px 44% 44% / 46px 46px 52% 52%; --mesa-base: 56px; }
+.palco-blackjack .adversarios { align-items: end; }
+.palco-blackjack .assento { margin-bottom: calc(var(--curva) * 46px); }
+.palco-blackjack .assento > .sinal-vez { top: -26px; }
+.palco-blackjack .assento .encosto { position: relative; gap: 0 6px; width: 100%; max-width: 150px; min-width: 0; min-height: 52px; margin-top: 24px; padding: 3px 4px 4px; }
+.palco-blackjack .assento .cabeca { display: block; position: absolute; bottom: 100%; left: calc(50% - 38px); z-index: -1; width: 76px; }
+.palco-blackjack .assento .selo-robo { top: -23px; left: calc(50% + 24px); }
+.palco-blackjack .assento .assento-nome { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palco-blackjack .assento .assento-acao { width: auto; min-height: 0; }
+.selo-robo { padding: 0 6px; border-radius: 5px; background: #11154a; font-size: .72rem; font-weight: 600; line-height: 1.5; white-space: nowrap; }
+.palco-vazio { align-content: start; gap: 24px; }
+.palco-vazio .crupie { order: 1; }
 .palco-truco .adversarios .mao { --largura-carta: clamp(30px, 3.4vw, 42px); }
 .palco-truco .time-nosso .assento-nome { color: var(--gema); }
 .fala { padding: 3px 14px; border-radius: 14px; background: var(--creme); color: #c92f19; font: 400 1.2rem/1.2 var(--titulo); animation: brotar .22s cubic-bezier(.2, .9, .3, 1.6); }
@@ -297,18 +396,16 @@
 /* Notebook com tela baixa: encolhe a mesa para as cartas da pessoa ficarem à vista. */
 @media (min-width: 961px) and (max-height: 860px) {
   .palco-online { gap: 4px; padding-block: 12px; }
-  .palco-online .assento { padding-block: 4px; }
-  .palco-online.palco-truco { --largura-carta: 68px; }
+  .palco-online.palco-truco { --largura-carta: 60px; --cad: 68px; }
   .palco-online .placar strong { font-size: 1.9rem; }
-  .mesa-truco.de-4 { --largura-carta: 42px; }
+  .mesa-truco.de-4 { --largura-carta: 38px; }
 }
 
 @media (max-width: 960px) {
   .saguao { grid-template: 'topo' auto 'escolha' auto 'abertas' auto 'criar' auto / minmax(0, 1fr); padding-top: 18px; }
-  .palco-online { min-height: 0; padding: 14px 10px; }
+  .palco-online { min-height: 0; }
   .palco-online.palco-truco { --largura-carta: 60px; gap: 6px; }
   .palco-online .placar strong { font-size: 1.9rem; }
-  .palco-online .assento { padding: 4px 2px; gap: 2px; }
   .mesa-truco.de-4 { --largura-carta: 42px; }
   .palco-moldura .recado { padding: 7px 12px; }
   .mesa-dados { gap: 6px 12px; font-size: .92rem; }
@@ -333,4 +430,30 @@
 @media (max-width: 420px) {
   .balao { left: 74%; font-size: 1.25rem; }
   .assento-nome { font-size: .9rem; }
+}
+/* Celular: mesa mais estreita. Com mais de três cadeiras, elas ficam em duas fileiras e a mesa começa (ou acaba) na de dentro. */
+@media (max-width: 600px) {
+  .palco:is(.palco-poker, .palco-truco, .palco-blackjack) { --lado: 14px; --cad: 66px; --mesa-raio: 84px; }
+  .palco.palco-blackjack { --mesa-raio: 30px 30px 50% 50% / 30px 30px 30% 30%; }
+  .palco-online.palco-poker:has(.adversarios > :nth-child(4)) { --mesa-topo: calc(var(--topo) + var(--cad) * .78 + 176px); }
+  .palco-online.palco-blackjack .assento { margin-bottom: 0; }
+  .palco-blackjack .assento .selo-robo { left: calc(50% + 17px); }
+  .palco-online.palco-blackjack:has(.adversarios > :nth-child(4)) { --mesa-base: 226px; }
+  .palco-truco :is(.adversarios, .oponente) .mao .carta + .carta { margin-left: -8px; }
+}
+/* Mesa estreita, em qualquer tela: a placa da minha vez vai para o pé da cadeira, porque dos lados não cabe. */
+@media (max-width: 1100px) {
+  .palco:is(.palco-poker, .palco-truco, .palco-blackjack) { padding-bottom: 22px; }
+  .palco-truco:has(.de-4) { --topo: 50px; } /* em duplas, as cadeiras descem para o placar caber */
+}
+@container (max-width: 581px) {
+  .placar div { grid-auto-flow: column; align-items: center; gap: 8px; }
+  .palco-truco .placar strong { font-size: 1.6rem; }
+  .palco-truco .crupie { top: 90px; }
+  .palco-truco .placar .vale { top: calc(var(--mesa-topo) + 22px); right: 12px; translate: none; padding: 4px 8px; font-size: .82rem; }
+  .palco-truco:has(.de-4) .placar .vale { top: auto; bottom: 160px; }
+}
+@container (max-width: 480px) {
+  :is(.voce .assento, .minhas, #meu-lugar) > .sinal-vez { top: auto; right: auto; bottom: -14px; left: 50%; translate: -50% 0; animation-name: apontar; }
+  :is(.voce .assento, .minhas, #meu-lugar) > .sinal-vez::after { display: none; }
 }

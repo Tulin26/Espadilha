@@ -101,13 +101,13 @@ export async function entregar(palco) {
     } else if (aberta && !antes.aberta) { // estava fechada e abriu
       movimento = { ...naFila(VIRADA), origem: destino, vira: true };
     } else if (!(movimento?.fim > agora) && Math.hypot(antes.x - destino.x, antes.y - destino.y) > 2) { // só se ajeitou na mão
-      movimento = { inicio: agora, fim: agora + DESLIZE, origem: antes, vira: false };
+      movimento = { inicio: agora, fim: agora + DESLIZE, origem: antes, vira: false, ajuste: true };
     }
 
     vistas.set(lugar, { ...destino, aberta, movimento });
     if (!(movimento?.fim > agora) || semMovimento()) continue;
     mover(carta, movimento, destino, agora);
-    fim = Math.max(fim, movimento.fim);
+    if (!movimento.ajuste) fim = Math.max(fim, movimento.fim); // ajeitar a mão não é dar cartas: ninguém precisa esperar
   }
 
   // Enquanto as cartas andam, o CSS esconde o que entregaria o resultado antes da hora.
