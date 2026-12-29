@@ -61,6 +61,7 @@ function menuLateral(pagina, usuario) {
       `<span class="mini cor-${jogo.id}">${jogo.letra}</span>${jogo.nome}`,
       pagina === jogo.id,
     )),
+    link('online.html', '<span class="mini mini-inicio">+</span>Mesas online', pagina === 'online'),
     criar('p', { classe: 'menu-titulo', texto: 'Conta' }),
   );
   if (usuario) {
@@ -108,6 +109,7 @@ function menuDoCelular(pagina, usuario) {
   return criar('nav', { classe: 'celular', 'aria-label': 'Menu do celular' },
     link('index.html', 'Início', pagina === 'inicio', ''),
     link('index.html#jogos', 'Jogos', emJogo, ''),
+    link('online.html', 'Online', pagina === 'online', ''),
     usuario
       ? link('carteira.html', 'Carteira', pagina === 'carteira', '')
       : link('entrar.html', 'Entrar', pagina === 'entrar' || pagina === 'cadastro', ''));

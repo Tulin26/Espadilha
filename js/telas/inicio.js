@@ -32,6 +32,6 @@ if (usuario) {
   achar('#chamada').textContent = `Que bom te ver, ${usuario.nome.split(' ')[0]}. Sua mão já está aberta: toque em uma carta para jogar.`;
   achar('#botoes').replaceChildren(
     criar('a', { classe: 'botao', href: '#jogos', texto: 'Ver os jogos' }),
-    criar('a', { classe: 'botao botao-claro', href: 'carteira.html', texto: 'Abrir carteira' }),
+    criar('a', { classe: 'botao botao-claro', href: 'online.html', texto: 'Mesas online' }),
   );
 }

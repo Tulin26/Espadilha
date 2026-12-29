@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mesas online | Espadilha</title>
+  <meta name="description" content="Poker, blackjack e truco com amigos e robôs, com fichas fictícias.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#11154a">
+  <link rel="icon" href="img/espadilha.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/jogos.css">
+</head>
+<body data-pagina="online">
+  <main id="conteudo">
+    <div class="saguao" id="saguao">
+      <header>
+        <h1>Mesas online</h1>
+        <p>Jogue com amigos ou com quem estiver por aqui. Os lugares que sobram podem ficar com robôs.</p>
+      </header>
+      <div class="escolha" role="group" aria-label="Jogo">
+        <button type="button" data-jogo="poker"><span class="mini cor-poker" aria-hidden="true">P</span>Poker</button>
+        <button type="button" data-jogo="blackjack"><span class="mini cor-blackjack" aria-hidden="true">B</span>Blackjack</button>
+        <button type="button" data-jogo="truco"><span class="mini cor-truco" aria-hidden="true">T</span>Truco</button>
+      </div>
+
+      <section class="abertas-caixa">
+        <h2>Mesas abertas</h2>
+        <ul class="abertas" id="abertas"><li class="vazio">Procurando mesas…</li></ul>
+        <form class="por-codigo" id="por-codigo">
+          <label for="codigo-digitado">Recebeu um código?</label>
+          <div>
+            <input id="codigo-digitado" name="codigo" maxlength="4" minlength="4" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD">
+            <button class="botao botao-claro" type="submit">Entrar na mesa</button>
+          </div>
+        </form>
+      </section>
+
+      <form class="painel" id="criar">
+        <h2>Criar mesa</h2>
+        <div><label for="lugares">Lugares</label><select id="lugares" name="lugares"></select></div>
+        <div><label for="aposta" id="rotulo-aposta">Aposta</label><select id="aposta" name="aposta"></select></div>
+        <label class="marcar"><input type="checkbox" name="robos" checked> <span>Completar os lugares vazios com robôs</span></label>
+        <label class="marcar"><input type="checkbox" name="publica" checked> <span>Mostrar na lista, para qualquer pessoa entrar</span></label>
+        <button class="botao botao-largo" type="submit">Criar mesa</button>
+        <p class="erro" data-erro-mesa role="alert"></p>
+      </form>
+    </div>
+
+    <div class="jogo" id="mesa" hidden>
+      <header class="jogo-cabeca">
+        <h1 id="nome-do-jogo">Poker</h1>
+        <div class="mesa-dados">
+          <span class="codigo">Mesa <strong id="codigo"></strong></span>
+          <span id="valor-da-mesa"></span>
+          <button class="atalho" type="button" id="convidar">Copiar convite</button>
+        </div>
+      </header>
+
+      <section class="painel" aria-label="Suas ações">
+        <div class="acoes" id="acoes"></div>
+        <button class="botao botao-largo" type="button" id="pronto"></button>
+        <p class="erro" data-erro-mesa role="alert"></p>
+        <ul class="sentados" id="sentados" aria-label="Lugares da mesa"></ul>
+        <button class="atalho" type="button" id="sair-mesa">Sair da mesa</button>
+        <p class="vazio regra-saida">Quem sai no meio perde a aposta. Quem fica duas vezes sem jogar sai da mesa.</p>
+      </section>
+
+      <div class="palco-moldura">
+        <p class="recado" id="recado" role="status"></p>
+        <section id="palco" aria-label="Mesa"></section>
+      </div>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+  <script type="module" src="js/telas/online.js"></script>
+</body>
+</html>

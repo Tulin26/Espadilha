@@ -5,9 +5,9 @@ import { criar } from './util.js';
 export const JOGOS = [
   { id: 'mines', nome: 'Mines', letra: 'M', frase: 'Abra as casas, fuja das minas e retire quando quiser.' },
   { id: 'aviaozinho', nome: 'Aviãozinho', letra: 'A', frase: 'O multiplicador sobe com o avião. Retire antes que ele suma.' },
-  { id: 'blackjack', nome: 'Blackjack', letra: 'B', frase: 'Chegue mais perto de 21 do que a banca, sem passar.' },
-  { id: 'poker', nome: 'Poker', letra: 'P', frase: "Texas Hold'em contra três adversários do computador." },
-  { id: 'truco', nome: 'Truco', letra: 'T', frase: 'Truco paulista até 12, com direito a pedir seis, nove e doze.' },
+  { id: 'blackjack', nome: 'Blackjack', letra: 'B', frase: 'Chegue mais perto de 21 do que a banca. Sozinho ou em mesa online.' },
+  { id: 'poker', nome: 'Poker', letra: 'P', frase: "Texas Hold'em contra o computador ou online, com até seis na mesa." },
+  { id: 'truco', nome: 'Truco', letra: 'T', frase: 'Truco paulista até 12, um contra um ou em duplas nas mesas online.' },
 ];
 
 const CAMINHO_DO_NAIPE = {

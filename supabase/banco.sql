@@ -16,7 +16,8 @@ create table public.espadilha_apostas (
   apostado  numeric not null check (apostado >= 1),
   retorno   numeric not null default 0 check (retorno >= 0),
   situacao  text not null default 'aberta' check (situacao in ('aberta', 'encerrada')),
-  data      timestamptz not null default clock_timestamp()
+  data      timestamptz not null default clock_timestamp(),
+  online    boolean not null default false -- aposta de mesa online (ver mesas.sql)
 );
 create index espadilha_apostas_do_usuario on public.espadilha_apostas (user_id, data desc);
 
@@ -96,6 +97,7 @@ begin
   select saldo into atual from public.espadilha_perfis where user_id = eu for update;
   select * into aposta from public.espadilha_apostas where id = p_id and user_id = eu;
   if aposta.id is null then raise exception 'Aposta não encontrada.'; end if;
+  if aposta.online then raise exception 'Só o servidor muda apostas de mesas online.'; end if;
   if aposta.situacao <> 'aberta' then raise exception 'Esta aposta já foi encerrada.'; end if;
 
   extra := round(p_total, 2) - aposta.apostado;
@@ -122,6 +124,7 @@ begin
   select saldo into atual from public.espadilha_perfis where user_id = eu for update;
   select * into aposta from public.espadilha_apostas where id = p_id and user_id = eu;
   if aposta.id is null then raise exception 'Aposta não encontrada.'; end if;
+  if aposta.online then raise exception 'Só o servidor muda apostas de mesas online.'; end if;
   if aposta.situacao = 'encerrada' then return atual; end if; -- pedido repetido: não paga de novo
 
   maximo := aposta.apostado * case aposta.jogo

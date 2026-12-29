@@ -1,0 +1,301 @@
+// Mesas online: o saguão (lista e criação de mesas) e a moldura da mesa.
+// O desenho de cada jogo fica em online-jogos.js. As regras rodam no servidor (js/regras/mesa.js).
+import { carregarCarteira } from '../banco.js';
+import { JOGOS } from '../desenhos.js';
+import { montarPagina } from '../layout.js';
+import { lerMesasAbertas, lerMinhaMesa, pedirNaMesa } from '../mesas.js';
+import { achar, avisar, criar, emFichas, esperar } from '../util.js';
+import { OPCOES } from '../regras/mesa.js';
+import { desenharAcoes, desenharMinhasCartas, desenharPalco, textoDaMesa } from './online-jogos.js';
+
+const INTERVALO_DA_MESA = 1200; // de quanto em quanto tempo pergunta se algo mudou
+const INTERVALO_DO_SAGUAO = 4000;
+const CONVITE = 'espadilha:convite';
+const nomeDoJogo = Object.fromEntries(JOGOS.map((jogo) => [jogo.id, jogo.nome]));
+
+const parametros = new URLSearchParams(location.search);
+let jogoEscolhido = Object.hasOwn(OPCOES, parametros.get('jogo') ?? '') ? parametros.get('jogo') : 'poker';
+
+let visao = null; // o que o servidor deixa esta pessoa ver; null quando está no saguão
+let codigo = null;
+let versao = null;
+let diferenca = 0; // relógio do servidor menos o deste aparelho
+let ocupado = false; // esperando resposta de um clique
+let andando = false;
+let acoesDesenhadas = null;
+let confirmarSaida = false;
+
+const agora = () => Date.now() + diferenca;
+
+async function iniciar() {
+  for (const botao of document.querySelectorAll('[data-jogo]')) {
+    botao.addEventListener('click', () => { jogoEscolhido = botao.dataset.jogo; desenharSaguao(); listarMesas(); });
+  }
+  achar('#criar').addEventListener('submit', (evento) => {
+    evento.preventDefault();
+    const dados = new FormData(evento.target);
+    pedir({
+      acao: 'criar',
+      jogo: jogoEscolhido,
+      lugares: Number(dados.get('lugares')),
+      aposta: Number(dados.get('aposta')),
+      robos: dados.has('robos'),
+      publica: dados.has('publica'),
+    });
+  });
+  achar('#por-codigo').addEventListener('submit', (evento) => {
+    evento.preventDefault();
+    pedir({ acao: 'entrar', codigo: new FormData(evento.target).get('codigo') });
+  });
+  achar('#pronto').addEventListener('click', () => pedir({ acao: 'pronto', pronto: !euNaMesa().pronto }));
+  achar('#sair-mesa').addEventListener('click', sairDaMesa);
+  achar('#convidar').addEventListener('click', copiarConvite);
+
+  desenharSaguao();
+  setInterval(desenharTempo, 250);
+  const convite = sessionStorage.getItem(CONVITE);
+  sessionStorage.removeItem(CONVITE);
+  await atualizar();
+  if (convite && !visao) await pedir({ acao: 'entrar', codigo: convite });
+  acompanhar();
+}
+
+// ---------- Conversa com o servidor ----------
+
+/** Fica perguntando se há novidade enquanto a página estiver aberta. */
+async function acompanhar() {
+  while (true) {
+    if (!visao) await listarMesas();
+    await esperar(visao ? INTERVALO_DA_MESA : INTERVALO_DO_SAGUAO);
+    await atualizar();
+  }
+}
+
+async function atualizar() {
+  const perguntou = versao;
+  try {
+    const resposta = await lerMinhaMesa(versao);
+    if (perguntou !== versao || ocupado) return; // um clique já trouxe algo mais novo
+    if (resposta) receber(resposta);
+    else if (visao) {
+      deixarMesa();
+      avisar('Você saiu da mesa, porque ficou um tempo sem jogar ou com a página fechada.');
+    }
+  } catch (erro) {
+    if (visao) avisar(erro.message);
+    else console.error(erro);
+  }
+}
+
+/** Envia um clique da pessoa. */
+async function pedir(pedido) {
+  if (ocupado) return;
+  ocupado = true;
+  mostrarErro('');
+  travar(true);
+  try {
+    const resposta = await pedirNaMesa(pedido);
+    if (resposta.visao) receber(resposta);
+    else deixarMesa();
+  } catch (erro) {
+    mostrarErro(erro.message);
+  } finally {
+    ocupado = false;
+    travar(false);
+  }
+}
+
+/** Quando o prazo vence, qualquer um da mesa pode pedir para ela andar. O servidor confere a hora. */
+async function andarSeVenceu() {
+  if (andando || ocupado || !visao?.prazo) return;
+  // Cada pessoa espera um pouco mais que a anterior, para não pedirem todas juntas.
+  const minhaPosicao = visao.pessoas.findIndex((p) => p.eu);
+  if (agora() < visao.prazo + 100 + minhaPosicao * 600) return;
+  andando = true;
+  try {
+    const resposta = await pedirNaMesa({ acao: 'andar' });
+    if (resposta.visao && !ocupado) receber(resposta);
+  } catch (erro) {
+    console.error(erro);
+    await esperar(2000);
+  } finally {
+    andando = false;
+  }
+}
+
+function receber(resposta) {
+  diferenca = resposta.agora - Date.now();
+  if (!resposta.visao || (versao !== null && resposta.versao < versao)) return;
+  const faseAntes = visao?.fase;
+  ({ codigo, versao, visao } = resposta);
+  if (!faseAntes) scrollTo(0, 0); // acabou de sentar
+  if (faseAntes !== visao.fase || visao.jogo === 'poker') carregarCarteira().catch(() => {});
+  desenharMesa();
+}
+
+function deixarMesa() {
+  visao = null;
+  versao = null;
+  codigo = null;
+  confirmarSaida = false;
+  scrollTo(0, 0);
+  carregarCarteira().catch(() => {});
+  desenharSaguao();
+  listarMesas();
+}
+
+// ---------- Saguão ----------
+
+function desenharSaguao() {
+  achar('#saguao').hidden = Boolean(visao);
+  achar('#mesa').hidden = !visao;
+  if (visao) return;
+  for (const botao of document.querySelectorAll('[data-jogo]')) botao.setAttribute('aria-pressed', String(botao.dataset.jogo === jogoEscolhido));
+
+  const opcoes = OPCOES[jogoEscolhido];
+  const textoDosLugares = (n) => {
+    if (jogoEscolhido === 'truco') return n === 2 ? 'Um contra um' : 'Duplas, dois contra dois';
+    return n === 1 ? '1 pessoa' : `${n} pessoas`;
+  };
+  achar('#lugares').replaceChildren(...opcoes.lugares.map((n) => criar('option', { value: n, texto: textoDosLugares(n) })));
+  achar('#lugares').value = { poker: 4, blackjack: 3, truco: 4 }[jogoEscolhido];
+  achar('#rotulo-aposta').textContent = { poker: 'Blinds', blackjack: 'Aposta por rodada', truco: 'Aposta por partida' }[jogoEscolhido];
+  achar('#aposta').replaceChildren(...opcoes.apostas.map((valor) => criar('option', { value: valor, texto: textoDaAposta(jogoEscolhido, valor) })));
+}
+
+const textoDaAposta = (jogo, valor) => (jogo === 'poker' ? `Blinds ${valor / 2} e ${valor}` : emFichas(valor));
+
+async function listarMesas() {
+  const jogo = jogoEscolhido;
+  let mesas;
+  try {
+    mesas = await lerMesasAbertas(jogo);
+  } catch (erro) {
+    mesas = null;
+    console.error(erro);
+  }
+  if (visao || jogo !== jogoEscolhido) return;
+  achar('#abertas').replaceChildren(...(mesas?.length ? mesas.map(linhaDaMesa) : [criar('li', {
+    classe: 'vazio',
+    texto: mesas ? `Nenhuma mesa de ${nomeDoJogo[jogo]} aberta agora. Crie uma e chame os amigos pelo código.` : 'Não foi possível buscar as mesas. Tentando de novo…',
+  })]));
+}
+
+function linhaDaMesa(mesa) {
+  return criar('li', {},
+    criar('strong', { texto: mesa.codigo }),
+    criar('span', { texto: `${mesa.pessoas} de ${mesa.lugares} lugares · ${textoDaAposta(jogoEscolhido, mesa.aposta)}${mesa.robos ? ' · com robôs' : ''}` }),
+    criar('button', { classe: 'botao', type: 'button', texto: 'Sentar', onclick: () => pedir({ acao: 'entrar', codigo: mesa.codigo }) }));
+}
+
+// ---------- Mesa ----------
+
+const euNaMesa = () => visao.pessoas.find((p) => p.eu);
+
+function desenharMesa() {
+  achar('#saguao').hidden = true;
+  achar('#mesa').hidden = false;
+  achar('#nome-do-jogo').textContent = nomeDoJogo[visao.jogo];
+  achar('#codigo').textContent = codigo;
+  achar('#valor-da-mesa').textContent = textoDaAposta(visao.jogo, visao.aposta);
+  confirmarSaida = false;
+  achar('#sair-mesa').textContent = 'Sair da mesa';
+
+  const { pronto } = euNaMesa();
+  const jogandoAgora = visao.fase === 'jogando' && visao.partida.eu !== -1;
+  const botao = achar('#pronto');
+  botao.hidden = jogandoAgora && visao.jogo !== 'poker';
+  botao.classList.toggle('botao-claro', pronto);
+  if (visao.jogo === 'poker') botao.textContent = pronto ? 'Parar depois desta mão' : 'Quero jogar';
+  else botao.textContent = pronto ? 'Cancelar' : `Apostar ${emFichas(visao.aposta)}`;
+  if (pronto && visao.fase === 'espera' && !visao.partida) botao.textContent = 'Cancelar';
+
+  achar('#sentados').replaceChildren(...Array.from({ length: visao.lugares }, (_, lugar) => linhaDoLugar(lugar)));
+  desenharPalco(achar('#palco'), visao);
+  desenharMinhasCartas(achar('#minhas-cartas'), visao, enviarJogada);
+
+  // Só refaz os botões se a jogada mudou, para não mexer na barra de aposta que a pessoa está arrastando.
+  const chave = `${visao.jogada}-${visao.fase}-${visao.partida?.minhaVez}-${codigo}`;
+  if (chave !== acoesDesenhadas) {
+    acoesDesenhadas = chave;
+    desenharAcoes(achar('#acoes'), visao, enviarJogada);
+    mostrarAcoes();
+  }
+  travar(ocupado);
+  desenharTempo();
+}
+
+/** No celular os botões ficam abaixo da mesa: na vez da pessoa, a página rola até eles. */
+function mostrarAcoes() {
+  const p = visao.partida;
+  // No truco, quando é só escolher a carta, ela já está à vista.
+  const soCarta = visao.jogo === 'truco' && !p?.pedido && p?.esperandoOnze === null;
+  if (p?.minhaVez && !soCarta) achar('#acoes').scrollIntoView({ block: 'nearest' });
+}
+
+/** A "jogada" vai junto para o servidor ignorar um clique repetido. */
+const enviarJogada = (jogar) => pedir({ acao: 'jogar', jogada: visao.jogada, jogar });
+
+function linhaDoLugar(lugar) {
+  const pessoa = visao.pessoas.find((p) => p.lugar === lugar);
+  const emDuplas = visao.jogo === 'truco' && visao.lugares === 4;
+  const linha = criar('li', { classe: pessoa?.eu ? 'eu' : '' });
+  if (emDuplas) linha.append(criar('span', { classe: `dupla dupla-${lugar % 2}`, texto: `Dupla ${lugar % 2 + 1}` }));
+  linha.append(criar('span', { classe: pessoa ? 'nome' : 'vazio', texto: pessoa ? `${pessoa.nome}${pessoa.eu ? ' (você)' : ''}` : visao.robos ? 'Livre ou robô' : 'Livre' }));
+  if (pessoa) linha.append(criar('span', { classe: pessoa.pronto ? 'ganhou' : 'vazio', texto: pessoa.pronto ? 'Pronto' : 'Olhando' }));
+  else if (emDuplas && visao.fase === 'espera') {
+    linha.append(criar('button', { classe: 'atalho', type: 'button', texto: 'Mudar para cá', onclick: () => pedir({ acao: 'lugar', lugar }) }));
+  }
+  return linha;
+}
+
+/** Recado principal, com a contagem do tempo. Roda várias vezes por segundo. */
+function desenharTempo() {
+  if (!visao) return;
+  andarSeVenceu();
+  const recado = achar('#recado');
+  const segundos = visao.prazo ? Math.max(0, Math.ceil((visao.prazo - agora()) / 1000)) : null;
+  const { texto, classe = '', contar = false } = textoDaMesa(visao);
+  const completo = contar && segundos !== null ? `${texto} ${segundos} s` : texto;
+  if (recado.textContent !== completo) recado.textContent = completo;
+  recado.className = `recado ${classe}`;
+  recado.classList.toggle('apressado', Boolean(visao.partida?.minhaVez) && segundos !== null && segundos <= 7);
+}
+
+function sairDaMesa() {
+  const { partida } = visao;
+  const perderia = visao.fase === 'jogando' && partida.eu !== -1;
+  if (perderia && !confirmarSaida) {
+    confirmarSaida = true;
+    achar('#sair-mesa').textContent = 'Sair e perder a aposta?';
+    return;
+  }
+  pedir({ acao: 'sair' });
+}
+
+async function copiarConvite() {
+  const endereco = `${location.origin}${location.pathname}?mesa=${codigo}`;
+  try {
+    await navigator.clipboard.writeText(endereco);
+    achar('#convidar').textContent = 'Convite copiado';
+    setTimeout(() => { achar('#convidar').textContent = 'Copiar convite'; }, 2500);
+  } catch {
+    avisar(`Passe este código para seus amigos: ${codigo}`);
+  }
+}
+
+function travar(travado) {
+  for (const item of document.querySelectorAll('#saguao button, #mesa .painel :is(button, input), #palco button')) {
+    item.disabled = travado || item.dataset.sempreTravado === 'sim';
+  }
+}
+
+function mostrarErro(texto) {
+  for (const espaco of document.querySelectorAll('[data-erro-mesa]')) espaco.textContent = texto;
+}
+
+if (parametros.has('mesa')) {
+  sessionStorage.setItem(CONVITE, parametros.get('mesa')); // sobrevive à tela de login
+  history.replaceState(null, '', location.pathname); // recarregar a página não senta de novo
+}
+if (await montarPagina({ exigeLogin: true })) iniciar();

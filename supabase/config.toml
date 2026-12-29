@@ -1,0 +1,4 @@
+# Configuração lida pelo comando "supabase functions deploy".
+[functions.espadilha-mesa]
+verify_jwt = true # só atende quem está logado
+entrypoint = './functions/espadilha-mesa/index.js'

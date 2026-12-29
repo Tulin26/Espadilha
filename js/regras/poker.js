@@ -9,7 +9,7 @@ const CARTAS_NOVAS = { flop: 3, turn: 1, river: 1 };
 
 /**
  * Começa uma mão: embaralha, dá duas cartas para cada um e cobra os blinds.
- * jogadores = [{ nome, pilha }], com três ou mais pessoas na mesa.
+ * jogadores = [{ nome, pilha }]. Com só duas pessoas, quem dá as cartas paga o blind menor.
  */
 export function iniciarMao({ jogadores, botao, blind, baralho = embaralhar(criarBaralho()) }) {
   const cartas = [...baralho];
@@ -35,9 +35,11 @@ export function iniciarMao({ jogadores, botao, blind, baralho = embaralhar(criar
   };
 
   const total = jogadores.length;
-  colocarFichas(estado.jogadores[(botao + 1) % total], Math.floor(blind / 2));
-  colocarFichas(estado.jogadores[(botao + 2) % total], blind);
-  return passarAVez(estado, (botao + 2) % total);
+  const menor = total === 2 ? botao : (botao + 1) % total;
+  const maior = (menor + 1) % total;
+  colocarFichas(estado.jogadores[menor], Math.floor(blind / 2));
+  colocarFichas(estado.jogadores[maior], blind);
+  return passarAVez(estado, maior);
 }
 
 export function somarPote(estado) {
@@ -90,6 +92,16 @@ export function agir(estadoAtual, acao) {
 
   jogador.agiu = true;
   return passarAVez(estado, estado.vez);
+}
+
+/** Tira da mão quem saiu da mesa, mesmo fora da vez. */
+export function abandonar(estadoAtual, indice) {
+  if (estadoAtual.vez === null) return estadoAtual;
+  if (estadoAtual.vez === indice) return agir(estadoAtual, { tipo: 'desistir' });
+  const estado = structuredClone(estadoAtual);
+  estado.jogadores[indice].desistiu = true;
+  const sobraram = estado.jogadores.filter((j) => !j.desistiu).length;
+  return sobraram === 1 ? finalizar(estado) : estado;
 }
 
 function colocarFichas(jogador, valor) {

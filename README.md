@@ -1,6 +1,6 @@
 # Espadilha
 
-Simulador de cassino para estudo, com cinco jogos: Mines, Aviãozinho, Blackjack, Poker e Truco paulista.
+Simulador de cassino para estudo, com cinco jogos: Mines, Aviãozinho, Blackjack, Poker e Truco paulista. Os três últimos também têm mesas online, com outras pessoas e robôs.
 
 **As fichas são fictícias.** Não existe depósito, saque, Pix, cartão nem prêmio. O site é só diversão, para maiores de 18 anos.
 
@@ -31,11 +31,12 @@ npm test
 1. Crie uma conta com e-mail e senha.
 2. Você recebe 1.000 fichas.
 3. Escolha um jogo, defina a aposta e jogue. Cada jogo tem um botão "Como jogar".
-4. Na Carteira ficam o saldo, o histórico e a recarga grátis até 1.000 fichas.
+4. Para jogar com amigos, abra Mesas online, crie uma mesa e mande o convite ou o código de quatro letras.
+5. Na Carteira ficam o saldo, o histórico e a recarga grátis até 1.000 fichas.
 
 ## Decisão técnica
 
-Usei HTML, CSS e JavaScript puro, sem framework, para o código ficar fácil de explicar. Os jogos rodam no navegador. As contas e as fichas ficam no Supabase, um banco de dados PostgreSQL com login pronto, então a mesma conta funciona em qualquer aparelho.
+Usei HTML, CSS e JavaScript puro, sem framework, para o código ficar fácil de explicar. Os jogos contra o computador rodam no navegador, e as mesas online rodam no servidor. As contas e as fichas ficam no Supabase, um banco de dados PostgreSQL com login pronto, então a mesma conta funciona em qualquer aparelho.
 
 ```mermaid
 flowchart LR
@@ -43,6 +44,9 @@ flowchart LR
     S -->|cadastro e login| A["Supabase Auth"]
     S -->|apostar, pagar, recarregar| F["Funções do banco"]
     F --> T[("Perfis e apostas")]
+    S -->|entrar na mesa e jogar| E["Função espadilha-mesa"]
+    E --> M[("Mesas online")]
+    E --> T
 ```
 
 O banco protege as fichas assim:
@@ -51,9 +55,30 @@ O banco protege as fichas assim:
 - o site não grava direto nas tabelas, só chama as funções de `supabase/banco.sql`;
 - as funções conferem o saldo, recusam prêmio maior do que o jogo poderia pagar e não cobram nem pagam duas vezes se a internet falhar e o pedido for repetido.
 
-**Limite conhecido:** como os jogos rodam no navegador, quem entende de programação consegue inventar uma vitória dentro do prêmio máximo. Para impedir isso, o sorteio teria que acontecer no servidor. Aqui é aceitável porque as fichas não valem nada.
+**Limite conhecido:** nos jogos contra o computador, que rodam no navegador, quem entende de programação consegue inventar uma vitória dentro do prêmio máximo. Nas mesas online isso não acontece, porque o sorteio é no servidor. Aqui é aceitável porque as fichas não valem nada.
 
 O projeto do Supabase é dividido com o site Canto do Cupim, por causa do limite de projetos grátis. As tabelas daqui começam com `espadilha_`, e a lista de logins é a mesma nos dois.
+
+## Mesas online
+
+| Jogo | Lugares | Como fica |
+| --- | --- | --- |
+| Poker | 2 a 6 | Todos contra todos. A próxima mão começa sozinha. |
+| Blackjack | 1 a 5 | Todos contra a banca, um de cada vez. |
+| Truco | 2 ou 4 | Um contra um, ou duplas em lugares alternados. |
+
+Quem cria a mesa escolhe se os lugares vazios ficam com robôs e se ela aparece na lista ou só abre pelo código.
+
+Como funciona por dentro:
+
+1. O navegador manda a jogada para a função `espadilha-mesa`, que roda no Supabase.
+2. A função confere o login e a vez, aplica as mesmas regras de `js/regras/` e grava a mesa e as fichas de uma vez só.
+3. Cada pessoa recebe só o que pode ver. O baralho e as cartas dos outros nunca saem do servidor.
+4. Os navegadores perguntam ao banco, a cada 1,2 segundo, se a mesa mudou.
+
+Cada pessoa tem 25 segundos para jogar. Quem perde a vez duas vezes seguidas sai da mesa, e quem sai no meio perde a aposta. No poker a mão é abandonada; nos outros jogos, um robô termina no lugar.
+
+Um robô só joga enquanto alguém está com a mesa aberta, porque são os navegadores que avisam o servidor de que o tempo passou. O servidor confere a hora antes de aceitar.
 
 ## Organização
 
@@ -66,17 +91,22 @@ js/config.js        endereço e chave pública do Supabase
 js/supabase.js      conexão com o Supabase
 js/contas.js        cadastro, login e sair
 js/banco.js         saldo, apostas e histórico
+js/mesas.js         conversa com as mesas online
 js/armazenamento.js lembranças do navegador (últimos voos)
 js/layout.js        topo, menu e rodapé
 js/desenhos.js      cartas e ilustrações
-supabase/banco.sql  tabelas, segurança e funções do banco
+supabase/banco.sql  tabelas, segurança e funções da carteira
+supabase/mesas.sql  tabelas e funções das mesas online
+supabase/functions/ função que roda as mesas no servidor
 testes/             testes das regras
 servidor.js         servidor local
 ```
 
+As mesas online usam três arquivos: `js/regras/mesa.js` (lugares, vez, tempo, robôs e fichas), `js/telas/online.js` (lista e moldura da mesa) e `js/telas/online-jogos.js` (desenho de cada jogo).
+
 A ideia principal é separar **regra** de **tela**. As funções de `js/regras/` recebem o estado do jogo e devolvem o novo estado. Como não dependem da página, dá para testar com `node --test`.
 
-O caminho de uma aposta é sempre o mesmo:
+Contra o computador, o caminho de uma aposta é sempre o mesmo:
 
 1. a tela chama `apostar()`, e o banco confere o saldo e desconta as fichas;
 2. as regras calculam o que aconteceu;
@@ -91,8 +121,8 @@ Se você sair no meio de uma rodada, ela aparece como "Não terminou" e a aposta
 | Mines | Tabuleiro 5x5 e quantidade de minas à escolha. Cada casa segura aumenta o multiplicador. |
 | Aviãozinho | O multiplicador sobe até o avião sumir. Dá para retirar na mão ou marcar uma retirada automática. |
 | Blackjack | 6 baralhos. A banca para em 17, e blackjack paga 3 para 2. Dá para pedir, parar e dobrar. |
-| Poker | Texas Hold'em contra três adversários do computador, com blinds e potes paralelos. |
-| Truco paulista | Você contra o Seu Nonato, até 12 pontos, com truco, seis, nove, doze, mão de 11 e mão de ferro. A vitória paga 2x. |
+| Poker | Texas Hold'em contra três adversários do computador ou online, com blinds e potes paralelos. |
+| Truco paulista | Você contra o Seu Nonato, ou online em até duas duplas. Vai até 12 pontos, com truco, seis, nove, doze, mão de 11 e mão de ferro. A vitória paga 2x. |
 
 Em Mines e Aviãozinho, o retorno médio é de 97%: a cada 100 fichas apostadas, voltam cerca de 97. Os 3% são a vantagem da casa, e é por isso que, jogando bastante, o jogador tende a perder.
 
@@ -106,11 +136,12 @@ Mesmo assim, este é um projeto de estudo: não use uma senha que você usa em o
 
 ## Publicação
 
-O código fica no GitHub, e cada `git push` na `main` atualiza o site na Vercel sozinho. O banco já está criado. Para recriar em outro projeto do Supabase:
+O código fica no GitHub, e cada `git push` na `main` atualiza o site na Vercel sozinho. O banco já está criado. Se você mudar algo em `js/regras/` que as mesas usam, publique a função de novo (passo 2), porque o servidor tem a própria cópia. Para recriar em outro projeto do Supabase:
 
-1. rode `supabase/banco.sql` no SQL Editor;
-2. em Authentication, desligue "Confirm email", para a pessoa jogar logo depois do cadastro;
-3. troque o endereço e a chave pública em `js/config.js`.
+1. rode `supabase/banco.sql` e depois `supabase/mesas.sql` no SQL Editor;
+2. publique a função das mesas com `npx supabase functions deploy espadilha-mesa --use-api --project-ref CODIGO_DO_PROJETO`;
+3. em Authentication, desligue "Confirm email", para a pessoa jogar logo depois do cadastro;
+4. troque o endereço e a chave pública em `js/config.js`.
 
 ## Aviso sobre a lei
 

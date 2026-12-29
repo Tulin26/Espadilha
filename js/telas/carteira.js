@@ -37,7 +37,7 @@ function criarLinha(aposta) {
   const encerrada = aposta.situacao === 'encerrada';
   const resultado = arredondar(aposta.retorno - aposta.apostado);
   return criar('tr', {},
-    criar('td', { texto: nomes[aposta.jogo] }),
+    criar('td', { texto: nomes[aposta.jogo] + (aposta.online ? ' online' : '') }),
     criar('td', { texto: formatoData.format(new Date(aposta.data)) }),
     criar('td', { texto: fichas(aposta.apostado) }),
     criar('td', { texto: encerrada ? fichas(aposta.retorno) : '–' }),
