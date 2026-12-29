@@ -2,3 +2,7 @@
 [functions.espadilha-mesa]
 verify_jwt = true # só atende quem está logado
 entrypoint = './functions/espadilha-mesa/index.js'
+
+[functions.espadilha-cadastro]
+verify_jwt = true # só atende pedidos com a chave pública do site
+entrypoint = './functions/espadilha-cadastro/index.js'

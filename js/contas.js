@@ -1,6 +1,6 @@
 // Cadastro, login e sessão, feitos pelo Supabase.
 //
-// A senha vai direto para o Supabase por uma conexão segura (https). Lá fica guardado só o "hash",
+// A senha vai para o Supabase por uma conexão segura (https). Lá fica guardado só o "hash",
 // o resultado de um cálculo de mão única (bcrypt). Nem o site nem as nossas tabelas guardam a senha.
 import { normalizarEmail, validarCadastro, validarLogin } from './regras/validacao.js';
 import { SEM_CONEXAO, conectar } from './supabase.js';
@@ -12,15 +12,12 @@ export async function cadastrar(dados) {
   const erros = validarCadastro(dados);
   if (Object.keys(erros).length > 0) return { erros };
 
-  const { data, error } = await conectar().auth.signUp({
-    email: normalizarEmail(dados.email),
-    password: dados.senha,
-    options: { data: { nome: dados.nome.trim() } },
-  });
-  if (error) return { erros: traduzirErro(error) };
-  // Só acontece se a confirmação de e-mail for ligada no Supabase.
-  if (!data.session) return { erros: { geral: 'Conta criada. Abra o link que enviamos para o seu e-mail e depois entre.' } };
-  return { erros: {} };
+  // A função do servidor confere os dados de novo e cria a conta já liberada, sem confirmar o e-mail.
+  const { data, error } = await conectar().functions.invoke('espadilha-cadastro', { body: dados });
+  if (error) return { erros: { geral: SEM_CONEXAO } };
+  if (data.erros) return { erros: data.erros };
+  if (data.codigo) return { erros: traduzirErro({ code: data.codigo }) };
+  return entrar(dados);
 }
 
 export async function entrar(dados) {

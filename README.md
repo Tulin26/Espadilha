@@ -41,7 +41,9 @@ Usei HTML, CSS e JavaScript puro, sem framework, para o código ficar fácil de 
 ```mermaid
 flowchart LR
     P["Jogador"] --> S["Site na Vercel"]
-    S -->|cadastro e login| A["Supabase Auth"]
+    S -->|login| A["Supabase Auth"]
+    S -->|cadastro| C["Função espadilha-cadastro"]
+    C --> A
     S -->|apostar, pagar, recarregar| F["Funções do banco"]
     F --> T[("Perfis e apostas")]
     S -->|entrar na mesa e jogar| E["Função espadilha-mesa"]
@@ -97,7 +99,7 @@ js/layout.js        topo, menu e rodapé
 js/desenhos.js      cartas e ilustrações
 supabase/banco.sql  tabelas, segurança e funções da carteira
 supabase/mesas.sql  tabelas e funções das mesas online
-supabase/functions/ função que roda as mesas no servidor
+supabase/functions/ funções do servidor: mesas e cadastro
 testes/             testes das regras
 servidor.js         servidor local
 ```
@@ -132,16 +134,17 @@ Os sorteios usam `crypto.getRandomValues`, mais imprevisível que o `Math.random
 
 Quem cuida das senhas é o Supabase. Ela viaja por uma conexão segura (https), e lá fica guardado só o resultado de um cálculo de mão única (bcrypt), nunca a senha. As tabelas do Espadilha não têm senha nenhuma.
 
+O cadastro passa pela função `espadilha-cadastro`, que confere os dados de novo no servidor e libera a conta na hora, sem confirmar o e-mail. Ela aceita até 100 contas novas por hora, para um programa não criar contas sem parar. Como o e-mail não é confirmado, ter uma conta não prova que a pessoa é dona do endereço.
+
 Mesmo assim, este é um projeto de estudo: não use uma senha que você usa em outros sites.
 
 ## Publicação
 
-O código fica no GitHub, e cada `git push` na `main` atualiza o site na Vercel sozinho. O banco já está criado. Se você mudar algo em `js/regras/` que as mesas usam, publique a função de novo (passo 2), porque o servidor tem a própria cópia. Para recriar em outro projeto do Supabase:
+O código fica no GitHub, e cada `git push` na `main` atualiza o site na Vercel sozinho. O banco já está criado. Se você mudar algo em `js/regras/` que as mesas ou o cadastro usam, publique as funções de novo (passo 2), porque o servidor tem as próprias cópias. Para recriar em outro projeto do Supabase:
 
 1. rode `supabase/banco.sql` e depois `supabase/mesas.sql` no SQL Editor;
-2. publique a função das mesas com `npx supabase functions deploy espadilha-mesa --use-api --project-ref CODIGO_DO_PROJETO`;
-3. em Authentication, desligue "Confirm email", para a pessoa jogar logo depois do cadastro;
-4. troque o endereço e a chave pública em `js/config.js`.
+2. publique as funções com `npx supabase functions deploy --use-api --project-ref CODIGO_DO_PROJETO`;
+3. troque o endereço e a chave pública em `js/config.js`.
 
 ## Aviso sobre a lei
 
