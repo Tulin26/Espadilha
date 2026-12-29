@@ -43,6 +43,14 @@ export function avisarAoSair(temRodadaAberta) {
   });
 }
 
+/** Aviso que aparece por alguns segundos, para problemas que não são de um campo específico. */
+export function avisar(texto) {
+  achar('#aviso')?.remove();
+  const aviso = criar('p', { classe: 'aviso', id: 'aviso', role: 'alert', texto });
+  document.body.append(aviso);
+  setTimeout(() => aviso.remove(), 12000);
+}
+
 /** Mostra as mensagens de erro ao lado de cada campo de um formulário. */
 export function mostrarErros(formulario, erros) {
   for (const espaco of formulario.querySelectorAll('[data-erro]')) {

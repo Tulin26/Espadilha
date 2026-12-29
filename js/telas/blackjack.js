@@ -16,12 +16,15 @@ function iniciar() {
   achar('#dar').addEventListener('click', comecar);
   achar('#pedir').addEventListener('click', () => jogar(pedir));
   achar('#parar').addEventListener('click', () => jogar(parar));
-  achar('#dobrar').addEventListener('click', () => {
+  achar('#dobrar').addEventListener('click', async () => {
+    travarAcoes(true);
     try {
-      aumentar(aposta.id, aposta.valor);
+      await aumentar(aposta.id, aposta.valor);
     } catch (erro) {
       painel.mostrarErro(erro.message);
       return;
+    } finally {
+      travarAcoes(false);
     }
     aposta.valor = arredondar(aposta.valor * 2);
     jogar(dobrar);
@@ -32,14 +35,18 @@ function iniciar() {
   async function comecar() {
     const valor = painel.lerValor();
     if (valor === null) return;
+    painel.travar(true);
+    achar('#dar').disabled = true;
     try {
-      aposta = { id: apostar('blackjack', valor), valor };
+      aposta = { id: await apostar('blackjack', valor), valor };
     } catch (erro) {
+      painel.travar(false);
       painel.mostrarErro(erro.message);
       return;
+    } finally {
+      achar('#dar').disabled = false;
     }
     rodada = null;
-    painel.travar(true);
     achar('#dar').hidden = true;
     achar('#jogador').replaceChildren();
     achar('#banca').replaceChildren();
@@ -63,7 +70,7 @@ function iniciar() {
       return;
     }
     await mostrarBanca();
-    encerrar();
+    await encerrar();
   }
 
   /** Vira a carta escondida e mostra as compras da banca uma por uma. */
@@ -80,9 +87,12 @@ function iniciar() {
     await esperar(350);
   }
 
-  function encerrar() {
+  function travarAcoes(travado) {
+    for (const botao of achar('#acoes').querySelectorAll('button')) botao.disabled = travado;
+  }
+
+  async function encerrar() {
     const premio = arredondar(aposta.valor * PAGAMENTOS[rodada.resultado]);
-    pagar(aposta.id, premio);
     const mensagens = {
       blackjack: [`Blackjack! Você recebeu ${emFichas(premio)}.`, 'ganhou'],
       vitoria: [`Você ganhou e recebeu ${emFichas(premio)}.`, 'ganhou'],
@@ -90,6 +100,7 @@ function iniciar() {
       derrota: [`${somarMao(rodada.jogador).total > 21 ? 'Passou de 21' : 'A banca ganhou'}. Você perdeu ${emFichas(aposta.valor)}.`, 'perdeu'],
     };
     dizer(...mensagens[rodada.resultado]);
+    await pagar(aposta.id, premio);
     aposta = null;
     painel.travar(false);
     achar('#dar').hidden = false;
@@ -118,4 +129,4 @@ function dizer(texto, classe = '') {
   achar('#recado').className = `recado ${classe}`;
 }
 
-if (montarPagina({ exigeLogin: true })) iniciar();
+if (await montarPagina({ exigeLogin: true })) iniciar();

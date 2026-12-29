@@ -39,6 +39,7 @@ export function validarLogin({ email, senha }) {
 
 function erroDaSenha(senha) {
   if (senha.length < 8) return 'A senha precisa ter pelo menos 8 caracteres.';
+  if (new TextEncoder().encode(senha).length > 72) return 'Use uma senha com até 72 caracteres.'; // limite do bcrypt
   if (!/\p{L}/u.test(senha) || !/\d/.test(senha)) return 'Use pelo menos uma letra e um número.';
   return null;
 }

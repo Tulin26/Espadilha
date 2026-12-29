@@ -9,6 +9,7 @@ import { achar, avisarAoSair, criar, emFichas, vezes } from '../util.js';
 
 let rodada = null; // null antes da primeira aposta
 let aposta = null; // { id, valor }
+let salvando = false; // true enquanto espera o banco
 
 const jogando = () => rodada?.situacao === 'jogando';
 
@@ -23,19 +24,24 @@ function iniciar() {
 
   minas.addEventListener('input', desenharDados);
   botao.addEventListener('click', () => (jogando() ? encerrar(retirar(rodada)) : comecar()));
-  avisarAoSair(jogando);
+  avisarAoSair(() => jogando() || salvando);
   mostrarUltimas('mines');
   dizer('Faça sua aposta para liberar o tabuleiro.');
   desenhar();
 
-  function comecar() {
+  async function comecar() {
     const valor = painel.lerValor();
     if (valor === null) return;
+    salvando = true;
+    desenhar();
     try {
-      aposta = { id: apostar('mines', valor), valor };
+      aposta = { id: await apostar('mines', valor), valor };
     } catch (erro) {
       painel.mostrarErro(erro.message);
       return;
+    } finally {
+      salvando = false;
+      desenhar();
     }
     rodada = novaRodada(Number(minas.value));
     dizer('Escolha uma casa.');
@@ -54,12 +60,15 @@ function iniciar() {
     desenhar();
   }
 
-  function encerrar(final) {
+  async function encerrar(final) {
     if (final.situacao === 'jogando') return;
     rodada = final;
-    pagar(aposta.id, premio());
+    salvando = true;
     if (final.situacao === 'explodiu') dizer(`Era uma mina. Você perdeu ${emFichas(aposta.valor)}.`, 'perdeu');
     else dizer(`Você retirou ${emFichas(premio())} em ${vezes(pagamento(final))}.`, 'ganhou');
+    desenhar();
+    await pagar(aposta.id, premio());
+    salvando = false;
     desenhar();
   }
 
@@ -92,9 +101,9 @@ function iniciar() {
       casa.setAttribute('aria-label', `Casa ${i + 1}, ${estado}`);
     });
 
-    painel.travar(jogando());
-    minas.disabled = jogando();
-    botao.disabled = jogando() && rodada.abertas.length === 0;
+    painel.travar(jogando() || salvando);
+    minas.disabled = jogando() || salvando;
+    botao.disabled = salvando || (jogando() && rodada.abertas.length === 0);
     botao.textContent = !jogando() ? 'Apostar' : rodada.abertas.length === 0 ? 'Abra uma casa' : `Retirar ${emFichas(premio())}`;
     botao.classList.toggle('botao-menta', jogando());
     desenharDados();
@@ -110,4 +119,4 @@ function iniciar() {
   }
 }
 
-if (montarPagina({ exigeLogin: true })) iniciar();
+if (await montarPagina({ exigeLogin: true })) iniciar();

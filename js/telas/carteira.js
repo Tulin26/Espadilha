@@ -3,7 +3,7 @@ import { lerCarteira, recarregarFichas } from '../banco.js';
 import { JOGOS } from '../desenhos.js';
 import { montarPagina, sairDaConta } from '../layout.js';
 import { SALDO_INICIAL, arredondar, resumir } from '../regras/carteira.js';
-import { achar, comSinal, criar, fichas } from '../util.js';
+import { achar, avisar, comSinal, criar, fichas } from '../util.js';
 
 const formatoData = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 const nomes = Object.fromEntries(JOGOS.map((jogo) => [jogo.id, jogo.nome]));
@@ -47,10 +47,18 @@ function criarLinha(aposta) {
     }));
 }
 
-if (montarPagina({ exigeLogin: true })) {
+if (await montarPagina({ exigeLogin: true })) {
   achar('#filtro').append(...JOGOS.map((jogo) => criar('option', { value: jogo.id, texto: jogo.nome })));
   achar('#filtro').addEventListener('change', desenhar);
-  achar('#recarregar').addEventListener('click', recarregarFichas);
+  achar('#recarregar').addEventListener('click', async () => {
+    achar('#recarregar').disabled = true;
+    try {
+      await recarregarFichas();
+    } catch (erro) {
+      avisar(erro.message);
+      desenhar();
+    }
+  });
   achar('#sair').addEventListener('click', sairDaConta);
   window.addEventListener('carteira', desenhar);
   desenhar();

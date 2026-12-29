@@ -16,6 +16,7 @@ let estado = null;
 let botao = 0;
 let acoes = []; // última ação de cada assento, em texto
 let minhaAposta = null; // { id, total, pilhaInicial }
+let salvando = false; // true enquanto espera o banco
 
 const jogando = () => estado !== null && estado.fase !== 'fim';
 
@@ -30,12 +31,13 @@ function iniciar() {
   for (const atalho of document.querySelectorAll('[data-pote]')) {
     atalho.addEventListener('click', () => escolherAumento(atalho.dataset.pote));
   }
-  avisarAoSair(jogando);
+  avisarAoSair(() => jogando() || salvando);
   mostrarUltimas('poker');
   desenhar();
 }
 
-function comecar() {
+async function comecar() {
+  if (salvando) return;
   const blind = Number(achar('#blind').value);
   const pilha = Math.min(Math.floor(lerCarteira().saldo), blind * BLINDS_POR_PESSOA);
   if (pilha < blind) {
@@ -43,35 +45,54 @@ function comecar() {
     return;
   }
   achar('#erro-mesa').textContent = '';
-  esquecerCartas();
 
   const jogadores = [{ nome: 'Você', pilha }, ...ROBOS.map((nome) => ({ nome, pilha: blind * BLINDS_POR_PESSOA }))];
-  botao = (botao + 1) % jogadores.length;
-  estado = iniciarMao({ jogadores, botao, blind });
-  acoes = estado.jogadores.map((j) => (j.total > 0 ? `Blind ${fichas(j.total)}` : ''));
+  const proximoBotao = (botao + 1) % jogadores.length;
+  const mao = iniciarMao({ jogadores, botao: proximoBotao, blind });
   minhaAposta = { id: null, total: 0, pilhaInicial: pilha };
-  colocarNoPote(estado.jogadores[EU].total);
+  travar(true);
+  try {
+    await colocarNoPote(mao.jogadores[EU].total); // o blind, se for a minha vez de pagar
+  } catch (erro) {
+    achar('#erro-mesa').textContent = erro.message;
+    return;
+  } finally {
+    travar(false);
+  }
+  esquecerCartas();
+  botao = proximoBotao;
+  estado = mao;
+  acoes = estado.jogadores.map((j) => (j.total > 0 ? `Blind ${fichas(j.total)}` : ''));
   dizer('Cartas na mesa.');
   continuar();
 }
 
 /** Tira da carteira as fichas que a pessoa acabou de colocar no pote. */
-function colocarNoPote(valor) {
+async function colocarNoPote(valor) {
   if (valor === 0) return;
-  if (minhaAposta.id === null) minhaAposta.id = apostar('poker', valor);
-  else aumentar(minhaAposta.id, valor);
+  if (minhaAposta.id === null) minhaAposta.id = await apostar('poker', valor);
+  else await aumentar(minhaAposta.id, valor);
   minhaAposta.total += valor;
 }
 
-function minhaJogada(acao) {
-  if (estado.vez !== EU) return;
+/** Trava os botões enquanto o banco não responde, para um clique duplo não valer duas vezes. */
+function travar(travado) {
+  salvando = travado;
+  for (const item of document.querySelectorAll('#preparo button, #acoes button, #acoes input')) item.disabled = travado;
+}
+
+async function minhaJogada(acao) {
+  if (salvando || estado.vez !== EU) return;
   const opcoes = acoesPossiveis(estado);
   const custo = { desistir: 0, passar: 0, pagar: opcoes.valorParaPagar, aumentar: acao.valor - estado.jogadores[EU].naRodada }[acao.tipo];
+  travar(true);
   try {
-    colocarNoPote(custo);
+    await colocarNoPote(custo);
   } catch (erro) {
     dizer(erro.message, 'perdeu'); // pode acontecer se o saldo foi gasto em outra aba
     return;
+  } finally {
+    travar(false);
   }
   aplicar(acao);
   continuar();
@@ -108,11 +129,9 @@ async function continuar() {
   else encerrar();
 }
 
-function encerrar() {
+async function encerrar() {
   const { ganhos, maos } = estado.resultado;
   const recebido = estado.jogadores[EU].pilha - (minhaAposta.pilhaInicial - minhaAposta.total);
-  if (minhaAposta.id !== null) pagar(minhaAposta.id, recebido);
-
   const lucro = recebido - minhaAposta.total;
   const vencedores = estado.jogadores.flatMap((j, i) => (ganhos[i] > 0 ? [i] : []));
   const nomeDaMao = maos[vencedores[0]] ? ` com ${maos[vencedores[0]].nome.toLowerCase()}` : '';
@@ -125,6 +144,11 @@ function encerrar() {
     dizer(`${nomes} ${vencedores.length > 1 ? 'dividiram o pote' : 'ganhou'}${nomeDaMao}.${perda}`, 'perdeu');
   }
   desenhar();
+
+  if (minhaAposta.id === null) return;
+  travar(true);
+  await pagar(minhaAposta.id, recebido);
+  travar(false);
 }
 
 // ---------- Desenho ----------
@@ -206,4 +230,4 @@ function dizer(texto, classe = '') {
   achar('#recado').className = `recado ${classe}`;
 }
 
-if (montarPagina({ exigeLogin: true })) iniciar();
+if (await montarPagina({ exigeLogin: true })) iniciar();

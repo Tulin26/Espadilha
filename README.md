@@ -4,6 +4,8 @@ Simulador de cassino para estudo, com cinco jogos: Mines, Aviãozinho, Blackjack
 
 **As fichas são fictícias.** Não existe depósito, saque, Pix, cartão nem prêmio. O site é só diversão, para maiores de 18 anos.
 
+**Site no ar:** https://espadilha.vercel.app
+
 ## Como rodar
 
 Você só precisa do [Node.js](https://nodejs.org) 20 ou mais novo. Não há nada para instalar com `npm install`.
@@ -14,7 +16,9 @@ npm start
 
 Abra http://localhost:3000. Para parar, aperte `Ctrl + C`.
 
-Abrir o `index.html` com dois cliques não funciona: o navegador só carrega os módulos JavaScript e a criptografia da senha por um endereço como `localhost`.
+Abrir o `index.html` com dois cliques não funciona: o navegador só carrega os módulos JavaScript por um endereço como `localhost`.
+
+O site local usa o mesmo banco do site publicado, então as contas são as mesmas nos dois.
 
 Para rodar os testes das regras:
 
@@ -24,22 +28,32 @@ npm test
 
 ## Como usar
 
-1. Crie uma conta. Pode ser um e-mail inventado, nada é enviado.
+1. Crie uma conta com e-mail e senha.
 2. Você recebe 1.000 fichas.
 3. Escolha um jogo, defina a aposta e jogue. Cada jogo tem um botão "Como jogar".
 4. Na Carteira ficam o saldo, o histórico e a recarga grátis até 1.000 fichas.
 
 ## Decisão técnica
 
-Usei HTML, CSS e JavaScript puro, sem framework. Os jogos rodam no navegador, então não era preciso um servidor de verdade, e o código fica mais fácil de explicar. O `servidor.js` só entrega os arquivos.
+Usei HTML, CSS e JavaScript puro, sem framework, para o código ficar fácil de explicar. Os jogos rodam no navegador. As contas e as fichas ficam no Supabase, um banco de dados PostgreSQL com login pronto, então a mesma conta funciona em qualquer aparelho.
 
-As contas ficam no `localStorage`, a memória do próprio navegador. É simples e gratuito, mas tem limites:
+```mermaid
+flowchart LR
+    P["Jogador"] --> S["Site na Vercel"]
+    S -->|cadastro e login| A["Supabase Auth"]
+    S -->|apostar, pagar, recarregar| F["Funções do banco"]
+    F --> T[("Perfis e apostas")]
+```
 
-- a conta criada em um navegador não aparece em outro;
-- limpar os dados do navegador apaga as contas;
-- quem abrir as ferramentas do navegador consegue mudar o próprio saldo.
+O banco protege as fichas assim:
 
-Isso é aceitável porque as fichas não valem nada. Para ter contas em qualquer aparelho, seria preciso um banco de dados. Os arquivos a trocar são `js/armazenamento.js`, `js/contas.js` e `js/banco.js`.
+- cada pessoa só enxerga a própria carteira (RLS, a regra de acesso por linha);
+- o site não grava direto nas tabelas, só chama as funções de `supabase/banco.sql`;
+- as funções conferem o saldo, recusam prêmio maior do que o jogo poderia pagar e não cobram nem pagam duas vezes se a internet falhar e o pedido for repetido.
+
+**Limite conhecido:** como os jogos rodam no navegador, quem entende de programação consegue inventar uma vitória dentro do prêmio máximo. Para impedir isso, o sorteio teria que acontecer no servidor. Aqui é aceitável porque as fichas não valem nada.
+
+O projeto do Supabase é dividido com o site Canto do Cupim, por causa do limite de projetos grátis. As tabelas daqui começam com `espadilha_`, e a lista de logins é a mesma nos dois.
 
 ## Organização
 
@@ -48,11 +62,14 @@ Isso é aceitável porque as fichas não valem nada. Para ter contas em qualquer
 css/                base (tudo), inicio (página inicial) e jogos
 js/regras/          regras dos jogos, sem mexer na tela
 js/telas/           uma por página: lê os cliques e mostra o resultado
+js/config.js        endereço e chave pública do Supabase
+js/supabase.js      conexão com o Supabase
 js/contas.js        cadastro, login e sair
 js/banco.js         saldo, apostas e histórico
-js/armazenamento.js único arquivo que usa o localStorage
+js/armazenamento.js lembranças do navegador (últimos voos)
 js/layout.js        topo, menu e rodapé
 js/desenhos.js      cartas e ilustrações
+supabase/banco.sql  tabelas, segurança e funções do banco
 testes/             testes das regras
 servidor.js         servidor local
 ```
@@ -61,9 +78,9 @@ A ideia principal é separar **regra** de **tela**. As funções de `js/regras/`
 
 O caminho de uma aposta é sempre o mesmo:
 
-1. a tela chama `apostar()`, que confere o saldo e desconta as fichas;
+1. a tela chama `apostar()`, e o banco confere o saldo e desconta as fichas;
 2. as regras calculam o que aconteceu;
-3. a tela chama `pagar()`, que soma o prêmio e registra no histórico.
+3. a tela chama `pagar()`, e o banco soma o prêmio e registra no histórico.
 
 Se você sair no meio de uma rodada, ela aparece como "Não terminou" e a aposta não volta.
 
@@ -83,9 +100,17 @@ Os sorteios usam `crypto.getRandomValues`, mais imprevisível que o `Math.random
 
 ## Senhas
 
-A senha nunca é guardada. O site salva só o resultado de um cálculo de mão única (PBKDF2 com SHA-256 e 600.000 repetições), com um texto aleatório diferente para cada conta, o "sal". No login, o cálculo é refeito e comparado.
+Quem cuida das senhas é o Supabase. Ela viaja por uma conexão segura (https), e lá fica guardado só o resultado de um cálculo de mão única (bcrypt), nunca a senha. As tabelas do Espadilha não têm senha nenhuma.
 
 Mesmo assim, este é um projeto de estudo: não use uma senha que você usa em outros sites.
+
+## Publicação
+
+O código fica no GitHub, e cada `git push` na `main` atualiza o site na Vercel sozinho. O banco já está criado. Para recriar em outro projeto do Supabase:
+
+1. rode `supabase/banco.sql` no SQL Editor;
+2. em Authentication, desligue "Confirm email", para a pessoa jogar logo depois do cadastro;
+3. troque o endereço e a chave pública em `js/config.js`.
 
 ## Aviso sobre a lei
 

@@ -22,14 +22,19 @@ let vazaNaMesa = null; // vaza que acabou de fechar, mostrada por um instante
 function iniciar() {
   const painel = montarAposta(achar('#aposta-espaco'), { inicial: 50 });
 
-  achar('#comecar').addEventListener('click', () => {
+  achar('#comecar').addEventListener('click', async () => {
     const valor = painel.lerValor();
     if (valor === null) return;
+    painel.travar(true);
+    achar('#comecar').disabled = true;
     try {
-      aposta = { id: apostar('truco', valor), valor };
+      aposta = { id: await apostar('truco', valor), valor };
     } catch (erro) {
       painel.mostrarErro(erro.message);
       return;
+    } finally {
+      painel.travar(false);
+      achar('#comecar').disabled = false;
     }
     jogo = novoJogo();
     esquecerCartas();
@@ -112,15 +117,16 @@ async function continuar() {
   encerrarPartida();
 }
 
-function encerrarPartida() {
+async function encerrarPartida() {
   const ganhou = jogo.vencedor === EU;
   const premio = ganhou ? arredondar(aposta.valor * PAGAMENTO) : 0;
-  pagar(aposta.id, premio);
   const [meus, dele] = jogo.placar;
   if (ganhou) dizer(`Você ganhou a partida por ${meus} a ${dele} e recebeu ${emFichas(premio)}.`, 'ganhou');
   else dizer(`Seu Nonato ganhou por ${dele} a ${meus}. Você perdeu ${emFichas(aposta.valor)}.`, 'perdeu');
-  aposta = null;
   falar('');
+  desenhar();
+  await pagar(aposta.id, premio);
+  aposta = null;
   desenhar();
 }
 
@@ -220,4 +226,4 @@ function marcarManilha(elemento, carta) {
   return elemento;
 }
 
-if (montarPagina({ exigeLogin: true })) iniciar();
+if (await montarPagina({ exigeLogin: true })) iniciar();

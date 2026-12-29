@@ -12,6 +12,7 @@ const VOOS_GUARDADOS = 14;
 const TEMPO_ATE_O_ALTO = 9000; // milissegundos até o avião chegar ao topo do desenho
 
 let voo = null; // { id, valor, ponto, alvo, inicio } enquanto o avião está no ar
+let salvando = false; // true enquanto espera o banco
 
 function iniciar() {
   const painel = montarAposta(achar('#aposta-espaco'));
@@ -22,13 +23,13 @@ function iniciar() {
 
   botao.addEventListener('click', () => (voo ? retirarAgora() : decolar()));
   campoAlvo.addEventListener('input', () => { achar('#erro-alvo').textContent = ''; });
-  avisarAoSair(() => voo !== null);
+  avisarAoSair(() => voo !== null || salvando);
   mostrarUltimas('aviaozinho');
   desenharVoos();
   desenharAviao(0);
   dizer('Pronto para decolar.');
 
-  function decolar() {
+  async function decolar() {
     const valor = painel.lerValor();
     const alvo = campoAlvo.value === '' ? null : campoAlvo.valueAsNumber;
     const erroAlvo = alvo === null ? null : erroDoAlvo(alvo);
@@ -36,22 +37,31 @@ function iniciar() {
     if (valor === null || erroAlvo) return;
 
     let id;
+    travar(true);
     try {
-      id = apostar('aviaozinho', valor);
+      id = await apostar('aviaozinho', valor);
     } catch (erro) {
+      travar(false);
       painel.mostrarErro(erro.message);
       return;
     }
+    salvando = false;
     voo = { id, valor, ponto: sortearPonto(), alvo: alvo && arredondar(alvo), inicio: performance.now() };
 
-    painel.travar(true);
-    campoAlvo.disabled = true;
     botao.classList.add('botao-menta');
     dentro.classList.remove('foi-embora');
     achar('#palco').classList.add('voando');
     achar('#numero').className = '';
     dizer(alvo ? `Retirada automática em ${vezes(alvo)}.` : 'Retire antes que ele suma.');
     requestAnimationFrame(animar);
+  }
+
+  /** Trava a aposta enquanto o banco não responde. */
+  function travar(travado) {
+    salvando = travado;
+    painel.travar(travado);
+    campoAlvo.disabled = travado;
+    botao.disabled = travado;
   }
 
   /** Roda a cada quadro da animação e pergunta às regras o que aconteceu. */
@@ -76,11 +86,10 @@ function iniciar() {
     pousar(resultado.situacao === 'voando' ? { situacao: 'retirou', multiplicador: atual } : resultado);
   }
 
-  function pousar({ situacao, multiplicador }) {
+  async function pousar({ situacao, multiplicador }) {
     const { id, valor, ponto } = voo;
     voo = null;
     const premio = situacao === 'retirou' ? arredondar(valor * multiplicador) : 0;
-    pagar(id, premio);
     gravar('voos', [ponto, ...ler('voos', [])].slice(0, VOOS_GUARDADOS));
 
     achar('#numero').textContent = vezes(multiplicador);
@@ -93,11 +102,11 @@ function iniciar() {
     dentro.classList.add('foi-embora');
     achar('#palco').classList.remove('voando');
     botao.classList.remove('botao-menta');
-    botao.disabled = false;
     botao.textContent = 'Apostar e decolar';
-    painel.travar(false);
-    campoAlvo.disabled = false;
     desenharVoos();
+    travar(true);
+    await pagar(id, premio);
+    travar(false);
   }
 
   function desenharAviao(tempo) {
@@ -124,4 +133,4 @@ function iniciar() {
   }
 }
 
-if (montarPagina({ exigeLogin: true })) iniciar();
+if (await montarPagina({ exigeLogin: true })) iniciar();

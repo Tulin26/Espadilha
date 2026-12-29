@@ -1,16 +1,23 @@
 // Partes que se repetem em todas as páginas: menu lateral, topo, menu do celular e rodapé.
-import { lerCarteira } from './banco.js';
+import { carregarCarteira } from './banco.js';
 import { sair, usuarioAtual } from './contas.js';
 import { JOGOS, LOGO } from './desenhos.js';
-import { criar, fichas } from './util.js';
+import { avisar, criar, fichas } from './util.js';
 
 /**
  * Monta a moldura em volta do <main> da página.
- * Com exigeLogin, quem não entrou vai para a tela de login. Devolve o usuário ou null.
+ * Com exigeLogin, quem não entrou vai para a tela de login, e a página só começa depois que
+ * as fichas chegam do banco. Devolve o usuário, ou null se não der para continuar.
  */
-export function montarPagina({ exigeLogin = false } = {}) {
+export async function montarPagina({ exigeLogin = false } = {}) {
   const pagina = document.body.dataset.pagina;
-  const usuario = usuarioAtual();
+  let usuario = null;
+  try {
+    usuario = await usuarioAtual();
+  } catch (erro) {
+    avisar(erro.message);
+    if (exigeLogin) return null;
+  }
   if (exigeLogin && !usuario) {
     location.replace(`entrar.html?voltar=${encodeURIComponent(pagina)}`);
     return null;
@@ -22,6 +29,20 @@ export function montarPagina({ exigeLogin = false } = {}) {
     topo(usuario),
   );
   document.body.append(rodape(), menuDoCelular(pagina, usuario));
+  if (!usuario) return null;
+
+  try {
+    const carteira = carregarCarteira();
+    if (exigeLogin) await carteira;
+    else carteira.catch((erro) => avisar(erro.message));
+  } catch (erro) {
+    avisar(erro.message);
+    return null;
+  }
+  // Ao voltar para esta aba, atualiza o saldo: ele pode ter mudado em outra aba ou aparelho.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) carregarCarteira().catch(() => {});
+  });
   return usuario;
 }
 
@@ -71,10 +92,8 @@ function topo(usuario) {
     return barra;
   }
 
-  const valor = criar('strong', { texto: fichas(lerCarteira().saldo) });
+  const valor = criar('strong', { texto: '…' }); // o saldo chega do banco logo depois
   window.addEventListener('carteira', (evento) => { valor.textContent = fichas(evento.detail.saldo); });
-  // Se outra aba mudar o saldo, esta também atualiza.
-  window.addEventListener('storage', () => { if (usuarioAtual()) valor.textContent = fichas(lerCarteira().saldo); });
 
   barra.append(
     criar('span', { classe: 'ola', texto: `Oi, ${usuario.nome.split(' ')[0]}` }),
@@ -102,7 +121,7 @@ function rodape() {
     Se o jogo virou problema para você ou alguém próximo, procure o CAPS da sua cidade ou ligue 188 (CVV).</p>` });
 }
 
-export function sairDaConta() {
-  sair();
+export async function sairDaConta() {
+  await sair();
   location.href = 'index.html';
 }

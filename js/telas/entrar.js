@@ -1,5 +1,5 @@
 // Tela de login. As funções exportadas também são usadas pela tela de cadastro.
-import { entrar, usuarioAtual } from '../contas.js';
+import { entrar } from '../contas.js';
 import { JOGOS, desenhoDoJogo } from '../desenhos.js';
 import { montarPagina } from '../layout.js';
 import { achar, mostrarErros } from '../util.js';
@@ -12,12 +12,11 @@ function destino() {
 }
 
 /** Liga o formulário à função "enviar" (entrar ou cadastrar). */
-export function prepararFormulario({ jogoDaCarta, textoEnviando, enviar }) {
-  if (usuarioAtual()) {
-    location.replace(destino());
+export async function prepararFormulario({ jogoDaCarta, textoEnviando, enviar }) {
+  if (await montarPagina()) {
+    location.replace(destino()); // já entrou: não precisa do formulário
     return;
   }
-  montarPagina();
 
   const jogo = JOGOS.find((item) => item.id === jogoDaCarta);
   achar('#lado').innerHTML = `

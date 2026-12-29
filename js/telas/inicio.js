@@ -3,8 +3,6 @@ import { JOGOS, desenhoDoJogo } from '../desenhos.js';
 import { montarPagina } from '../layout.js';
 import { achar, criar } from '../util.js';
 
-const usuario = montarPagina();
-
 achar('#leque').append(...JOGOS.map((jogo, i) => criar('a', {
   href: `${jogo.id}.html`,
   style: `--i: ${i}`,
@@ -29,6 +27,7 @@ const FALAS = ['Truco!', 'Seis!', 'Pede carta', 'Pago pra ver', 'Nove!', 'Retira
 const trecho = FALAS.map((fala) => `<span>${fala}</span>`).join('');
 achar('#faixa').innerHTML = trecho.repeat(4); // repetido para a faixa correr sem emenda
 
+const usuario = await montarPagina();
 if (usuario) {
   achar('#chamada').textContent = `Que bom te ver, ${usuario.nome.split(' ')[0]}. Sua mão já está aberta: toque em uma carta para jogar.`;
   achar('#botoes').replaceChildren(

@@ -1,13 +1,12 @@
-// Único lugar que conversa com o localStorage do navegador.
-// Para trocar por um banco de verdade (como o Supabase), comece por este arquivo, contas.js e banco.js.
+// Pequenas lembranças guardadas só neste navegador (localStorage), como os últimos voos do Aviãozinho.
+// Contas e fichas não ficam aqui: elas estão no Supabase.
 const PREFIXO = 'espadilha:';
 
 export function ler(chave, padrao = null) {
   try {
     const texto = localStorage.getItem(PREFIXO + chave);
     return texto === null ? padrao : JSON.parse(texto);
-  } catch (erro) {
-    console.warn(`Não foi possível ler "${chave}".`, erro);
+  } catch {
     return padrao;
   }
 }
@@ -15,11 +14,7 @@ export function ler(chave, padrao = null) {
 export function gravar(chave, valor) {
   try {
     localStorage.setItem(PREFIXO + chave, JSON.stringify(valor));
-  } catch {
-    throw new Error('O navegador não deixou salvar os dados. Saia da aba anônima ou libere espaço e tente de novo.');
+  } catch (erro) {
+    console.warn('O navegador não deixou guardar os últimos voos.', erro);
   }
-}
-
-export function apagar(chave) {
-  localStorage.removeItem(PREFIXO + chave);
 }

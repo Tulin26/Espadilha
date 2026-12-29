@@ -13,6 +13,7 @@ test('cada campo errado ganha a própria mensagem', () => {
   assert.ok(validarCadastro({ ...certo, email: 'ana@exemplo' }).email);
   assert.ok(validarCadastro({ ...certo, senha: 'curta1', confirmacao: 'curta1' }).senha);
   assert.ok(validarCadastro({ ...certo, senha: 'somenteletras', confirmacao: 'somenteletras' }).senha);
+  assert.ok(validarCadastro({ ...certo, senha: 'a1'.repeat(37), confirmacao: 'a1'.repeat(37) }).senha);
   assert.ok(validarCadastro({ ...certo, confirmacao: 'outra1234' }).confirmacao);
   assert.ok(validarCadastro({ ...certo, maiorDeIdade: false }).maiorDeIdade);
 });
