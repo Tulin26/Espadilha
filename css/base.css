@@ -199,7 +199,7 @@ main { grid-area: conteudo; min-width: 0; overflow-x: clip; }
 .carta-canto { position: absolute; top: 6%; left: 9%; display: grid; justify-items: center; font-size: calc(var(--l) * .29); line-height: 1; }
 .carta-canto .naipe { width: .72em; margin-top: 2px; }
 .carta-meio { position: absolute; right: 9%; bottom: 7%; width: 52%; }
-.carta-verso { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 1 27 14 14 27 1 14Z' fill='none' stroke='%23fff3da' stroke-opacity='.7' stroke-width='2.4'/%3E%3Ccircle cx='14' cy='14' r='3.2' fill='%23ffc226'/%3E%3C/svg%3E") center / calc(var(--l) * .22), var(--tomate); border: calc(var(--l) * .06) solid var(--creme); }
+.carta-verso { background: var(--verso-desenho) center / calc(var(--l) * var(--verso-tamanho)), var(--verso-cor); border: calc(var(--l) * .06) solid var(--creme); }
 .carta-apagada { filter: brightness(.55); }
 @keyframes dar-carta { from { opacity: 0; transform: translate(40px, -50px) rotate(14deg); } }
 
@@ -275,15 +275,37 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: l
 .perdeu { color: #ff9c8c; }
 .vazio { color: var(--texto-suave); }
 
+/* ---------- Presente do dia ---------- */
+.presente-botao { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 6px 14px 6px 10px; border: 0; border-radius: 99px; background: var(--noite-clara); font-weight: 700; }
+.presente-botao:hover { background: var(--azul); }
+.presente-botao svg { width: 26px; }
+.presente-botao.tem-presente { background: var(--gema); color: var(--noite); }
+.presente { width: min(660px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: clamp(20px, 4vw, 34px); overflow-y: auto; border: 0; border-radius: 22px; background: var(--estampa), var(--azul); color: var(--creme); text-align: center; }
+.presente::backdrop { background: #090b2ecc; }
+.presente h2 { margin-bottom: 10px; padding-inline: 30px; font-size: clamp(1.8rem, 5vw, 2.8rem); }
+.presente-fechar { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; font-size: 1.7rem; line-height: 1; }
+.presente-fechar:hover { background: #ffffff1c; }
+.presente-regra { margin-top: 12px; font-size: .9rem; }
+.presente .erro { color: #ffd0c7; }
+.semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 26px 0 4px; }
+.semana li { display: grid; align-content: space-between; justify-items: center; aspect-ratio: 5 / 8; padding: 9px 2px; border-radius: 9px; background: var(--creme); color: var(--noite); box-shadow: 0 3px 0 #0003; }
+.semana span { font-size: .8rem; font-weight: 600; }
+.semana strong { font-size: 1.25rem; line-height: 1; }
+.semana small { font-size: .78rem; font-weight: 600; }
+.semana .hoje { background: var(--gema); transform: translateY(-10px) rotate(-3deg); }
+.semana .pego { background: #ffffff26; color: var(--creme); box-shadow: none; }
+
 /* ---------- Telas menores ---------- */
 @media (max-width: 960px) {
   body { grid-template: 'topo' auto 'conteudo' 1fr 'rodape' auto / minmax(0, 1fr); padding-bottom: 60px; }
   .lateral { display: none; }
   .topo { min-height: 60px; padding-block: 8px; gap: 8px; }
-  .topo .marca { display: inline-flex; }
+  .topo .marca { display: inline-flex; min-width: 32px; overflow: hidden; } /* com saldo grande, o nome encolhe e o logo fica */
   .topo .botao { min-height: 42px; padding: 8px 14px; white-space: nowrap; }
   .topo .botao-claro { display: none; } /* no celular, o link Entrar fica no menu de baixo */
   .ola, .saldo-rotulo { display: none; }
+  .presente-botao { padding: 6px 9px; }
+  .presente-botao span { display: none; }
   .celular {
     position: fixed;
     inset: auto 0 0;
@@ -295,18 +317,29 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: l
     background: var(--noite);
     border-top: 1px solid #ffffff2b;
   }
-  .celular a { display: grid; place-items: center; font-weight: 700; text-decoration: none; }
-  .celular a[aria-current='page'] { box-shadow: inset 0 3px var(--gema); }
+  .celular a { display: grid; place-items: center; border-block: 3px solid transparent; font-weight: 700; text-decoration: none; }
+  .celular a[aria-current='page'] { border-top-color: var(--gema); }
   .conta { grid-template-columns: 1fr; min-height: 0; }
   .conta-lado { display: none; }
   .resumo { grid-template-columns: 1fr 1fr; }
   .tabela table { font-size: .82rem; }
   .tabela :is(th, td) { padding-inline: 3px; white-space: normal; }
 }
+@media (max-width: 560px) {
+  .semana { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px 8px; } /* quatro cartas em cima e três embaixo */
+  .semana li { grid-column: span 2; aspect-ratio: 5 / 6; }
+  .semana li:nth-child(5) { grid-column: 2 / span 2; }
+  .celular a { font-size: .92rem; }
+}
 @media (max-width: 420px) {
   .topo .marca { font-size: 1.2rem; }
   .logo-marca { width: 32px; height: 32px; }
   .rodape { align-items: flex-start; }
+}
+
+@media (max-width: 360px) {
+  .topo .marca span { display: none; }
+  .celular a { font-size: .84rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

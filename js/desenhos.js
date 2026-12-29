@@ -81,13 +81,21 @@ export const BOMBA = `
     <path d="M16 32c1-6 5-10 10-11" fill="none" stroke="var(--creme)" stroke-width="3.5" stroke-linecap="round" opacity=".75"/>
   </svg>`;
 
-/** Aviãozinho de papel, dobrado em uma cartela. Aponta para a direita. */
+export const PRESENTE = `
+  <svg viewBox="0 0 60 60" aria-hidden="true">
+    <rect x="9" y="27" width="42" height="27" rx="4" fill="var(--tomate)"/>
+    <rect x="5" y="17" width="50" height="13" rx="4" fill="#ff7a63"/>
+    <path fill="var(--creme)" d="M25 17h10v37H25Z"/>
+    <path d="M30 17C24 3 9 5 13 13c2 4 10 4 17 4 7 0 15 0 17-4 4-8-11-10-17 4Z" fill="none" stroke="var(--creme)" stroke-width="4.5" stroke-linejoin="round"/>
+  </svg>`;
+
+/** Aviãozinho de papel, dobrado em uma cartela. Aponta para a direita. As cores vêm de css/itens.css. */
 export const AVIAO = `
   <g>
-    <polygon points="-46,-26 52,0 -22,8" fill="var(--creme)"/>
-    <polygon points="-22,8 52,0 -14,34" fill="#e6d3a8"/>
-    <polygon points="-22,8 -14,34 -4,17" fill="#bfa974"/>
-    <polygon points="-46,-26 52,0 -30,-2" fill="#fffaf0"/>
+    <polygon points="-46,-26 52,0 -22,8" fill="var(--papel)"/>
+    <polygon points="-22,8 52,0 -14,34" fill="var(--papel-sombra)"/>
+    <polygon points="-22,8 -14,34 -4,17" fill="var(--papel-fundo)"/>
+    <polygon points="-46,-26 52,0 -30,-2" fill="var(--papel-claro)"/>
   </g>`;
 
 const casa = (x, y, conteudo = '', cor = '#ffffff22') =>

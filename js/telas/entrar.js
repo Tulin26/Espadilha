@@ -7,7 +7,7 @@ import { achar, mostrarErros } from '../util.js';
 /** Página para onde ir depois de entrar. Só aceita páginas do próprio site. */
 function destino() {
   const voltar = new URLSearchParams(location.search).get('voltar');
-  const permitidas = [...JOGOS.map((jogo) => jogo.id), 'carteira', 'online'];
+  const permitidas = [...JOGOS.map((jogo) => jogo.id), 'carteira', 'loja', 'online'];
   return permitidas.includes(voltar) ? `${voltar}.html` : 'index.html';
 }
 

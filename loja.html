@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loja | Espadilha</title>
+  <meta name="description" content="Versos de carta, toalhas de mesa e aviões para usar nos jogos, comprados com fichas fictícias.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#11154a">
+  <link rel="icon" href="img/espadilha.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/itens.css">
+  <link rel="stylesheet" href="css/loja.css">
+</head>
+<body data-pagina="loja">
+  <main id="conteudo" class="loja">
+    <header>
+      <h1>Loja</h1>
+      <p>Troque suas fichas de mentira por um visual novo. Os itens mudam só a sua tela e não aumentam a chance de ganhar.</p>
+      <p id="recado" role="status"></p>
+    </header>
+    <div id="prateleiras" class="loja-prateleiras"></div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+  <script type="module" src="js/telas/loja.js"></script>
+</body>
+</html>

@@ -33,6 +33,7 @@ npm test
 3. Escolha um jogo, defina a aposta e jogue. Cada jogo tem um botão "Como jogar".
 4. Para jogar com amigos, abra Mesas online, crie uma mesa e mande o convite ou o código de quatro letras.
 5. Na Carteira ficam o saldo, o histórico e a recarga grátis até 1.000 fichas.
+6. Volte todo dia para pegar o presente e gaste as fichas na Loja, com versos de carta, toalhas de mesa e aviões.
 
 ## Decisão técnica
 
@@ -44,8 +45,8 @@ flowchart LR
     S -->|login| A["Supabase Auth"]
     S -->|cadastro| C["Função espadilha-cadastro"]
     C --> A
-    S -->|apostar, pagar, recarregar| F["Funções do banco"]
-    F --> T[("Perfis e apostas")]
+    S -->|apostar, pagar, presente, loja| F["Funções do banco"]
+    F --> T[("Perfis, apostas e compras")]
     S -->|entrar na mesa e jogar| E["Função espadilha-mesa"]
     E --> M[("Mesas online")]
     E --> T
@@ -54,7 +55,7 @@ flowchart LR
 O banco protege as fichas assim:
 
 - cada pessoa só enxerga a própria carteira (RLS, a regra de acesso por linha);
-- o site não grava direto nas tabelas, só chama as funções de `supabase/banco.sql`;
+- o site não grava direto nas tabelas, só chama as funções de `supabase/banco.sql` e `supabase/loja.sql`;
 - as funções conferem o saldo, recusam prêmio maior do que o jogo poderia pagar e não cobram nem pagam duas vezes se a internet falhar e o pedido for repetido.
 
 **Limite conhecido:** nos jogos contra o computador, que rodam no navegador, quem entende de programação consegue inventar uma vitória dentro do prêmio máximo. Nas mesas online isso não acontece, porque o sorteio é no servidor. Aqui é aceitável porque as fichas não valem nada.
@@ -82,23 +83,39 @@ Cada pessoa tem 25 segundos para jogar. Quem perde a vez duas vezes seguidas sai
 
 Um robô só joga enquanto alguém está com a mesa aberta, porque são os navegadores que avisam o servidor de que o tempo passou. O servidor confere a hora antes de aceitar.
 
+## Presente do dia e loja
+
+O presente vale 200 fichas no primeiro dia e sobe 200 a cada dia seguido: 400, 600, 800 e assim por diante. No dia 7 e no dia 30 vem também um item que não está à venda. Quem pula um dia volta ao dia 1.
+
+Os itens da loja só mudam o visual, e só na tela de quem comprou. Nenhum aumenta a chance de ganhar. Os preços ficam acima de 1.000 fichas porque a recarga grátis vai até esse valor: sem isso, daria para comprar tudo só recarregando.
+
+Como funciona por dentro:
+
+- o dia vem do relógio do banco, no horário de Brasília, então mudar a hora do celular não adianta;
+- cada compra confere o saldo e grava o item na mesma operação, e repetir o pedido não cobra nem paga duas vezes;
+- cada item é uma classe de `css/itens.css` com variáveis de cor e estampa. As classes em uso ficam no `<body>`.
+
+Para criar um item, acrescente uma linha na tabela `espadilha_itens` e uma classe com o mesmo nome em `css/itens.css`.
+
 ## Organização
 
 ```
 *.html              uma página para cada tela
-css/                base (tudo), inicio (página inicial) e jogos
+css/                base (tudo), inicio, jogos, loja e itens (visual dos itens da loja)
 js/regras/          regras dos jogos, sem mexer na tela
 js/telas/           uma por página: lê os cliques e mostra o resultado
 js/config.js        endereço e chave pública do Supabase
 js/supabase.js      conexão com o Supabase
 js/contas.js        cadastro, login e sair
-js/banco.js         saldo, apostas e histórico
+js/banco.js         saldo, apostas, histórico, presente e compras
+js/presente.js      janela do presente do dia
 js/mesas.js         conversa com as mesas online
-js/armazenamento.js lembranças do navegador (últimos voos)
+js/armazenamento.js lembranças do navegador (últimos voos e visual em uso)
 js/layout.js        topo, menu e rodapé
 js/desenhos.js      cartas e ilustrações
 supabase/banco.sql  tabelas, segurança e funções da carteira
 supabase/mesas.sql  tabelas e funções das mesas online
+supabase/loja.sql   presente do dia, itens e compras
 supabase/functions/ funções do servidor: mesas e cadastro
 testes/             testes das regras
 servidor.js         servidor local
@@ -142,7 +159,7 @@ Mesmo assim, este é um projeto de estudo: não use uma senha que você usa em o
 
 O código fica no GitHub, e cada `git push` na `main` atualiza o site na Vercel sozinho. O banco já está criado. Se você mudar algo em `js/regras/` que as mesas ou o cadastro usam, publique as funções de novo (passo 2), porque o servidor tem as próprias cópias. Para recriar em outro projeto do Supabase:
 
-1. rode `supabase/banco.sql` e depois `supabase/mesas.sql` no SQL Editor;
+1. rode `supabase/banco.sql`, `supabase/mesas.sql` e `supabase/loja.sql`, nesta ordem, no SQL Editor;
 2. publique as funções com `npx supabase functions deploy --use-api --project-ref CODIGO_DO_PROJETO`;
 3. troque o endereço e a chave pública em `js/config.js`.
 

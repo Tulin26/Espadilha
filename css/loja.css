@@ -1,0 +1,35 @@
+/* Página da loja: três prateleiras, cada uma com amostras do item como ele aparece no jogo. */
+.loja { display: grid; align-content: start; gap: 28px; max-width: 1080px; padding: clamp(20px, 3vw, 36px); }
+.loja h1 { margin-bottom: 8px; font-size: clamp(2.2rem, 4vw, 3rem); }
+.loja header p { max-width: 62ch; color: var(--texto-suave); }
+.loja-prateleiras { display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px; }
+#recado:not(:empty) { margin-top: 12px; color: var(--gema); font-weight: 700; }
+.loja h2 { margin-bottom: 14px; font-size: 1.7rem; }
+.prateleira { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+
+.item { display: grid; grid-template-rows: 170px auto auto 1fr; gap: 2px; padding: 10px 10px 14px; border-radius: var(--raio); background: var(--noite-clara); }
+.item > :not(.amostra) { margin-inline: 6px; }
+.item h3 { margin-top: 8px; font: 700 1.1rem/1.3 var(--letra); }
+.item-preco { color: var(--texto-suave); font-size: .92rem; }
+.item .botao { align-self: end; margin-top: 8px; }
+.item .botao:disabled { opacity: .75; }
+.item.em-uso { box-shadow: 0 0 0 3px var(--gema); }
+
+.amostra { display: grid; place-items: center; overflow: hidden; border-radius: 10px; background: var(--noite); }
+.amostra .carta { --l: 88px; grid-area: 1 / 1; }
+.amostra .carta:first-child { transform: translateX(-26px) rotate(-10deg); }
+.amostra .carta:last-child { transform: translateX(26px) rotate(8deg); }
+.amostra-mesa { background: var(--mesa-desenho), var(--mesa-cor); box-shadow: inset 0 0 0 6px var(--mesa-borda), inset 0 0 0 8px #ffffff2b; }
+.amostra-mesa .carta { --l: 58px; }
+.amostra-aviao { background: var(--estampa), var(--azul); }
+.amostra-aviao svg { width: 74%; }
+
+@media (max-width: 560px) {
+  .prateleira { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .item { grid-template-rows: 128px auto auto 1fr; padding: 7px 7px 10px; }
+  .item > :not(.amostra) { margin-inline: 3px; }
+  .item h3 { font-size: 1rem; }
+  .item .botao { padding-inline: 4px; font-size: .88rem; }
+  .amostra .carta { --l: 64px; }
+  .amostra-mesa .carta { --l: 46px; }
+}

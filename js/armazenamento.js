@@ -1,4 +1,5 @@
-// Pequenas lembranças guardadas só neste navegador (localStorage), como os últimos voos do Aviãozinho.
+// Pequenas lembranças guardadas só neste navegador (localStorage), como os últimos voos do Aviãozinho
+// e o visual em uso.
 // Contas e fichas não ficam aqui: elas estão no Supabase.
 const PREFIXO = 'espadilha:';
 
@@ -15,6 +16,6 @@ export function gravar(chave, valor) {
   try {
     localStorage.setItem(PREFIXO + chave, JSON.stringify(valor));
   } catch (erro) {
-    console.warn('O navegador não deixou guardar os últimos voos.', erro);
+    console.warn('O navegador não deixou guardar uma lembrança.', erro);
   }
 }

@@ -39,6 +39,7 @@ create policy "cada um ve as proprias apostas" on public.espadilha_apostas
 -- "for update" trava a carteira durante a conta, para duas abas não gastarem as mesmas fichas.
 
 -- Devolve saldo e histórico. No primeiro acesso, cria a carteira com 1.000 fichas.
+-- loja.sql troca esta função por uma que devolve também o presente do dia e o visual em uso.
 create function public.espadilha_carteira() returns jsonb
 language plpgsql security definer set search_path = ''
 as $$

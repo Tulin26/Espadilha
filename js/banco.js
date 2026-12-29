@@ -1,4 +1,4 @@
-// Banco de fichas: conversa com as funções do Supabase que estão em supabase/banco.sql.
+// Banco de fichas: conversa com as funções do Supabase que estão em supabase/banco.sql e supabase/loja.sql.
 //
 // Quem decide o saldo é sempre o banco. A página guarda uma cópia da carteira para desenhar a tela.
 import { abrirAposta, aumentarAposta, criarCarteira, encerrarAposta } from './regras/carteira.js';
@@ -55,8 +55,16 @@ export function recarregarFichas() {
   return naFila(async () => guardar({ ...carteira, saldo: await chamar('espadilha_recarregar') }));
 }
 
+/** Dá o presente de hoje. O banco não paga duas vezes no mesmo dia. */
+export const pegarPresente = () => naFila(async () => guardar(await chamar('espadilha_pegar_presente')));
+
+/** Itens da loja, com os que a pessoa já tem marcados. */
+export const lerLoja = () => chamar('espadilha_loja');
+export const comprarItem = (id) => naFila(async () => guardar(await chamar('espadilha_comprar', { p_item: id })));
+export const usarItem = (id) => naFila(async () => guardar(await chamar('espadilha_usar', { p_item: id })));
+
 function guardar(nova) {
-  carteira = nova;
+  carteira = { ...carteira, ...nova }; // as apostas só mudam saldo e histórico; o resto continua
   // Avisa o topo da página e as listas para se redesenharem.
   window.dispatchEvent(new CustomEvent('carteira', { detail: carteira }));
 }
@@ -76,7 +84,7 @@ async function chamar(funcao, dados) {
   for (let tentativa = 1; tentativa <= TENTATIVAS; tentativa++) {
     const { data, error } = await conectar().rpc(funcao, dados);
     if (!error) return data;
-    if (error.code === 'P0001') throw new Error(error.message); // mensagem escrita por nós em banco.sql
+    if (error.code === 'P0001') throw new Error(error.message); // mensagem escrita por nós nos arquivos .sql
     if (error.code) {
       console.error(error);
       break; // erro do banco: repetir não resolve

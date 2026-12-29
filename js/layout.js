@@ -1,8 +1,17 @@
 // Partes que se repetem em todas as páginas: menu lateral, topo, menu do celular e rodapé.
+import { gravar, ler } from './armazenamento.js';
 import { carregarCarteira } from './banco.js';
 import { sair, usuarioAtual } from './contas.js';
 import { JOGOS, LOGO } from './desenhos.js';
+import { montarPresente } from './presente.js';
 import { avisar, criar, fichas } from './util.js';
+
+/** Liga os itens da loja: as classes vão para o <body>, e css/itens.css faz o resto. */
+function vestir(visual) {
+  document.body.className = Object.values(visual).join(' ');
+  gravar('visual', visual); // na próxima página, o visual aparece antes de o banco responder
+}
+vestir(ler('visual', {}));
 
 /**
  * Monta a moldura em volta do <main> da página.
@@ -23,10 +32,13 @@ export async function montarPagina({ exigeLogin = false } = {}) {
     return null;
   }
 
+  if (!usuario) vestir({});
+  window.addEventListener('carteira', (evento) => vestir(evento.detail.visual));
+
   document.body.prepend(
     criar('a', { classe: 'pular', href: '#conteudo', texto: 'Ir para o conteúdo' }),
     menuLateral(pagina, usuario),
-    topo(usuario),
+    topo(pagina, usuario),
   );
   document.body.append(rodape(), menuDoCelular(pagina, usuario));
   if (!usuario) return null;
@@ -67,6 +79,7 @@ function menuLateral(pagina, usuario) {
   if (usuario) {
     navegacao.append(
       link('carteira.html', '<span class="mini mini-conta">C</span>Carteira', pagina === 'carteira'),
+      link('loja.html', '<span class="mini mini-conta">L</span>Loja', pagina === 'loja'),
       criar('button', { classe: 'menu-item', type: 'button', html: '<span class="mini mini-sair">×</span>Sair', onclick: sairDaConta }),
     );
   } else {
@@ -83,7 +96,7 @@ function marca() {
   return criar('a', { classe: 'marca', href: 'index.html', 'aria-label': 'Espadilha, página inicial', html: `${LOGO}<span>Espadilha</span>` });
 }
 
-function topo(usuario) {
+function topo(pagina, usuario) {
   const barra = criar('header', { classe: 'topo' }, marca());
   if (!usuario) {
     barra.append(
@@ -98,6 +111,7 @@ function topo(usuario) {
 
   barra.append(
     criar('span', { classe: 'ola', texto: `Oi, ${usuario.nome.split(' ')[0]}` }),
+    montarPresente(pagina),
     criar('a', { classe: 'saldo', href: 'carteira.html', 'aria-label': 'Abrir carteira' },
       criar('span', { classe: 'ficha', 'aria-hidden': 'true' }), valor, criar('span', { classe: 'saldo-rotulo', texto: 'fichas' })),
   );
@@ -110,6 +124,7 @@ function menuDoCelular(pagina, usuario) {
     link('index.html', 'Início', pagina === 'inicio', ''),
     link('index.html#jogos', 'Jogos', emJogo, ''),
     link('online.html', 'Online', pagina === 'online', ''),
+    usuario && link('loja.html', 'Loja', pagina === 'loja', ''),
     usuario
       ? link('carteira.html', 'Carteira', pagina === 'carteira', '')
       : link('entrar.html', 'Entrar', pagina === 'entrar' || pagina === 'cadastro', ''));
@@ -119,7 +134,7 @@ function rodape() {
   return criar('footer', { classe: 'rodape', html: `
     <span class="maiores">18+</span>
     <p><strong>Isto é um simulador de estudo.</strong> As fichas são fictícias, não valem dinheiro e não podem ser compradas,
-    sacadas ou trocadas por prêmios. O site não tem ligação com nenhuma casa de apostas.
+    sacadas ou trocadas por prêmios. Na loja, elas só mudam o visual dos jogos. O site não tem ligação com nenhuma casa de apostas.
     Se o jogo virou problema para você ou alguém próximo, procure o CAPS da sua cidade ou ligue 188 (CVV).</p>` });
 }
 

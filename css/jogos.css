@@ -72,8 +72,8 @@
   padding: 24px;
   border-radius: 22px;
   overflow: hidden;
-  background: var(--estampa), var(--azul);
-  box-shadow: inset 0 0 0 6px var(--azul-escuro), inset 0 0 0 8px #ffffff2b;
+  background: var(--mesa-desenho), var(--mesa-cor);
+  box-shadow: inset 0 0 0 6px var(--mesa-borda), inset 0 0 0 8px #ffffff2b;
 }
 .recado { min-height: 1.5em; font-size: 1.15rem; font-weight: 700; text-align: center; text-wrap: balance; }
 .recado.ganhou { color: var(--gema); }
@@ -95,13 +95,13 @@
   padding: 0;
   border: 0;
   border-radius: 14%;
-  background: #4a5af0;
+  background: var(--mesa-casa);
   box-shadow: inset 0 -5px 0 #0003;
   transition: transform .12s, background .12s;
 }
 .casa svg { width: 68%; animation: brotar .25s cubic-bezier(.2, .9, .3, 1.6); }
-.casa:not(:disabled):hover { background: #6c7af8; transform: translateY(-3px); }
-.casa.segura, .casa.mina { background: var(--azul-escuro); box-shadow: none; }
+.casa:not(:disabled):hover { filter: brightness(1.2); transform: translateY(-3px); }
+.casa.segura, .casa.mina { background: #0000004d; box-shadow: none; }
 .casa.explodiu { background: var(--tomate); animation: tremer .35s; }
 .casa.revelada { opacity: .5; }
 @keyframes brotar { from { transform: scale(0); } }
