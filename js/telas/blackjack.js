@@ -1,5 +1,6 @@
 // Tela do Blackjack. As regras ficam em js/regras/blackjack.js.
 import { apostar, aumentar, lerCarteira, pagar } from '../banco.js';
+import { crupie, entregar, recolher } from '../crupie.js';
 import { criarCarta } from '../desenhos.js';
 import { montarPagina } from '../layout.js';
 import { montarAposta, mostrarUltimas } from '../painel-aposta.js';
@@ -9,14 +10,18 @@ import { achar, avisarAoSair, esperar, emFichas } from '../util.js';
 
 let rodada = null;
 let aposta = null; // { id, valor } da rodada em andamento
+let dando = false; // true enquanto as cartas andam: ignora cliques
 
 function iniciar() {
   const painel = montarAposta(achar('#aposta-espaco'));
+  const palco = achar('.palco');
+  achar('.lado', palco).prepend(crupie());
 
   achar('#dar').addEventListener('click', comecar);
   achar('#pedir').addEventListener('click', () => jogar(pedir));
   achar('#parar').addEventListener('click', () => jogar(parar));
   achar('#dobrar').addEventListener('click', async () => {
+    if (dando) return;
     travarAcoes(true);
     try {
       await aumentar(aposta.id, aposta.valor);
@@ -48,24 +53,28 @@ function iniciar() {
     }
     rodada = null;
     achar('#dar').hidden = true;
-    achar('#jogador').replaceChildren();
-    achar('#banca').replaceChildren();
+    recolher(palco);
+    for (const espaco of ['#jogador', '#banca', '#total-jogador', '#total-banca']) achar(espaco).replaceChildren();
+    dizer('O crupiê está dando as cartas.');
     await jogar(() => novaRodada());
   }
 
   /** Aplica uma jogada, redesenha e, se a rodada acabou, mostra a vez da banca. */
   async function jogar(jogada) {
-    if (rodada?.fase === 'fim') return; // a rodada acabou: ignora clique atrasado
+    if (dando || rodada?.fase === 'fim') return; // carta no ar ou rodada encerrada: ignora o clique
     rodada = jogada(rodada);
     const acabou = rodada.fase === 'fim';
     achar('#acoes').hidden = acabou;
     achar('#dobrar').disabled = !podeDobrar(rodada) || lerCarteira().saldo < aposta.valor;
 
-    mostrarMao('#jogador', rodada.jogador);
+    mostrarMao('jogador', rodada.jogador);
+    mostrarMao('banca', [rodada.banca[0], null]);
+    dando = true;
+    await entregar(palco);
+    dando = false;
     achar('#total-jogador').textContent = textoDoTotal(rodada.jogador);
+    achar('#total-banca').textContent = textoDoTotal([rodada.banca[0]]);
     if (!acabou) {
-      mostrarMao('#banca', [rodada.banca[0], null]);
-      achar('#total-banca').textContent = textoDoTotal([rodada.banca[0]]);
       dizer('Pedir mais uma carta ou parar?');
       return;
     }
@@ -76,12 +85,11 @@ function iniciar() {
   /** Vira a carta escondida e mostra as compras da banca uma por uma. */
   async function mostrarBanca() {
     dizer('Vez da banca.');
-    mostrarMao('#banca', [rodada.banca[0], null]);
-    achar('#total-banca').textContent = textoDoTotal([rodada.banca[0]]);
     for (let quantas = 2; quantas <= rodada.banca.length; quantas++) {
-      await esperar(650);
+      await esperar(300);
       const visiveis = rodada.banca.slice(0, quantas);
-      mostrarMao('#banca', visiveis);
+      mostrarMao('banca', visiveis);
+      await entregar(palco);
       achar('#total-banca').textContent = textoDoTotal(visiveis);
     }
     await esperar(350);
@@ -107,16 +115,10 @@ function iniciar() {
   }
 }
 
-/** Atualiza só as cartas que mudaram, para a animação não repetir nas antigas. */
-function mostrarMao(seletor, cartas) {
-  const espaco = achar(seletor);
-  cartas.forEach((carta, i) => {
-    const chave = carta ? carta.valor + carta.naipe : 'verso';
-    if (espaco.children[i]?.dataset.chave === chave) return;
-    const elemento = criarCarta(carta, { 'data-chave': chave });
-    if (espaco.children[i]) espaco.children[i].replaceWith(elemento);
-    else espaco.append(elemento);
-  });
+/** Uma carta para a pessoa, uma para a banca: por isso a pessoa fica com os números pares da ordem. */
+function mostrarMao(quem, cartas) {
+  const vez = quem === 'jogador' ? 0 : 1;
+  achar(`#${quem}`).replaceChildren(...cartas.map((carta, i) => criarCarta(carta, { lugar: `${quem}-${i}`, ordem: i * 2 + vez })));
 }
 
 function textoDoTotal(cartas) {

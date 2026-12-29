@@ -193,14 +193,14 @@ main { grid-area: conteudo; min-width: 0; overflow-x: clip; }
   color: var(--noite);
   box-shadow: 0 3px 0 #0003, 0 8px 18px #0004;
 }
-.carta-nova { animation: dar-carta .28s ease-out backwards; }
 .carta-vermelha { color: #c92f19; }
 .carta-canto { position: absolute; top: 6%; left: 9%; display: grid; justify-items: center; font-size: calc(var(--l) * .29); line-height: 1; }
 .carta-canto .naipe { width: .72em; margin-top: 2px; }
 .carta-meio { position: absolute; right: 9%; bottom: 7%; width: 52%; }
 .carta-verso { background: var(--verso) center / 100% 100% no-repeat var(--creme); border: calc(var(--l) * .06) solid var(--creme); }
 .carta-apagada { filter: brightness(.55); }
-@keyframes dar-carta { from { opacity: 0; transform: translate(40px, -50px) rotate(14deg); } }
+/* Verso por cima da carta aberta. Só aparece enquanto o crupiê entrega e vira (js/crupie.js). */
+.carta[data-aberta]::before { content: ''; position: absolute; inset: 0; z-index: 1; border: calc(var(--l) * .06) solid var(--creme); border-radius: inherit; background: var(--verso) center / 100% 100% no-repeat var(--creme); opacity: 0; }
 
 /* ---------- Rodapé e menu do celular ---------- */
 .rodape {

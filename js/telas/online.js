@@ -1,6 +1,7 @@
 // Mesas online: o saguão (lista e criação de mesas) e a moldura da mesa.
 // O desenho de cada jogo fica em online-jogos.js. As regras rodam no servidor (js/regras/mesa.js).
 import { carregarCarteira } from '../banco.js';
+import { entregar } from '../crupie.js';
 import { JOGOS } from '../desenhos.js';
 import { icone } from '../icones.js';
 import { montarPagina } from '../layout.js';
@@ -225,6 +226,7 @@ function desenharMesa() {
   desenharLugares();
   desenharPalco(achar('#palco'), visao);
   desenharMinhasCartas(achar('#minhas-cartas'), visao, enviarJogada);
+  entregar(achar('#palco'));
 
   // Só refaz os botões se a jogada mudou, para não mexer na barra de aposta que a pessoa está arrastando.
   const chave = `${visao.jogada}-${visao.fase}-${visao.partida?.minhaVez}-${codigo}`;
@@ -272,7 +274,9 @@ function desenharTempo() {
   andarSeVenceu();
   const recado = achar('#recado');
   const segundos = visao.prazo ? Math.max(0, Math.ceil((visao.prazo - agora()) / 1000)) : null;
-  const { texto, classe = '', contar = false } = textoDaMesa(visao);
+  // O servidor manda o resultado junto com as últimas cartas: espera elas abrirem para contar quem ganhou.
+  const abrindo = visao.fase === 'espera' && achar('#palco').classList.contains('dando');
+  const { texto, classe = '', contar = false } = abrindo ? { texto: 'Abrindo as cartas…' } : textoDaMesa(visao);
   const completo = contar && segundos !== null ? `${texto} ${segundos} s` : texto;
   if (recado.textContent !== completo) recado.textContent = completo;
   recado.className = `recado ${classe}`;

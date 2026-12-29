@@ -127,17 +127,34 @@
 .voos li { flex: none; padding: 3px 10px; border-radius: 99px; background: #11154acc; font-size: .88rem; font-weight: 700; }
 .voos .alto { background: var(--gema); color: var(--noite); }
 
+/* ---------- Crupiê ---------- */
+.palco { --crupie: 150px; }
+.crupie { position: relative; width: var(--crupie); aspect-ratio: 200 / 150; flex: none; }
+.crupie svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.crupie .baralho { --l: calc(var(--crupie) * .15); position: absolute; left: 75%; top: 55%; box-shadow: 1px 2px 0 #e6d3a8, 2px 4px 0 var(--creme), 3px 6px 0 #e6d3a8, 5px 9px 8px #0006; }
+.crupie-braco { transform-origin: 132px 88px; }
+.crupie-olhos { animation: piscar 5s infinite; transform-origin: 100px 46px; }
+@keyframes piscar { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.1); } }
+.camada-cartas { position: absolute; inset: 0 auto auto 0; z-index: 12; pointer-events: none; }
+.camada-cartas .carta { position: absolute; }
+/* Enquanto as cartas andam, não conta o resultado. */
+.dando .so-depois { visibility: hidden; }
+.dando .venceu { border-color: transparent; }
+.dando .venceu .carta { outline-color: transparent; }
+
 /* ---------- Mesas de cartas ---------- */
 .mao { display: flex; justify-content: center; min-height: calc(var(--largura-carta, 84px) * 1.4); }
 .mao .carta + .carta { margin-left: 6px; }
 .mao:has(.carta:nth-child(5)) .carta + .carta { margin-left: calc(var(--largura-carta, 84px) * -.4); } /* com cinco ou mais, uma cobre a outra */
 .placa { display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px; border-radius: 99px; background: #11154ab3; font-weight: 700; }
 
-.palco-blackjack { --largura-carta: clamp(74px, 9vw, 118px); align-content: space-evenly; gap: 14px; }
+.palco-blackjack { --largura-carta: clamp(74px, min(9vw, 14vh), 118px); --crupie: clamp(112px, 21vh, 180px); align-content: space-evenly; gap: 12px; padding-block: 14px; }
 .lado { display: grid; justify-items: center; gap: 10px; }
+.crupie + .placa { position: relative; background: #11154a; }
+.lado .crupie + .placa { margin-top: calc(var(--crupie) * -.16 - 6px); } /* a placa fica no balcão dele */
 
 /* ---------- Poker ---------- */
-.palco-poker { --largura-carta: clamp(50px, 6.2vw, 74px); align-content: space-between; gap: 12px; }
+.palco-poker { --largura-carta: clamp(50px, min(6.2vw, 9vh), 74px); align-content: space-between; gap: 12px; }
 .adversarios { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
 .assento { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border: 3px solid transparent; border-radius: 14px; text-align: center; }
 .assento.na-vez { background: #ffffff1c; }
@@ -149,12 +166,22 @@
 .assento-acao { min-height: 1.5em; font-size: .88rem; font-weight: 700; color: var(--gema); }
 .dealer { display: inline-grid; place-items: center; width: 21px; height: 21px; margin-left: 5px; border-radius: 50%; background: var(--creme); color: var(--noite); font-size: .78rem; font-weight: 800; }
 .centro { display: grid; justify-items: center; gap: 10px; }
+.pote-linha { display: flex; align-items: center; gap: 12px; }
+/* Mesa estreita: o crupiê fica ao lado do pote. Mesa larga: fica à esquerda, no meio da altura. */
+.palco-poker, .palco-truco { container-type: inline-size; }
+.palco-poker .crupie { --crupie: 92px; }
+@container (min-width: 582px) {
+  .palco:is(.palco-poker, .palco-truco) .crupie { --crupie: min(180px, 50cqw - 191px); position: absolute; top: 50%; left: 10px; translate: 0 -50%; }
+  .palco-poker .centro .recado { max-width: 54cqw; }
+}
 .mesa-cartas { display: flex; gap: 6px; }
 .vaga { width: var(--largura-carta); aspect-ratio: 5 / 7; border: 2px dashed #ffffff40; border-radius: 8px; }
-.voce .mao { --largura-carta: clamp(66px, 7.6vw, 90px); }
+.voce .mao { --largura-carta: clamp(66px, min(7.6vw, 11vh), 90px); }
 
 /* ---------- Truco ---------- */
 .palco-truco { --largura-carta: clamp(64px, 7.6vw, 88px); align-content: space-between; gap: 10px; padding-block: 18px; }
+.palco-truco .crupie { --crupie: clamp(62px, 21cqw, 92px); position: absolute; top: 98px; left: 10px; }
+.palco-truco:has(.de-4) .crupie { --crupie: 80px; top: 37%; } /* em duplas, a fileira de cima está cheia */
 .placar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; width: 100%; }
 .placar div { display: grid; }
 .placar div:last-child { text-align: right; }
@@ -250,7 +277,8 @@
 .palco-online.palco-blackjack .lado .carta + .carta { margin-left: 6px; }
 .palco-online .assento.eu .assento-nome { color: var(--gema); }
 .selo-robo { margin-left: 5px; padding: 0 6px; border-radius: 5px; background: #11154a99; font-size: .72rem; font-weight: 600; white-space: nowrap; }
-.mesa-vazia { display: flex; gap: 12px; opacity: .55; }
+.palco.palco-vazio { container-type: normal; }
+.palco.palco-vazio .crupie { --crupie: min(260px, 60vw); position: relative; inset: auto; translate: none; }
 .palco-truco .adversarios .mao { --largura-carta: clamp(30px, 3.4vw, 42px); }
 .palco-truco .time-nosso .assento-nome { color: var(--gema); }
 .fala { padding: 3px 14px; border-radius: 14px; background: var(--creme); color: #c92f19; font: 400 1.2rem/1.2 var(--titulo); animation: brotar .22s cubic-bezier(.2, .9, .3, 1.6); }

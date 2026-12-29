@@ -1,6 +1,7 @@
 // Tela do Poker. As regras ficam em js/regras/poker.js e os robôs em js/regras/poker-bot.js.
 import { apostar, aumentar, lerCarteira, pagar } from '../banco.js';
-import { criarCarta, esquecerCartas } from '../desenhos.js';
+import { crupie, entregar, recolher } from '../crupie.js';
+import { criarCarta } from '../desenhos.js';
 import { montarPagina } from '../layout.js';
 import { mostrarUltimas } from '../painel-aposta.js';
 import { decidirAcao } from '../regras/poker-bot.js';
@@ -17,10 +18,12 @@ let botao = 0;
 let acoes = []; // última ação de cada assento, em texto
 let minhaAposta = null; // { id, total, pilhaInicial }
 let salvando = false; // true enquanto espera o banco
+let dando = false; // true enquanto as cartas andam
 
 const jogando = () => estado !== null && estado.fase !== 'fim';
 
 function iniciar() {
+  achar('.pote-linha').prepend(crupie());
   achar('#nova').addEventListener('click', comecar);
   achar('#desistir').addEventListener('click', () => minhaJogada({ tipo: 'desistir' }));
   achar('#pagar').addEventListener('click', () => {
@@ -31,7 +34,7 @@ function iniciar() {
   for (const atalho of document.querySelectorAll('[data-pote]')) {
     atalho.addEventListener('click', () => escolherAumento(atalho.dataset.pote));
   }
-  avisarAoSair(() => jogando() || salvando);
+  avisarAoSair(() => jogando() || salvando || dando);
   mostrarUltimas('poker');
   desenhar();
 }
@@ -59,11 +62,11 @@ async function comecar() {
   } finally {
     travar(false);
   }
-  esquecerCartas();
+  recolher(achar('.palco'));
   botao = proximoBotao;
   estado = mao;
   acoes = estado.jogadores.map((j) => (j.total > 0 ? `Blind ${fichas(j.total)}` : ''));
-  dizer('Cartas na mesa.');
+  dizer('O crupiê está dando as cartas.');
   continuar();
 }
 
@@ -82,7 +85,7 @@ function travar(travado) {
 }
 
 async function minhaJogada(acao) {
-  if (salvando || estado.vez !== EU) return;
+  if (salvando || dando || estado.vez !== EU) return;
   const opcoes = acoesPossiveis(estado);
   const custo = { desistir: 0, passar: 0, pagar: opcoes.valorParaPagar, aumentar: acao.valor - estado.jogadores[EU].naRodada }[acao.tipo];
   travar(true);
@@ -94,6 +97,7 @@ async function minhaJogada(acao) {
   } finally {
     travar(false);
   }
+  dizer('');
   aplicar(acao);
   continuar();
 }
@@ -117,13 +121,22 @@ function aplicar(acao) {
   if (acao.tipo === 'desistir') acoes[quem] = 'Desistiu';
 }
 
+/** Desenha a mesa e espera o crupiê entregar as cartas novas. */
+async function mostrar() {
+  dando = true;
+  desenhar();
+  await entregar(achar('.palco'));
+  dando = false;
+  desenhar();
+}
+
 /** Joga pelos robôs até chegar a vez da pessoa ou a mão acabar. */
 async function continuar() {
-  desenhar();
+  await mostrar();
   while (jogando() && estado.vez !== EU) {
     await esperar(estado.jogadores[EU].desistiu ? 250 : 850); // acelera se a pessoa já saiu
     aplicar(decidirAcao(estado));
-    desenhar();
+    await mostrar();
   }
   if (jogando()) dizer('Sua vez.');
   else encerrar();
@@ -154,10 +167,10 @@ async function encerrar() {
 // ---------- Desenho ----------
 
 function desenhar() {
-  const minhaVez = jogando() && estado.vez === EU;
-  achar('#preparo').hidden = jogando();
+  const minhaVez = jogando() && !dando && estado.vez === EU;
+  achar('#preparo').hidden = jogando() || dando;
   achar('#acoes').hidden = !minhaVez;
-  achar('#espera').hidden = !jogando() || minhaVez;
+  achar('#espera').hidden = !(jogando() || dando) || minhaVez;
   achar('#nova').textContent = estado ? 'Jogar outra mão' : 'Jogar uma mão';
   if (minhaVez) desenharAcoes();
   if (!estado) {
@@ -168,7 +181,7 @@ function desenhar() {
   }
 
   achar('#pote').textContent = fichas(somarPote(estado));
-  achar('#mesa').replaceChildren(...estado.mesa.map((carta, i) => criarCarta(carta, { lugar: `mesa-${i}` })), ...vagas(5 - estado.mesa.length));
+  achar('#mesa').replaceChildren(...estado.mesa.map((carta, i) => criarCarta(carta, { lugar: `mesa-${i}`, ordem: i })), ...vagas(5 - estado.mesa.length));
   achar('#adversarios').replaceChildren(...ROBOS.map((_, i) => assento(i + 1)));
   achar('#voce').replaceChildren(assento(EU));
 }
@@ -182,6 +195,7 @@ function assento(i) {
   const classes = ['assento', estado.vez === i && 'na-vez', jogador.desistiu && 'desistiu', fim?.ganhos[i] > 0 && 'venceu'];
 
   let descricao = acoes[i];
+  const depois = fim || (i === EU && estado.mesa.length >= 3) ? 'so-depois' : ''; // só aparece quando as cartas chegarem
   if (fim?.maos[i]) descricao = fim.maos[i].nome;
   else if (i === EU && !jogador.desistiu && estado.mesa.length >= 3) {
     descricao = `Você tem ${avaliarMao([...jogador.cartas, ...estado.mesa]).nome.toLowerCase()}`;
@@ -190,10 +204,10 @@ function assento(i) {
   const nome = criar('span', { classe: 'assento-nome', texto: jogador.nome });
   if (estado.botao === i) nome.append(criar('span', { classe: 'dealer', texto: 'D', title: 'Dá as cartas nesta mão' }));
   return criar('div', { classe: classes.filter(Boolean).join(' ') },
-    criar('div', { classe: 'mao' }, ...jogador.cartas.map((carta, c) => criarCarta(carta, { oculta: !mostrar, lugar: `${i}-${c}-${mostrar}` }))),
+    criar('div', { classe: 'mao' }, ...jogador.cartas.map((carta, c) => criarCarta(carta, { oculta: !mostrar, lugar: `${i}-${c}`, ordem: mostrar && i !== EU ? 9 : c }))),
     nome,
-    criar('span', { classe: 'assento-pilha', texto: jogador.pilha === 0 && jogando() ? 'Apostou tudo' : emFichas(jogador.pilha) }),
-    criar('span', { classe: 'assento-acao', texto: descricao }));
+    criar('span', { classe: `assento-pilha ${fim ? 'so-depois' : ''}`, texto: jogador.pilha === 0 && jogando() ? 'Apostou tudo' : emFichas(jogador.pilha) }),
+    criar('span', { classe: `assento-acao ${depois}`, texto: descricao }));
 }
 
 function desenharAcoes() {

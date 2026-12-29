@@ -1,6 +1,7 @@
 // Tela do Truco. As regras ficam em js/regras/truco.js e o robô em js/regras/truco-bot.js.
 import { apostar, pagar } from '../banco.js';
-import { criarCarta, esquecerCartas } from '../desenhos.js';
+import { crupie, entregar, recolher } from '../crupie.js';
+import { criarCarta } from '../desenhos.js';
 import { montarPagina } from '../layout.js';
 import { montarAposta, mostrarUltimas } from '../painel-aposta.js';
 import { arredondar } from '../regras/carteira.js';
@@ -21,6 +22,7 @@ let vazaNaMesa = null; // vaza que acabou de fechar, mostrada por um instante
 
 function iniciar() {
   const painel = montarAposta(achar('#aposta-espaco'), { inicial: 50 });
+  achar('.palco').append(crupie());
 
   achar('#comecar').addEventListener('click', async () => {
     const valor = painel.lerValor();
@@ -36,9 +38,9 @@ function iniciar() {
       painel.travar(false);
       achar('#comecar').disabled = false;
     }
+    recolher(achar('.palco'));
     jogo = novoJogo();
-    esquecerCartas();
-    dizer('Cartas dadas.');
+    dizer('O crupiê está dando as cartas.');
     continuar();
   });
 
@@ -68,8 +70,9 @@ async function aplicar(novo) {
   jogo = novo;
   if (!fechouVaza) return;
   vazaNaMesa = jogo.mao.vazas.at(-1);
-  dizer({ [EU]: 'Você levou a vaza.', [ELE]: 'Seu Nonato levou a vaza.', empate: 'A vaza empatou.' }[vazaNaMesa.vencedor]);
   desenhar();
+  await entregar(achar('.palco'));
+  dizer({ [EU]: 'Você levou a vaza.', [ELE]: 'Seu Nonato levou a vaza.', empate: 'A vaza empatou.' }[vazaNaMesa.vencedor]);
   await esperar(1400);
   vazaNaMesa = null;
 }
@@ -79,13 +82,14 @@ async function continuar() {
   while (jogo.vencedor === null) {
     const { mao } = jogo;
     desenhar();
+    await entregar(achar('.palco'));
 
     if (mao.fim) {
       dizer(textoDoFim(mao.fim), mao.fim.vencedor === EU ? 'ganhou' : '');
       await esperar(2000);
       falar('');
+      recolher(achar('.palco'));
       jogo = novaMao(jogo);
-      esquecerCartas();
       dizer(jogo.mao.maoDeFerro ? 'Mão de ferro: ninguém vê as cartas.' : 'Nova mão.');
     } else if (mao.esperandoOnze === ELE) {
       await esperar(1000);
@@ -185,12 +189,12 @@ function desenhar() {
   achar('#pontos-dele').textContent = jogo.placar[ELE];
   achar('#vale').textContent = `Mão vale ${mao.valor}`;
 
-  achar('#cartas-dele').replaceChildren(...mao.cartas[ELE].map((_, i) => criarCarta(null, { lugar: `dele-${i}` })));
+  achar('#cartas-dele').replaceChildren(...mao.cartas[ELE].map((_, i) => criarCarta(null, { lugar: `dele-${i}`, ordem: i })));
   const [minha, dele] = vazaNaMesa ? vazaNaMesa.cartas : mao.mesa;
   achar('#mesa').replaceChildren(
-    cartaNaMesa('Você', minha, vazaNaMesa?.vencedor === EU),
+    cartaNaMesa('Você', minha, vazaNaMesa?.vencedor === EU, minha && `minha-${minha.valor}-${minha.naipe}`),
     cartaNaMesa('Vira', mao.vira, false),
-    cartaNaMesa('Seu Nonato', dele, vazaNaMesa?.vencedor === ELE),
+    cartaNaMesa('Seu Nonato', dele, vazaNaMesa?.vencedor === ELE, `dele-${mao.cartas[ELE].length}`), // sai a última carta da mão dele
   );
   achar('#minhas').replaceChildren(...mao.cartas[EU].map((carta, i) => {
     const elemento = criarCarta(carta, {
@@ -198,6 +202,7 @@ function desenhar() {
       type: 'button',
       oculta: mao.maoDeFerro,
       lugar: `minha-${carta.valor}-${carta.naipe}`,
+      ordem: i,
       disabled: !minhaVez || Boolean(mao.pedido) || mao.esperandoOnze !== null,
       onclick: () => minhaAcao(() => jogarCarta(jogo, EU, i)),
     });
@@ -215,10 +220,10 @@ function vagaNaMesa(legenda) {
   return criar('figure', {}, criar('div', { classe: 'vaga' }), criar('figcaption', { texto: legenda }));
 }
 
-function cartaNaMesa(legenda, carta, venceu) {
+function cartaNaMesa(legenda, carta, venceu, de = null) {
   if (!carta) return vagaNaMesa(legenda);
   return criar('figure', { classe: venceu ? 'venceu' : '' },
-    marcarManilha(criarCarta(carta, { lugar: `mesa-${carta.valor}-${carta.naipe}` }), carta), criar('figcaption', { texto: legenda }));
+    marcarManilha(criarCarta(carta, { lugar: `mesa-${carta.valor}-${carta.naipe}`, ordem: 9, de }), carta), criar('figcaption', { texto: legenda }));
 }
 
 function marcarManilha(elemento, carta) {

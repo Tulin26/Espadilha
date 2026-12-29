@@ -109,6 +109,8 @@ Cada rodada terminada dá XP: 25 no Truco, 10 no Poker e 5 nos outros jogos. Val
 
 Quem soma o XP é um gatilho (trigger) do banco: ele roda sozinho quando uma aposta é encerrada, então vale do mesmo jeito para os jogos contra o computador e para as mesas online. Os valores ficam nas primeiras funções de `supabase/passe.sql`.
 
+Nas mesas de cartas, `js/crupie.js` desenha o crupiê (dealer) e anima a entrega. A tela só desenha as cartas no lugar final e chama `entregar(palco)`: cada carta nova sai do baralho, voa e vira. Para mudar a velocidade, mexa nos tempos do começo do arquivo.
+
 Quando a pessoa sobe de nível, `js/festa.js` mostra a faixa com a carta virando. Quando ela ganha um item, o mesmo arquivo abre a janela que revela o prêmio. As animações são só CSS (`css/festa.css`) e ficam paradas para quem pede menos movimento no aparelho.
 
 ## Organização
@@ -131,6 +133,7 @@ js/armazenamento.js lembranças do navegador (últimos voos e visual em uso)
 js/layout.js        topo, menu e rodapé
 js/desenhos.js      cartas e ilustrações
 js/icones.js        ícones do menu
+js/crupie.js        o dealer e a entrega das cartas
 supabase/banco.sql  tabelas, segurança e funções da carteira
 supabase/mesas.sql  tabelas e funções das mesas online
 supabase/loja.sql   presente do dia, itens e compras

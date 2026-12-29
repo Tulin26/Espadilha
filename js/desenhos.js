@@ -21,29 +21,27 @@ export function naipe(nome, classe = '') {
   return `<svg class="naipe naipe-${nome} ${classe}" viewBox="0 0 100 100" aria-hidden="true"><path d="${CAMINHO_DO_NAIPE[nome]}"/></svg>`;
 }
 
-// Lugares da mesa em que a carta já apareceu. Serve para animar cada carta só uma vez.
-const jaMostradas = new Set();
-export const esquecerCartas = () => jaMostradas.clear();
-
 /**
  * Carta de baralho. Sem carta (ou com "oculta"), mostra o verso.
- * "lugar" é um texto que identifica a posição; repetir o mesmo lugar não repete a animação.
+ * Para o crupiê (js/crupie.js) animar a carta:
+ * "lugar" é um texto que identifica a posição na mesa, "ordem" diz quem recebe primeiro
+ * e "de" é o lugar da mão de onde ela saiu, quando alguém joga uma carta.
  */
-export function criarCarta(carta, { oculta = false, tag = 'div', lugar = null, ...atributos } = {}) {
-  const nova = lugar === null || !jaMostradas.has(lugar);
-  if (lugar !== null) jaMostradas.add(lugar);
-  const animacao = nova ? 'carta-nova' : '';
+export function criarCarta(carta, { oculta = false, tag = 'div', lugar = null, ordem = 0, de = null, ...atributos } = {}) {
+  const dados = lugar === null ? {} : { 'data-lugar': lugar, 'data-ordem': ordem, 'data-de': de };
 
   if (!carta || oculta) {
-    return criar(tag, { classe: `carta carta-verso ${animacao}`, role: tag === 'div' ? 'img' : null, 'aria-label': 'Carta virada', ...atributos });
+    return criar(tag, { classe: 'carta carta-verso', role: tag === 'div' ? 'img' : null, 'aria-label': 'Carta virada', ...dados, ...atributos });
   }
   const vermelha = carta.naipe === 'ouros' || carta.naipe === 'copas';
   const canto = `<span class="carta-canto"><b>${carta.valor}</b>${naipe(carta.naipe)}</span>`;
   return criar(tag, {
-    classe: `carta ${vermelha ? 'carta-vermelha' : ''} ${animacao}`,
+    classe: `carta ${vermelha ? 'carta-vermelha' : ''}`,
     role: tag === 'div' ? 'img' : null,
     'aria-label': nomeDaCarta(carta),
     html: `${canto}${naipe(carta.naipe, 'carta-meio')}`,
+    'data-aberta': true,
+    ...dados,
     ...atributos,
   });
 }
