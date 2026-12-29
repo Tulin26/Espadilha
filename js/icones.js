@@ -1,0 +1,86 @@
+// Ícones pequenos do menu, um para cada jogo ou função. Todos usam um quadro de 48x48.
+// Cada um tem forma e cor próprias, para dar para achar o item sem precisar ler.
+import { CAMINHO_DO_NAIPE, estrela } from './desenhos.js';
+
+const DESENHOS = {
+  // ---------- Jogos ----------
+  // Bomba com o pavio aceso
+  mines: `
+    <path d="M28 14c2-8 8-10 13-6" fill="none" stroke="var(--creme)" stroke-width="3" stroke-linecap="round"/>
+    <polygon points="${estrela(41, 9, 8, 7, 3)}" fill="var(--gema)"/>
+    <rect x="22" y="10" width="11" height="9" rx="2" transform="rotate(20 27 14)" fill="#b3230f"/>
+    <circle cx="20" cy="29" r="16" fill="var(--tomate)"/>
+    <path d="M10 27c1-5 4-8 8-9" fill="none" stroke="#ffd0c7" stroke-width="3.5" stroke-linecap="round"/>`,
+  // Avião de papel
+  aviaozinho: `
+    <path fill="#4f7fd6" d="M17 27 45 5 21 43Z"/>
+    <path fill="var(--creme)" d="M3 20 45 5 17 27Z"/>
+    <path fill="#8fb8ff" d="M45 5 24 31 37 40Z"/>`,
+  // Duas cartas, com o 21
+  blackjack: `
+    <rect x="6" y="8" width="24" height="33" rx="4" transform="rotate(-14 18 24)" fill="var(--menta)"/>
+    <rect x="16" y="7" width="26" height="35" rx="4" transform="rotate(7 29 24)" fill="var(--creme)" stroke="var(--noite)" stroke-width="2"/>
+    <text x="29" y="31" text-anchor="middle" transform="rotate(7 29 24)" font-family="var(--letra)" font-weight="800" font-size="19" fill="#0d6b4f">21</text>`,
+  // Ficha de cassino
+  poker: `
+    <circle cx="24" cy="24" r="20" fill="#ff9dbb"/>
+    <circle cx="24" cy="24" r="16.5" fill="none" stroke="var(--creme)" stroke-width="7" stroke-dasharray="8.6 8.68"/>
+    <circle cx="24" cy="24" r="11" fill="var(--creme)"/>
+    <path transform="translate(17 17.4) scale(.14)" fill="var(--tomate)" d="${CAMINHO_DO_NAIPE.copas}"/>`,
+  // O zap, a carta mais forte do truco
+  truco: `
+    <polygon points="${estrela(24, 24, 11, 23, 17)}" fill="var(--gema)"/>
+    <path transform="translate(12 11.5) scale(.24)" fill="var(--noite)" d="${CAMINHO_DO_NAIPE.paus}"/>`,
+
+  // ---------- Páginas ----------
+  // Casa
+  inicio: `
+    <path fill="var(--creme)" d="M9 21 24 9l15 12v19a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3Z"/>
+    <path fill="#4a5af0" d="M19 43V31a5 5 0 0 1 10 0v12Z"/>
+    <path d="M5 23 24 7l19 16" fill="none" stroke="var(--tomate)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`,
+  // Duas pessoas
+  online: `
+    <circle cx="33" cy="15" r="7" fill="#8fb8ff"/>
+    <path fill="#8fb8ff" d="M22 38c0-9 4-14 11-14s12 5 12 14Z"/>
+    <circle cx="17" cy="18" r="8.5" fill="var(--creme)" stroke="var(--noite)" stroke-width="2"/>
+    <path fill="var(--creme)" stroke="var(--noite)" stroke-width="2" d="M2 43c0-10 6-15 15-15s15 5 15 15Z"/>`,
+  // Carteira com uma nota aparecendo
+  carteira: `
+    <rect x="9" y="7" width="28" height="18" rx="3" transform="rotate(-6 23 16)" fill="var(--menta)"/>
+    <rect x="4" y="15" width="39" height="27" rx="6" fill="#c46a2b"/>
+    <path d="M9 21h29" stroke="#ffcf9e" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 4"/>
+    <rect x="29" y="25" width="17" height="11" rx="5.5" fill="var(--creme)"/>
+    <circle cx="35" cy="30.5" r="2.6" fill="#7a3f12"/>`,
+  // Troféu
+  passe: `
+    <path d="M13 11H6c0 9 4 13 10 13M35 11h7c0 9-4 13-10 13" fill="none" stroke="#dd9300" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path fill="#dd9300" d="M21 28h6v9h-6Z"/>
+    <path fill="var(--gema)" d="M12 5h24v14a12 12 0 0 1-24 0Z"/>
+    <polygon points="${estrela(24, 17, 5, 7, 3)}" fill="var(--creme)"/>
+    <rect x="13" y="36" width="22" height="7" rx="2.5" fill="var(--tomate)"/>`,
+  // Barraca com toldo listrado
+  loja: `
+    <path fill="var(--creme)" d="M8 20h32v20a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3Z"/>
+    <path fill="#4a5af0" d="M13 28h9v15h-9ZM26 28h9v8h-9Z"/>
+    <path fill="#ff9dbb" d="M7 6h34l4 14a5.25 5.25 0 0 1-10.5 0 5.25 5.25 0 0 1-10.5 0 5.25 5.25 0 0 1-10.5 0A5.25 5.25 0 0 1 3 20Z"/>
+    <path fill="var(--tomate)" d="M7 6h8.5l-2 14A5.25 5.25 0 0 1 3 20ZM24 6h8.5l2 14A5.25 5.25 0 0 1 24 20Z"/>`,
+  // Porta com a seta para fora
+  sair: `
+    <path fill="#8fb8ff" d="M9 5h17a3 3 0 0 1 3 3v32a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z"/>
+    <path d="M19 24h23M34 15l9 9-9 9" fill="none" stroke="var(--noite)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M19 24h23M34 15l9 9-9 9" fill="none" stroke="var(--tomate)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,
+  // Porta com a seta para dentro
+  entrar: `
+    <path fill="#8fb8ff" d="M22 5h17a3 3 0 0 1 3 3v32a3 3 0 0 1-3 3H22a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z"/>
+    <path d="M5 24h24M21 15l9 9-9 9" fill="none" stroke="var(--noite)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M5 24h24M21 15l9 9-9 9" fill="none" stroke="var(--menta)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,
+  // Pessoa com o sinal de mais
+  cadastro: `
+    <circle cx="19" cy="15" r="9.5" fill="var(--creme)"/>
+    <path fill="var(--creme)" d="M2 43c0-11 7-16 17-16s17 5 17 16Z"/>
+    <circle cx="36" cy="33" r="11" fill="var(--menta)" stroke="var(--noite)" stroke-width="2"/>
+    <path d="M36 27v12M30 33h12" stroke="var(--noite)" stroke-width="3.5" stroke-linecap="round"/>`,
+};
+
+/** Ícone de um jogo ou de uma página. O nome já aparece escrito ao lado, por isso o leitor de tela pula o desenho. */
+export const icone = (nome) => `<svg class="icone" viewBox="0 0 48 48" aria-hidden="true">${DESENHOS[nome]}</svg>`;

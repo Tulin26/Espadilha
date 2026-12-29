@@ -2,6 +2,7 @@
 import { lerCarteira, lerPasse, pegarNivel, pegarPasse } from '../banco.js';
 import { JOGOS, amostraDoItem, fichasEmpilhadas } from '../desenhos.js';
 import { cartaDoNivel, mostrarPremios, resumoDoPremio } from '../festa.js';
+import { icone } from '../icones.js';
 import { montarPagina } from '../layout.js';
 import { PATENTES, patenteDoNivel } from '../regras/nivel.js';
 import { achar, avisar, criar, fichas } from '../util.js';
@@ -96,9 +97,7 @@ if (await montarPagina({ exigeLogin: true })) {
     etapas = dados.etapas;
     niveis = dados.niveis;
     achar('#xp-jogos').append(...JOGOS.map((jogo) => criar('li', {},
-      criar('a', { href: `${jogo.id}.html` },
-        criar('span', { classe: `mini cor-${jogo.id}`, 'aria-hidden': 'true', texto: jogo.letra }),
-        jogo.nome,
+      criar('a', { href: `${jogo.id}.html`, html: `${icone(jogo.id)}${jogo.nome}` },
         criar('strong', { texto: `${dados.xp[jogo.id]} XP` })))));
     achar('#pegar').addEventListener('click', (evento) => {
       const { passe } = lerCarteira();

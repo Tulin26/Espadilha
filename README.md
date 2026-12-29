@@ -130,6 +130,7 @@ js/mesas.js         conversa com as mesas online
 js/armazenamento.js lembranças do navegador (últimos voos e visual em uso)
 js/layout.js        topo, menu e rodapé
 js/desenhos.js      cartas e ilustrações
+js/icones.js        ícones do menu
 supabase/banco.sql  tabelas, segurança e funções da carteira
 supabase/mesas.sql  tabelas e funções das mesas online
 supabase/loja.sql   presente do dia, itens e compras

@@ -4,6 +4,7 @@ import { carregarCarteira } from './banco.js';
 import { sair, usuarioAtual } from './contas.js';
 import { JOGOS, LOGO } from './desenhos.js';
 import { cartaDoNivel, mostrarXpGanho, subirDeNivel } from './festa.js';
+import { icone } from './icones.js';
 import { montarPresente } from './presente.js';
 import { achar, avisar, contarAte, criar, fichas } from './util.js';
 
@@ -87,27 +88,27 @@ function menuLateral(pagina, usuario) {
   const menu = criar('aside', { classe: 'lateral' });
   const navegacao = criar('nav', { 'aria-label': 'Menu principal' });
   navegacao.append(
-    link('index.html', '<span class="mini mini-inicio">E</span>Início', pagina === 'inicio'),
+    link('index.html', `${icone('inicio')}Início`, pagina === 'inicio'),
     criar('p', { classe: 'menu-titulo', texto: 'Jogos' }),
     ...JOGOS.map((jogo) => link(
       `${jogo.id}.html`,
-      `<span class="mini cor-${jogo.id}">${jogo.letra}</span>${jogo.nome}`,
+      `${icone(jogo.id)}${jogo.nome}`,
       pagina === jogo.id,
     )),
-    link('online.html', '<span class="mini mini-inicio">+</span>Mesas online', pagina === 'online'),
+    link('online.html', `${icone('online')}Mesas online`, pagina === 'online'),
     criar('p', { classe: 'menu-titulo', texto: 'Conta' }),
   );
   if (usuario) {
     navegacao.append(
-      link('carteira.html', '<span class="mini mini-conta">C</span>Carteira', pagina === 'carteira'),
-      link('passe.html', '<span class="mini mini-conta">P</span>Nível e passe', pagina === 'passe'),
-      link('loja.html', '<span class="mini mini-conta">L</span>Loja', pagina === 'loja'),
-      criar('button', { classe: 'menu-item', type: 'button', html: '<span class="mini mini-sair">×</span>Sair', onclick: sairDaConta }),
+      link('carteira.html', `${icone('carteira')}Carteira`, pagina === 'carteira'),
+      link('passe.html', `${icone('passe')}Nível e passe`, pagina === 'passe'),
+      link('loja.html', `${icone('loja')}Loja`, pagina === 'loja'),
+      criar('button', { classe: 'menu-item', type: 'button', html: `${icone('sair')}Sair`, onclick: sairDaConta }),
     );
   } else {
     navegacao.append(
-      link('entrar.html', '<span class="mini mini-conta">→</span>Entrar', pagina === 'entrar'),
-      link('cadastro.html', '<span class="mini mini-conta">+</span>Criar conta', pagina === 'cadastro'),
+      link('entrar.html', `${icone('entrar')}Entrar`, pagina === 'entrar'),
+      link('cadastro.html', `${icone('cadastro')}Criar conta`, pagina === 'cadastro'),
     );
   }
   menu.append(marca(), navegacao, criar('p', { classe: 'lateral-aviso', texto: 'Fichas sem valor. Só para maiores de 18.' }));

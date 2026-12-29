@@ -2,6 +2,7 @@
 // O desenho de cada jogo fica em online-jogos.js. As regras rodam no servidor (js/regras/mesa.js).
 import { carregarCarteira } from '../banco.js';
 import { JOGOS } from '../desenhos.js';
+import { icone } from '../icones.js';
 import { montarPagina } from '../layout.js';
 import { lerMesasAbertas, lerMinhaMesa, pedirNaMesa } from '../mesas.js';
 import { achar, avisar, criar, emFichas, esperar } from '../util.js';
@@ -31,6 +32,7 @@ const agora = () => Date.now() + diferenca;
 
 async function iniciar() {
   for (const botao of document.querySelectorAll('[data-jogo]')) {
+    botao.insertAdjacentHTML('afterbegin', icone(botao.dataset.jogo));
     botao.addEventListener('click', () => { jogoEscolhido = botao.dataset.jogo; desenharSaguao(); listarMesas(); });
   }
   achar('#criar').addEventListener('submit', (evento) => {

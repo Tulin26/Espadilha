@@ -89,23 +89,9 @@ main { grid-area: conteudo; min-width: 0; overflow-x: clip; }
 .menu-item:hover { background: #ffffff12; }
 .menu-item[aria-current='page'] { background: var(--azul); }
 
-/* Miniatura de carta com a inicial do jogo, como o canto de um baralho. */
-.mini {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 32px;
-  flex: none;
-  border: 2px solid var(--creme);
-  border-radius: 5px;
-  background: var(--creme);
-  color: var(--noite);
-  font-weight: 800;
-  font-size: .85rem;
-  transition: transform .18s;
-}
-.menu-item:hover .mini { transform: rotate(-7deg); }
-.mini.mini-inicio, .mini.mini-conta, .mini.mini-sair { background: none; border-color: #ffffff55; color: var(--creme); }
+/* Ícone de cada jogo ou página, desenhado em js/icones.js. */
+.icone { width: 30px; height: 30px; flex: none; transition: transform .18s; }
+.menu-item:hover .icone { transform: rotate(-7deg) scale(1.1); }
 
 .cor-mines { background: var(--tomate); }
 .cor-aviaozinho { background: #8fb8ff; }
