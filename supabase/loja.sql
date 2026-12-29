@@ -14,8 +14,9 @@ create table public.espadilha_itens (
   preco  numeric,  -- 0 é o visual que todo mundo já tem; vazio é item que não se vende
   dia    integer,  -- ganha o item quem chegar a este número de dias seguidos
   etapa  integer,  -- ganha o item quem chegar a esta etapa do passe (passe.sql)
+  nivel  integer,  -- ganha o item quem chegar a este nível (passe.sql)
   -- A recarga grátis vai até 1.000 fichas. Acima disso, só dá para comprar jogando ou voltando todo dia.
-  check (preco = 0 or preco > 1000 or (preco is null and (dia is not null or etapa is not null)))
+  check (preco = 0 or preco > 1000 or (preco is null and (dia is not null or etapa is not null or nivel is not null)))
 );
 
 insert into public.espadilha_itens (id, tipo, nome, preco, dia) values
@@ -41,6 +42,12 @@ insert into public.espadilha_itens (id, tipo, nome, etapa) values
   ('verso-espadas',  'verso', 'Noite de espadas',  10),
   ('mesa-tarde',     'mesa',  'Fim de tarde',      15),
   ('verso-confete',  'verso', 'Confete',           20);
+
+insert into public.espadilha_itens (id, tipo, nome, nivel) values
+  ('verso-azulejo',  'verso', 'Azulejo',           5),
+  ('aviao-pipa',     'aviao', 'Pipa',              10),
+  ('mesa-junina',    'mesa',  'Noite de São João', 15),
+  ('verso-cordel',   'verso', 'Cordel',            20);
 
 -- Itens de cada pessoa. Quem não tem nenhum em uso vê o visual clássico.
 create table public.espadilha_compras (
@@ -99,9 +106,9 @@ create function public.espadilha_loja() returns jsonb
 language sql stable security definer set search_path = ''
 as $$
   select jsonb_agg(jsonb_build_object(
-    'id', i.id, 'tipo', i.tipo, 'nome', i.nome, 'preco', i.preco, 'dia', i.dia, 'etapa', i.etapa,
+    'id', i.id, 'tipo', i.tipo, 'nome', i.nome, 'preco', i.preco, 'dia', i.dia, 'etapa', i.etapa, 'nivel', i.nivel,
     'tem', i.preco is not distinct from 0 or c.item is not null
-  ) order by i.preco nulls last, i.dia, i.etapa)
+  ) order by i.preco nulls last, i.dia, i.etapa, i.nivel)
   from public.espadilha_itens i
   left join public.espadilha_compras c on c.item = i.id and c.user_id = auth.uid();
 $$;

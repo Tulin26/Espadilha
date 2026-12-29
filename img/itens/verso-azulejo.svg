@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 128" width="88" height="128" preserveAspectRatio="none">
+<defs>
+  <clipPath id="c"><path d="M0 0h22v21.33H0Z"/></clipPath>
+  <g id="a" clip-path="url(#c)"><path fill="#f7f4ea" d="M0 0h22v21.33H0Z"/><g fill="#1f4fb0"><circle r="8.5"/><circle cx="22" r="8.5"/><circle cy="21.33" r="8.5"/><circle cx="22" cy="21.33" r="8.5"/></g><g fill="#8db4f0"><circle r="5.6"/><circle cx="22" r="5.6"/><circle cy="21.33" r="5.6"/><circle cx="22" cy="21.33" r="5.6"/></g><g fill="#f7f4ea"><circle r="2.8"/><circle cx="22" r="2.8"/><circle cy="21.33" r="2.8"/><circle cx="22" cy="21.33" r="2.8"/></g>
+  <g fill="#1f4fb0"><ellipse cx="11" cy="6" rx="2" ry="4"/><ellipse cx="11" cy="15.33" rx="2" ry="4"/><ellipse cx="6.3" cy="10.67" rx="4" ry="2"/><ellipse cx="15.7" cy="10.67" rx="4" ry="2"/></g>
+  <circle cx="11" cy="10.67" r="2.1" fill="#ffc226"/><path d="M0 0h22v21.33H0Z" fill="none" stroke="#c9d2e4" stroke-width=".5"/></g>
+  <pattern id="p" width="22" height="21.33" patternUnits="userSpaceOnUse"><use href="#a"/></pattern>
+  </defs>
+  <path fill="url(#p)" d="M0 0h88v128H0Z"/>
+  <use href="#a" transform="translate(22 42.67) scale(2)"/><path d="M22 42.67h44v42.66H22Z" fill="none" stroke="#1f4fb0" stroke-width="2.2"/>
+  <path d="M2 2h84v124H2Z" fill="none" stroke="#1f4fb0" stroke-width="4"/><path d="M5 5h78v118H5Z" fill="none" stroke="#ffc226" stroke-width="1.2"/>
+</svg>

@@ -4,7 +4,9 @@
   display: grid;
   grid-template: 'cabeca cabeca' auto 'painel palco' auto 'painel ultimas' 1fr / 300px minmax(0, 1fr);
   gap: 16px;
-  max-width: 1240px;
+  width: 100%;
+  max-width: 1320px;
+  margin-inline: auto;
   padding: 22px clamp(12px, 3vw, 36px) 40px;
 }
 .jogo-cabeca { grid-area: cabeca; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; }
@@ -74,9 +76,12 @@
   overflow: hidden;
   background: var(--mesa-desenho), var(--mesa-cor);
   box-shadow: inset 0 0 0 6px var(--mesa-borda), inset 0 0 0 8px #ffffff2b;
+  text-shadow: 0 1px 2px #000b, 0 0 9px #0008; /* o texto continua legível em cima de qualquer toalha */
 }
+.palco :is(.carta, .casa, .botao, button, .vale) { text-shadow: none; }
 .recado { min-height: 1.5em; font-size: 1.15rem; font-weight: 700; text-align: center; text-wrap: balance; }
-.recado.ganhou { color: var(--gema); }
+.recado.ganhou { color: var(--gema); animation: festejar .5s cubic-bezier(.2, .9, .3, 1.6); }
+@keyframes festejar { from { transform: scale(.75); } 60% { transform: scale(1.08); } }
 .recado.perdeu { color: #ffd0c7; }
 
 .ultimas-caixa { grid-area: ultimas; }
@@ -95,7 +100,7 @@
   padding: 0;
   border: 0;
   border-radius: 14%;
-  background: var(--mesa-casa);
+  background: url("../img/itens/casa.svg") center / 46% no-repeat var(--mesa-casa);
   box-shadow: inset 0 -5px 0 #0003;
   transition: transform .12s, background .12s;
 }
@@ -110,7 +115,7 @@
 /* ---------- Aviãozinho ---------- */
 .palco-voo { padding: 0; align-content: stretch; }
 .ceu { grid-area: 1 / 1; width: 100%; height: 100%; min-height: 520px; }
-.ceu .rastro { fill: none; stroke: var(--gema); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1 16; }
+.ceu .rastro { fill: none; stroke: var(--rastro); stroke-width: 7; stroke-linecap: round; stroke-dasharray: var(--rastro-traco); }
 .ceu .vento { stroke: #ffffff30; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 60 240; }
 .voando .vento { animation: ventar 1s linear infinite; }
 @keyframes ventar { to { stroke-dashoffset: 300; } }
@@ -189,7 +194,7 @@
 
 /* ---------- Mesas online ---------- */
 .jogar-online { display: inline-grid; place-items: center; margin-left: auto; padding: 0 14px; text-decoration: none; }
-.saguao { display: grid; grid-template: 'topo topo' auto 'escolha escolha' auto 'abertas criar' 1fr / minmax(0, 1fr) 330px; gap: 22px; max-width: 1080px; padding: clamp(20px, 3vw, 36px); }
+.saguao { display: grid; grid-template: 'topo topo' auto 'escolha escolha' auto 'abertas criar' 1fr / minmax(0, 1fr) 330px; gap: 22px; width: 100%; max-width: 1180px; margin-inline: auto; padding: clamp(20px, 3vw, 36px); }
 .saguao header { grid-area: topo; }
 .saguao h1 { font-size: clamp(2.2rem, 4vw, 3rem); margin-bottom: 8px; }
 .saguao h2 { font-size: 1.5rem; }

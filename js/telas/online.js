@@ -6,6 +6,7 @@ import { montarPagina } from '../layout.js';
 import { lerMesasAbertas, lerMinhaMesa, pedirNaMesa } from '../mesas.js';
 import { achar, avisar, criar, emFichas, esperar } from '../util.js';
 import { OPCOES } from '../regras/mesa.js';
+import { patenteDoNivel } from '../regras/nivel.js';
 import { desenharAcoes, desenharMinhasCartas, desenharPalco, textoDaMesa } from './online-jogos.js';
 
 const INTERVALO_DA_MESA = 1200; // de quanto em quanto tempo pergunta se algo mudou
@@ -255,7 +256,7 @@ function linhaDoLugar(lugar) {
   const linha = criar('li', { classe: pessoa?.eu ? 'eu' : '' });
   if (emDuplas) linha.append(criar('span', { classe: `dupla dupla-${lugar % 2}`, texto: `Dupla ${lugar % 2 + 1}` }));
   linha.append(criar('span', { classe: pessoa ? 'nome' : 'vazio', texto: pessoa ? `${pessoa.nome}${pessoa.eu ? ' (você)' : ''}` : visao.robos ? 'Livre ou robô' : 'Livre' }));
-  if (pessoa && niveis[lugar]) achar('.nome', linha).append(criar('small', { texto: `Nível ${niveis[lugar]}` }));
+  if (pessoa && niveis[lugar]) achar('.nome', linha).append(criar('small', { texto: `Nível ${niveis[lugar]} · ${patenteDoNivel(niveis[lugar]).nome}` }));
   if (pessoa) linha.append(criar('span', { classe: pessoa.pronto ? 'ganhou' : 'vazio', texto: pessoa.pronto ? 'Pronto' : 'Olhando' }));
   else if (emDuplas && visao.fase === 'espera') {
     linha.append(criar('button', { classe: 'atalho', type: 'button', texto: 'Trocar', 'aria-label': `Trocar para o lugar ${lugar + 1}, da dupla ${lugar % 2 + 1}`, onclick: () => pedir({ acao: 'lugar', lugar }) }));

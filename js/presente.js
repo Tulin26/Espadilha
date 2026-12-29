@@ -1,7 +1,8 @@
 // Presente do dia: botão no topo e janela com as sete cartas da semana.
 // Quem decide o dia e o valor é o banco (supabase/loja.sql). Aqui só mostramos.
 import { lerCarteira, pegarPresente } from './banco.js';
-import { PRESENTE } from './desenhos.js';
+import { PRESENTE, amostraDoItem, fichasEmpilhadas } from './desenhos.js';
+import { mostrarPremios } from './festa.js';
 import { achar, criar, fichas } from './util.js';
 
 // Nas páginas dos jogos a janela não abre sozinha, para não atrapalhar a rodada.
@@ -10,8 +11,8 @@ const JA_ABRIU = 'espadilha:presente';
 
 /** Cria a janela e devolve o botão que vai no topo da página. */
 export function montarPresente(pagina) {
-  const janela = criar('dialog', { classe: 'presente', 'aria-labelledby': 'presente-titulo', html: `
-    <button class="presente-fechar" type="button" aria-label="Fechar">×</button>
+  const janela = criar('dialog', { classe: 'janela presente', 'aria-labelledby': 'presente-titulo', html: `
+    <button class="janela-fechar" type="button" aria-label="Fechar">×</button>
     <h2 id="presente-titulo">Presente do dia</h2>
     <p id="presente-texto" role="status"></p>
     <ol class="semana" id="presente-semana"></ol>
@@ -23,11 +24,12 @@ export function montarPresente(pagina) {
 
   const pegar = achar('#presente-pegar', janela);
   botao.addEventListener('click', () => janela.showModal());
-  achar('.presente-fechar', janela).addEventListener('click', () => janela.close());
+  achar('.janela-fechar', janela).addEventListener('click', () => janela.close());
   janela.addEventListener('click', (evento) => { if (evento.target === janela) janela.close(); }); // clique fora da janela
 
   pegar.addEventListener('click', async () => {
-    if (!lerCarteira().presente.disponivel) {
+    const { dia, disponivel, semana } = lerCarteira().presente;
+    if (!disponivel) {
       janela.close();
       return;
     }
@@ -35,6 +37,11 @@ export function montarPresente(pagina) {
     achar('#presente-erro', janela).textContent = '';
     try {
       await pegarPresente();
+      const { fichas: total, desenho } = semana.find((carta) => carta.dia === dia);
+      if (desenho) { // dia especial: revela o item
+        janela.close();
+        mostrarPremios({ titulo: `Presente do dia ${dia}`, total, itens: [desenho] });
+      }
     } catch (erro) {
       achar('#presente-erro', janela).textContent = erro.message;
     }
@@ -69,6 +76,7 @@ function desenhar(janela, { dia, disponivel, amanha, semana }) {
     const situacao = pego ? 'pego' : carta.dia === dia ? 'hoje' : '';
     return criar('li', { classe: situacao, 'aria-current': carta.dia === dia ? 'date' : null },
       criar('span', { texto: `Dia ${carta.dia}` }),
+      carta.desenho ? amostraDoItem(carta.desenho) : criar('div', { classe: 'montinho', html: fichasEmpilhadas(carta.dia - semana[0].dia + 1) }),
       criar('strong', { texto: fichas(carta.fichas) }),
       criar('small', { texto: pego ? 'Pego' : carta.item ? '+ item' : 'fichas' }));
   }));

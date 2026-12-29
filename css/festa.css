@@ -1,0 +1,111 @@
+/* Comemorações: carta do nível, faixa de quem sobe de nível e janela que revela o prêmio.
+   Os elementos são montados em js/festa.js. */
+
+/* ---------- Carta do nível: cada patente tem seu naipe e sua cor ---------- */
+.carta-nivel {
+  --n: 96px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--n);
+  aspect-ratio: 5 / 7;
+  flex: none;
+  border: calc(var(--n) * .045) solid var(--creme);
+  border-radius: calc(var(--n) * .11);
+  background: var(--creme);
+  color: var(--tomate);
+  box-shadow: 0 3px 0 #0003, 0 8px 18px #0004;
+}
+.carta-nivel b { color: var(--noite); font: 400 calc(var(--n) * .52)/1 var(--titulo); }
+.carta-nivel .naipe { position: absolute; top: 5%; left: 7%; width: 21%; fill: currentColor; }
+.carta-nivel .naipe:last-child { inset: auto 7% 5% auto; transform: rotate(180deg); }
+.patente-espadas { background: linear-gradient(160deg, #3a4bf0, #131b72); color: #a9b6ff; }
+.patente-copas { background: linear-gradient(160deg, #ff6a4f, #b3230f); color: #ffd0c7; }
+.patente-paus { border-color: var(--gema); background: linear-gradient(160deg, #1c8f68, #063b2a); color: var(--gema); }
+:is(.patente-espadas, .patente-copas, .patente-paus) b { color: var(--creme); }
+
+/* ---------- Carta que vira: a primeira face some e a segunda aparece ---------- */
+.virada { display: grid; transform-style: preserve-3d; transform: rotateY(180deg); animation: virar 1s cubic-bezier(.3, .8, .3, 1) var(--quando, .6s) backwards; }
+.virada > * { grid-area: 1 / 1; backface-visibility: hidden; }
+.virada > :last-child { transform: rotateY(180deg); }
+@keyframes virar { from { transform: rotateY(0); } }
+
+/* ---------- Papel picado ---------- */
+.papeis { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.papel { position: absolute; top: 45%; left: 50%; width: 10px; height: 16px; border-radius: 2px; background: var(--gema); opacity: 0; animation: voar 2.4s cubic-bezier(.12, .7, .4, 1) calc(.55s + var(--espera)) backwards; }
+.papel:has(svg) { width: 24px; height: 24px; background: none; }
+.papel .naipe { display: block; fill: var(--creme); }
+.papel-1 { background: var(--tomate); } .papel-1 .naipe { fill: var(--gema); }
+.papel-2 { background: var(--menta); } .papel-2 .naipe { fill: #ff9dbb; }
+.papel-3 { background: #ff9dbb; } .papel-3 .naipe { fill: var(--tomate); }
+.papel-4 { background: var(--creme); } .papel-4 .naipe { fill: var(--menta); }
+@keyframes voar {
+  0% { opacity: 1; transform: scale(.3); }
+  40% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(calc(var(--giro) * .6)); }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 1.15), calc(var(--y) + 320px)) rotate(var(--giro)); }
+}
+
+/* ---------- Faixa de quem sobe de nível ---------- */
+.subida { position: fixed; inset: 0; z-index: 45; overflow: hidden; pointer-events: none; transition: opacity .35s; }
+.subida.saindo { opacity: 0; }
+.subida-faixa, .subida-centro { position: absolute; top: clamp(90px, 24vh, 230px); }
+.subida-faixa {
+  left: -5%;
+  width: 110%;
+  height: 190px;
+  background: repeating-linear-gradient(115deg, #ffffff30 0 26px, #fff0 26px 52px), var(--gema);
+  box-shadow: 0 0 0 7px var(--tomate), 0 0 0 11px var(--creme), 0 24px 60px #000a;
+  transform: rotate(-2.4deg);
+  animation: faixa-entra .55s cubic-bezier(.2, .9, .3, 1) backwards;
+}
+@keyframes faixa-entra { from { transform: rotate(-2.4deg) translateX(-115%); } }
+.subida-centro { left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: clamp(16px, 4vw, 44px); height: 190px; padding-inline: 16px; color: var(--noite); }
+.subida-carta { --quando: .85s; perspective: 900px; animation: carta-cai .5s cubic-bezier(.2, .9, .3, 1.35) .3s backwards; }
+.subida-carta .carta-nivel { --n: clamp(104px, 15vw, 168px); box-shadow: 0 5px 0 #0003, 0 18px 34px #0006; }
+.subida-carta { transform: rotate(-5deg); }
+@keyframes carta-cai { from { transform: translateY(-70vh) rotate(24deg); } }
+.subida-texto { display: grid; gap: 10px; justify-items: start; animation: texto-pula .4s cubic-bezier(.2, .9, .3, 1.4) 1.25s backwards; }
+.subida-texto strong { display: block; font: 400 clamp(2.1rem, 6vw, 4rem)/1 var(--titulo); }
+.subida-texto span { display: block; margin-top: 6px; font-weight: 700; }
+.subida-texto .botao { min-height: 44px; background: var(--noite); color: var(--creme); pointer-events: auto; }
+@keyframes texto-pula { from { opacity: 0; transform: scale(.6); } }
+
+/* ---------- XP ganho na rodada ---------- */
+.xp-ganho { position: absolute; top: 100%; left: 50%; padding: 3px 11px; border-radius: 99px; background: var(--gema); color: var(--noite); font-size: .9rem; font-weight: 800; white-space: nowrap; opacity: 0; transform: translate(-50%, 6px); animation: xp-sobe 1.7s ease-out; }
+@keyframes xp-sobe { 0% { opacity: 0; transform: translate(-50%, 26px) scale(.7); } 20%, 70% { opacity: 1; transform: translate(-50%, 6px); } 100% { opacity: 0; transform: translate(-50%, -14px); } }
+
+/* ---------- Janela do prêmio ---------- */
+.premio > * { position: relative; }
+.premio .papeis { position: absolute; }
+/* Raios girando devagar. Ficam dentro de .papeis, que corta o que passa da janela. */
+.premio .papeis::before { content: ''; position: absolute; inset: -40%; background: repeating-conic-gradient(#ffffff14 0 9deg, #fff0 9deg 18deg); -webkit-mask: radial-gradient(circle, #000 20%, #0000 62%); mask: radial-gradient(circle, #000 20%, #0000 62%); animation: girar 40s linear infinite; }
+@keyframes girar { to { transform: rotate(1turn); } }
+.premio { overflow: hidden auto; }
+.premio h2 { padding-inline: 0; }
+.premio-fichas { display: grid; justify-items: center; }
+.premio-fichas svg { display: block; height: 104px; animation: carta-cai .5s cubic-bezier(.2, .9, .3, 1.2) backwards; }
+.premio-fichas strong { font: 400 clamp(2.6rem, 9vw, 4rem)/1 var(--titulo); color: var(--gema); }
+.premio-fichas small { font-size: 1rem; font-weight: 700; }
+.premio-itens { --lado: min(178px, calc(50vw - 48px)); display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin: 22px 0 14px; }
+.premio-itens li { display: grid; grid-template-rows: 1fr auto; gap: 12px; width: var(--lado); }
+.revelada { --quando: calc(.7s + var(--i) * .35s); display: grid; perspective: 900px; }
+.revelada .virada > .carta-verso { --l: var(--lado); }
+.revelada .amostra .carta { --l: calc(var(--lado) * .46); }
+.revelada .amostra .carta:first-child { transform: translateX(-15%) rotate(-10deg); }
+.revelada .amostra .carta:last-child { transform: translateX(15%) rotate(8deg); }
+.revelada .amostra-mesa .carta { --l: calc(var(--lado) * .28); }
+.revelada-frente { display: grid; grid-template-rows: 1fr auto auto; min-width: 0; padding: 8px 8px 12px; border-radius: 18px; background: var(--creme); color: var(--noite); box-shadow: 0 3px 0 #0003, 0 14px 30px #0005; }
+.revelada-frente .amostra { min-height: 88px; margin-bottom: 9px; }
+.revelada-frente strong { font: 400 1.25rem/1.15 var(--titulo); }
+.revelada-frente small { font-weight: 600; }
+.premio-itens .botao { animation: texto-pula .3s ease-out calc(1.4s + var(--i) * .35s) backwards; }
+.premio-regra { font-size: .92rem; }
+.premio .erro:empty { display: none; }
+.premio > .botao { margin-top: 16px; }
+
+@media (max-width: 560px) {
+  .premio-itens { gap: 12px; }
+  .premio-itens .botao { padding-inline: 6px; }
+  .subida-centro { justify-content: flex-start; }
+  .subida-texto .botao { padding-inline: 14px; }
+}

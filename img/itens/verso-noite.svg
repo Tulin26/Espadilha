@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 128" width="88" height="128" preserveAspectRatio="none">
+<defs>
+  <linearGradient id="g" x2="0" y2="1"><stop stop-color="#0c0f3d"/><stop offset=".5" stop-color="#2c33a0"/><stop offset="1" stop-color="#0c0f3d"/></linearGradient>
+  <mask id="m"><path fill="#fff" d="M0 0h88v128H0Z"/><circle cx="52" cy="59" r="15.5" fill="#000"/></mask>
+  </defs>
+  <path fill="url(#g)" d="M0 0h88v128H0Z"/>
+  <circle cx="44" cy="64" r="30" fill="none" stroke="#ffc226" stroke-width=".9" stroke-dasharray="1 4" stroke-linecap="round"/>
+  <circle cx="44" cy="64" r="20" fill="#ffc226" mask="url(#m)"/><path fill="#fff3da" d="M54 53.5Q54 60 60.5 60 54 60 54 66.5 54 60 47.5 60 54 60 54 53.5Z"/>
+  <g id="e">
+  <path d="M16 35 27 17 46 25 62 14 73 31" fill="none" stroke="#fff3da" stroke-width=".8" opacity=".6"/>
+  <path fill="#ffc226" d="M27 10Q27 17 34 17 27 17 27 24 27 17 20 17 27 17 27 10Z"/><path fill="#fff3da" d="M62 9Q62 14 67 14 62 14 62 19 62 14 57 14 62 14 62 9Z"/><path fill="#fff3da" d="M16 30.5Q16 35 20.5 35 16 35 16 39.5 16 35 11.5 35 16 35 16 30.5Z"/><path fill="#ffc226" d="M73 24Q73 31 80 31 73 31 73 38 73 31 66 31 73 31 73 24Z"/><circle cx="46" cy="25" r="1.8" fill="#fff3da"/>
+  <g fill="#fff3da"><circle cx="13" cy="13" r="1.1"/><circle cx="40" cy="11" r=".9"/><circle cx="76" cy="14" r="1.1"/><circle cx="11" cy="52" r="1.2"/><circle cx="58" cy="34" r="1"/><circle cx="30" cy="31" r=".9"/></g></g><use href="#e" transform="rotate(180 44 64)"/>
+  <rect x="4.5" y="4.5" width="79" height="119" rx="4" fill="none" stroke="#ffc226" stroke-width="1.2"/>
+</svg>

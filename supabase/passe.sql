@@ -4,6 +4,7 @@
 
 alter table public.espadilha_perfis
   add column xp         integer not null default 0, -- total, usado no nível
+  add column nivel_pego integer not null default 1, -- último nível com o prêmio já pego; o nível 1 não tem prêmio
   add column passe_mes  date,                       -- mês a que os dois campos abaixo se referem
   add column passe_xp   integer not null default 0, -- XP ganho nesse mês
   add column passe_pego integer not null default 0; -- última etapa com a recompensa já pega
@@ -23,6 +24,11 @@ as $$ select 50 * p_nivel * (p_nivel - 1) $$;
 create function public.espadilha_nivel(p_xp integer) returns integer
 language sql immutable set search_path = ''
 as $$ select floor((1 + sqrt(1 + p_xp * 0.08)) / 2)::integer $$;
+
+-- Fichas ganhas ao chegar em cada nível: 400 no nível 2, 600 no 3, 800 no 4...
+create function public.espadilha_fichas_do_nivel(p_nivel integer) returns integer
+language sql immutable set search_path = ''
+as $$ select 200 * p_nivel $$;
 
 -- O passe tem 20 etapas de 100 XP.
 create function public.espadilha_etapa(p_xp integer) returns integer
@@ -61,8 +67,36 @@ create trigger espadilha_xp_ao_inserir after insert on public.espadilha_apostas
 create trigger espadilha_xp_ao_encerrar after update on public.espadilha_apostas
   for each row when (old.situacao = 'aberta' and new.situacao = 'encerrada') execute function public.espadilha_dar_xp();
 
+-- ---------- Prêmio de nível ----------
+-- Entrega de uma vez o prêmio de todos os níveis já alcançados. Repetir o pedido não dá nada a mais.
+create function public.espadilha_pegar_nivel() returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  eu uuid := auth.uid();
+  perfil public.espadilha_perfis;
+  nivel_atual integer;
+begin
+  select * into perfil from public.espadilha_perfis where user_id = eu for update;
+  if perfil.user_id is null then raise exception 'Entre na sua conta para jogar.'; end if;
+  nivel_atual := public.espadilha_nivel(perfil.xp);
+
+  if nivel_atual > perfil.nivel_pego then
+    update public.espadilha_perfis set
+      saldo = least(saldo + (
+        select sum(public.espadilha_fichas_do_nivel(n)) from generate_series(perfil.nivel_pego + 1, nivel_atual) n
+      ), 999999999999),
+      nivel_pego = nivel_atual
+    where user_id = eu;
+    insert into public.espadilha_compras (user_id, item)
+      select eu, id from public.espadilha_itens where nivel between perfil.nivel_pego + 1 and nivel_atual
+      on conflict do nothing;
+  end if;
+  return public.espadilha_carteira();
+end $$;
+
 -- ---------- Passe ----------
--- Lista das etapas para a página do passe, e quanto XP cada jogo dá.
+-- Lista das etapas e dos itens de nível para a página do passe, e quanto XP cada jogo dá.
 create function public.espadilha_passe() returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -73,6 +107,10 @@ as $$
         'item', (select jsonb_build_object('id', i.id, 'tipo', i.tipo, 'nome', i.nome) from public.espadilha_itens i where i.etapa = e)
       ) order by e)
       from generate_series(1, 20) e
+    ),
+    'niveis', (
+      select jsonb_agg(jsonb_build_object('nivel', i.nivel, 'item', jsonb_build_object('id', i.id, 'tipo', i.tipo, 'nome', i.nome)) order by i.nivel)
+      from public.espadilha_itens i where i.nivel is not null
     ),
     'xp', (
       select jsonb_object_agg(j, public.espadilha_xp_do_jogo(j))
@@ -108,9 +146,9 @@ begin
   return public.espadilha_carteira();
 end $$;
 
--- As funções de apoio são usadas só pelas outras. Quem entrou na conta chama só as duas do passe.
+-- As funções de apoio são usadas só pelas outras. Quem entrou na conta chama só as três que entregam ou listam prêmios.
 revoke execute on function public.espadilha_xp_do_jogo(text), public.espadilha_xp_do_nivel(integer), public.espadilha_nivel(integer),
-  public.espadilha_etapa(integer), public.espadilha_fichas_da_etapa(integer), public.espadilha_mes(), public.espadilha_dar_xp()
+  public.espadilha_fichas_do_nivel(integer), public.espadilha_etapa(integer), public.espadilha_fichas_da_etapa(integer), public.espadilha_mes(), public.espadilha_dar_xp()
   from public, anon, authenticated;
-revoke execute on function public.espadilha_passe(), public.espadilha_pegar_passe() from public, anon;
-grant execute on function public.espadilha_passe(), public.espadilha_pegar_passe() to authenticated;
+revoke execute on function public.espadilha_passe(), public.espadilha_pegar_passe(), public.espadilha_pegar_nivel() from public, anon;
+grant execute on function public.espadilha_passe(), public.espadilha_pegar_passe(), public.espadilha_pegar_nivel() to authenticated;

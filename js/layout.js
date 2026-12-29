@@ -3,8 +3,9 @@ import { gravar, ler } from './armazenamento.js';
 import { carregarCarteira } from './banco.js';
 import { sair, usuarioAtual } from './contas.js';
 import { JOGOS, LOGO } from './desenhos.js';
+import { cartaDoNivel, mostrarXpGanho, subirDeNivel } from './festa.js';
 import { montarPresente } from './presente.js';
-import { avisar, criar, fichas } from './util.js';
+import { achar, avisar, contarAte, criar, fichas } from './util.js';
 
 /** Liga os itens da loja: as classes vão para o <body>, e css/itens.css faz o resto. */
 function vestir(visual) {
@@ -15,12 +16,19 @@ vestir(ler('visual', {}));
 
 let nivelAntes = null;
 
-/** Atualiza o nível no topo, avisa quando ele sobe e marca o link do passe se há recompensa para pegar. */
+/** Atualiza o nível no topo, comemora quando ele sobe e marca o link do passe se há prêmio para pegar. */
 function mostrarNivel({ nivel, passe }) {
-  for (const lugar of document.querySelectorAll('[data-nivel]')) lugar.textContent = `Nível ${nivel.numero}`;
-  if (nivelAntes !== null && nivel.numero > nivelAntes) avisar(`Você subiu para o nível ${nivel.numero}!`);
-  nivelAntes = nivel.numero;
-  for (const atalho of document.querySelectorAll('nav a[href="passe.html"]')) atalho.classList.toggle('tem-novidade', passe.etapa > passe.pego);
+  if (nivel.xp !== nivelAntes?.xp) {
+    const lugar = achar('.nivel-topo');
+    lugar.setAttribute('aria-label', `Nível ${nivel.numero}, ${fichas(nivel.xp - nivel.de)} de ${fichas(nivel.ate - nivel.de)} XP`);
+    lugar.style.setProperty('--parte', `${((nivel.xp - nivel.de) / (nivel.ate - nivel.de)) * 100}%`);
+    lugar.replaceChildren(cartaDoNivel(nivel.numero), criar('span', { texto: `Nível ${nivel.numero}` }));
+    if (nivelAntes && nivel.xp > nivelAntes.xp) mostrarXpGanho(lugar, nivel.xp - nivelAntes.xp);
+    if (nivelAntes && nivel.numero > nivelAntes.numero) subirDeNivel(nivelAntes.numero, nivel);
+  }
+  nivelAntes = nivel;
+  const temPremio = passe.etapa > passe.pego || nivel.fichas > 0;
+  for (const atalho of document.querySelectorAll('nav a[href="passe.html"], .nivel-topo')) atalho.classList.toggle('tem-novidade', temPremio);
 }
 
 /**
@@ -92,7 +100,7 @@ function menuLateral(pagina, usuario) {
   if (usuario) {
     navegacao.append(
       link('carteira.html', '<span class="mini mini-conta">C</span>Carteira', pagina === 'carteira'),
-      link('passe.html', '<span class="mini mini-conta">P</span>Passe do mês', pagina === 'passe'),
+      link('passe.html', '<span class="mini mini-conta">P</span>Nível e passe', pagina === 'passe'),
       link('loja.html', '<span class="mini mini-conta">L</span>Loja', pagina === 'loja'),
       criar('button', { classe: 'menu-item', type: 'button', html: '<span class="mini mini-sair">×</span>Sair', onclick: sairDaConta }),
     );
@@ -121,11 +129,11 @@ function topo(pagina, usuario) {
   }
 
   const valor = criar('strong', { texto: '…' }); // o saldo chega do banco logo depois
-  window.addEventListener('carteira', (evento) => { valor.textContent = fichas(evento.detail.saldo); });
+  window.addEventListener('carteira', (evento) => contarAte(valor, evento.detail.saldo));
 
   barra.append(
     criar('span', { classe: 'ola', texto: `Oi, ${usuario.nome.split(' ')[0]}` }),
-    criar('a', { classe: 'nivel-topo', href: 'passe.html', 'data-nivel': true }),
+    criar('a', { classe: 'nivel-topo', href: 'passe.html' }),
     montarPresente(pagina),
     criar('a', { classe: 'saldo', href: 'carteira.html', 'aria-label': 'Abrir carteira' },
       criar('span', { classe: 'ficha', 'aria-hidden': 'true' }), valor, criar('span', { classe: 'saldo-rotulo', texto: 'fichas' })),

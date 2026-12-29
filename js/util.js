@@ -14,6 +14,26 @@ export function comSinal(valor) {
   return `${valor > 0 ? '+' : '−'}${fichas(Math.abs(valor))}`;
 }
 
+/** Troca o número aos poucos, para a pessoa ver as fichas entrando ou saindo. */
+export function contarAte(elemento, valor) {
+  const de = elemento.numeroNaTela;
+  elemento.numeroNaTela = valor;
+  if (de === undefined || de === valor || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    elemento.textContent = fichas(valor);
+    return;
+  }
+  const inicio = performance.now();
+  const passo = (agora) => {
+    const parte = Math.min((agora - inicio) / 700, 1);
+    if (elemento.numeroNaTela !== valor || parte >= 1) return; // chegou outro valor, ou acabou
+    elemento.textContent = fichas(Math.round(de + (valor - de) * (1 - (1 - Math.max(parte, 0)) ** 3)));
+    requestAnimationFrame(passo);
+  };
+  requestAnimationFrame(passo);
+  // O relógio garante o número certo no fim, mesmo se a aba estiver escondida e a animação não rodar.
+  setTimeout(() => { if (elemento.numeroNaTela === valor) elemento.textContent = fichas(valor); }, 720);
+}
+
 export const esperar = (ms) => new Promise((pronto) => { setTimeout(pronto, ms); });
 
 export const achar = (seletor, dentro = document) => dentro.querySelector(seletor);

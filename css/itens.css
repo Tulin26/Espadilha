@@ -1,86 +1,70 @@
-/* Visual dos itens da loja. Cada classe tem o mesmo nome do id em supabase/loja.sql.
+/* Visual dos itens. Cada classe tem o mesmo nome do id em supabase/loja.sql.
    As classes em uso ficam no <body>, e as variáveis valem para tudo que está dentro dele.
-   Na loja, a classe fica só na amostra. */
+   Nas amostras (loja, passe e prêmios), a classe fica só na amostra. */
 
-/* ---------- Verso das cartas ---------- */
-:root, .verso-classico {
-  --verso-cor: var(--tomate);
-  --verso-tamanho: .22;
-  --verso-desenho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 1 27 14 14 27 1 14Z' fill='none' stroke='%23fff3da' stroke-opacity='.7' stroke-width='2.4'/%3E%3Ccircle cx='14' cy='14' r='3.2' fill='%23ffc226'/%3E%3C/svg%3E");
-}
-.verso-ondas {
-  --verso-cor: #1d7fd1;
-  --verso-tamanho: .3;
-  --verso-desenho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Cpath d='M0 6Q10 -4 20 6T40 6M0 16Q10 6 20 16T40 16' fill='none' stroke='%23fff3da' stroke-width='3'/%3E%3C/svg%3E");
-}
-.verso-toldo {
-  --verso-cor: var(--gema);
-  --verso-tamanho: .3;
-  --verso-desenho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cpath d='M0 0H15V30H0Z' fill='%23f4472e'/%3E%3C/svg%3E");
-}
-.verso-noite {
-  --verso-cor: #171b5e;
-  --verso-tamanho: .5;
-  --verso-desenho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M18 6 21 15 30 18 21 21 18 30 15 21 6 18 15 15Z' fill='%23ffc226'/%3E%3Cpath d='M46 36 48 42 54 44 48 46 46 52 44 46 38 44 44 42Z' fill='%23fff3da'/%3E%3Ccircle cx='46' cy='12' r='2.4' fill='%23fff3da'/%3E%3Ccircle cx='14' cy='46' r='2.4' fill='%23fff3da'/%3E%3C/svg%3E");
-}
-.verso-zap {
-  --verso-cor: #127a5a;
-  --verso-tamanho: .36;
-  --verso-desenho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -10 124 120' width='40' height='40'%3E%3Cpath fill='%23fff3da' d='M50 5c12 0 21 9 21 21 0 6-3 12-7 16 3-1 6-2 9-2 12 0 21 9 21 21s-9 21-21 21c-7 0-14-4-18-10 1 9 4 17 9 23H36c5-6 8-14 9-23-4 6-11 10-18 10C15 82 6 73 6 61s9-21 21-21c3 0 6 1 9 2-4-4-7-10-7-16C29 14 38 5 50 5Z'/%3E%3C/svg%3E");
-}
-.verso-semana {
-  --verso-cor: var(--azul);
-  --verso-tamanho: .44;
-  --verso-desenho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='20' cy='20' r='17' fill='%23ffc226'/%3E%3Ccircle cx='20' cy='20' r='11' fill='%232536d6'/%3E%3Ccircle cx='20' cy='20' r='5' fill='%23ffc226'/%3E%3C/svg%3E");
-}
-.verso-espadas {
-  --verso-cor: #2b1550;
-  --verso-tamanho: .36;
-  --verso-desenho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-14 -10 128 120' width='40' height='40'%3E%3Cpath fill='%23b69cff' d='M50 5C64 26 92 42 92 63c0 13-9 21-20 21-7 0-13-3-17-8 1 8 4 14 9 19H36c5-5 8-11 9-19-4 5-10 8-17 8C17 84 8 76 8 63 8 42 36 26 50 5Z'/%3E%3C/svg%3E");
-}
-.verso-confete {
-  --verso-cor: var(--creme);
-  --verso-tamanho: .5;
-  --verso-desenho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cg stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M9 12l7 5M42 46l8-3' stroke='%23f4472e'/%3E%3Cpath d='M34 9l-3 8M10 45l7 4' stroke='%232536d6'/%3E%3Cpath d='M51 21l-8 3M28 53l-2-8' stroke='%232cc295'/%3E%3Cpath d='M25 30l8 2M54 6l1 0M6 29l1 0' stroke='%23e09a00'/%3E%3C/g%3E%3C/svg%3E");
-}
+/* ---------- Verso das cartas: um desenho inteiro para cada um, em img/itens ---------- */
+:root, .verso-classico { --verso: url("../img/itens/verso-classico.svg"); }
+.verso-ondas { --verso: url("../img/itens/verso-ondas.svg"); }
+.verso-toldo { --verso: url("../img/itens/verso-toldo.svg"); }
+.verso-noite { --verso: url("../img/itens/verso-noite.svg"); }
+.verso-zap { --verso: url("../img/itens/verso-zap.svg"); }
+.verso-semana { --verso: url("../img/itens/verso-semana.svg"); }
+.verso-espadas { --verso: url("../img/itens/verso-espadas.svg"); }
+.verso-confete { --verso: url("../img/itens/verso-confete.svg"); }
+.verso-azulejo { --verso: url("../img/itens/verso-azulejo.svg"); }
+.verso-cordel { --verso: url("../img/itens/verso-cordel.svg"); }
 
-/* ---------- Toalha da mesa ---------- */
+/* ---------- Toalha da mesa ----------
+   --mesa-desenho é uma pilha de imagens: a primeira fica por cima. --luz clareia o centro e escurece os cantos. */
+:root { --luz: radial-gradient(ellipse at 50% 42%, #ffffff29, #ffffff00 50%, #00000038); }
 :root, .mesa-classica {
   --mesa-cor: var(--azul);
   --mesa-borda: var(--azul-escuro);
   --mesa-casa: #4a5af0; /* casas do Mines */
-  --mesa-desenho: var(--estampa);
+  --mesa-desenho: var(--luz), url("../img/itens/mesa-classica.svg") center / auto 78% no-repeat, var(--estampa);
 }
-.mesa-feltro { --mesa-cor: #12694c; --mesa-borda: #0a4632; --mesa-casa: #219a70; --mesa-desenho: var(--estampa); }
-.mesa-vinho { --mesa-cor: #7a1737; --mesa-borda: #510c23; --mesa-casa: #ab2f56; --mesa-desenho: var(--estampa); }
-.mesa-boteco {
-  --mesa-cor: #a3281a;
-  --mesa-borda: #6b150b;
-  --mesa-casa: #d9513f;
-  --mesa-desenho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cpath d='M0 0H32V64H0Z' fill='%2360100a' fill-opacity='.45'/%3E%3Cpath d='M0 0H64V32H0Z' fill='%2360100a' fill-opacity='.45'/%3E%3C/svg%3E");
+/* No Mines as casas cobrem o centro da mesa: ali a toalha da casa fica sem o emblema. */
+body[data-pagina='mines']:is(:not([class*='mesa-']), .mesa-classica) { --mesa-desenho: var(--luz), var(--estampa); }
+.mesa-feltro {
+  --mesa-cor: #12694c;
+  --mesa-borda: #5b3216; /* madeira */
+  --mesa-casa: #219a70;
+  --mesa-desenho: var(--luz), url("../img/itens/mesa-feltro.svg") center / 90% 86% no-repeat, url("../img/itens/mesa-felpo.svg");
 }
-.mesa-calcadao {
-  --mesa-cor: #20222c;
-  --mesa-borda: #0d0e14;
-  --mesa-casa: #5a5e75;
-  --mesa-desenho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Cpath d='M0 15C20 -5 40 -5 60 15S100 35 120 15V45C100 65 80 65 60 45S20 25 0 45Z' fill='%23343848'/%3E%3C/svg%3E");
-}
-.mesa-ouro {
-  --mesa-cor: #6d4700;
-  --mesa-borda: #ffc226;
-  --mesa-casa: #a8730a;
-  --mesa-desenho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M28 2 54 28 28 54 2 28Z' fill='none' stroke='%23ffc226' stroke-opacity='.32' stroke-width='2'/%3E%3Cpath d='M28 18 38 28 28 38 18 28Z' fill='%23ffc226' fill-opacity='.22'/%3E%3C/svg%3E");
-}
-.mesa-tarde {
-  --mesa-cor: #5a2a86;
-  --mesa-borda: #37165a;
-  --mesa-casa: #8a4fc0;
-  --mesa-desenho: linear-gradient(#ff9d4d00 30%, #e0567077 78%, #f08a4a99);
+.mesa-vinho { --mesa-cor: #7a1737; --mesa-borda: #510c23; --mesa-casa: #ab2f56; --mesa-desenho: var(--luz), url("../img/itens/mesa-vinho.svg"); }
+.mesa-boteco { --mesa-cor: #a3281a; --mesa-borda: #6b150b; --mesa-casa: #d9513f; --mesa-desenho: var(--luz), url("../img/itens/mesa-boteco.svg"); }
+.mesa-calcadao { --mesa-cor: #20222c; --mesa-borda: #0d0e14; --mesa-casa: #6a6f8a; --mesa-desenho: var(--luz), url("../img/itens/mesa-calcadao.svg"); }
+.mesa-ouro { --mesa-cor: #6d4700; --mesa-borda: #ffc226; --mesa-casa: #b57d0f; --mesa-desenho: var(--luz), url("../img/itens/mesa-ouro.svg"); }
+.mesa-tarde { --mesa-cor: #5a2a86; --mesa-borda: #37165a; --mesa-casa: #a45fd0; --mesa-desenho: url("../img/itens/mesa-tarde.svg") bottom / cover no-repeat; }
+.mesa-junina {
+  --mesa-cor: #1c2470;
+  --mesa-borda: #7a3f12;
+  --mesa-casa: #4654c4;
+  --mesa-desenho: url("../img/itens/mesa-junina.svg") top 4px left 0 / 156px repeat-x, radial-gradient(ellipse at 50% 108%, #ff8a3da6, #ff8a3d00 55%), url("../img/itens/mesa-estrelas.svg");
 }
 
-/* ---------- Avião: cada variável é uma dobra do papel ---------- */
-:root, .aviao-classico { --papel: var(--creme); --papel-claro: #fffaf0; --papel-sombra: #e6d3a8; --papel-fundo: #bfa974; }
-.aviao-hortela { --papel: #6fe3bd; --papel-claro: #b3f5de; --papel-sombra: #2cc295; --papel-fundo: #16805f; }
-.aviao-seda { --papel: #ff9dbb; --papel-claro: #ffd0de; --papel-sombra: #ef6b95; --papel-fundo: #b23a63; }
-.aviao-dourado { --papel: #ffc226; --papel-claro: #ffe9a8; --papel-sombra: #dd9300; --papel-fundo: #8f5a00; }
-.aviao-jornal { --papel: #d9d9d2; --papel-claro: #f4f4ee; --papel-sombra: #a5a59d; --papel-fundo: #6b6b66; }
+/* ---------- Avião: cada --papel é uma dobra. A estampa de cada papel está em js/desenhos.js, e aqui só ligamos a certa ---------- */
+:root, .aviao-classico { --papel: var(--creme); --papel-claro: #fffaf0; --papel-sombra: #e6d3a8; --papel-fundo: #bfa974; --rastro: var(--gema); --rastro-traco: 1 16; }
+.aviao-hortela { --papel: #6fe3bd; --papel-claro: #b3f5de; --papel-sombra: #2cc295; --papel-fundo: #16805f; --rastro: #8cf0cf; }
+.aviao-seda { --papel: #ff9dbb; --papel-claro: #ffd0de; --papel-sombra: #ef6b95; --papel-fundo: #b23a63; --rastro: #ffb7cc; }
+.aviao-dourado { --papel: #ffc226; --papel-claro: #ffe08a; --papel-sombra: #dd9300; --papel-fundo: #8f5a00; --rastro-traco: 16 14; }
+.aviao-jornal { --papel: #d9d9d2; --papel-claro: #f4f4ee; --papel-sombra: #b9b9b0; --papel-fundo: #6b6b66; --rastro: #f4f4ee; --rastro-traco: 26 12 4 12; }
+.aviao-pipa { --papel: var(--gema); --papel-claro: var(--tomate); --papel-sombra: var(--menta); --papel-fundo: #16805f; --rastro: #ff9dbb; --rastro-traco: 10 14; }
+
+.estampa { display: none; }
+body:not([class*='aviao-']) .estampa-classico,
+.aviao-classico .estampa-classico, .aviao-hortela .estampa-hortela, .aviao-seda .estampa-seda,
+.aviao-dourado .estampa-dourado, .aviao-jornal .estampa-jornal, .aviao-pipa .estampa-pipa { display: inline; }
+/* Uma amostra mostra só o próprio papel, mesmo com outro avião em uso no <body>. */
+.amostra:not(.aviao-classico) .estampa-classico, .amostra:not(.aviao-hortela) .estampa-hortela, .amostra:not(.aviao-seda) .estampa-seda,
+.amostra:not(.aviao-dourado) .estampa-dourado, .amostra:not(.aviao-jornal) .estampa-jornal, .amostra:not(.aviao-pipa) .estampa-pipa { display: none; }
+
+/* ---------- Amostras: o item como ele aparece no jogo ---------- */
+.amostra { display: grid; place-items: center; min-height: 128px; overflow: hidden; border-radius: 10px; background: var(--estampa), var(--noite); }
+.amostra .carta { --l: 88px; grid-area: 1 / 1; }
+.amostra .carta:first-child { transform: translateX(-26px) rotate(-10deg); }
+.amostra .carta:last-child { transform: translateX(26px) rotate(8deg); }
+.amostra-mesa { background: var(--mesa-desenho), var(--mesa-cor); box-shadow: inset 0 0 0 6px var(--mesa-borda), inset 0 0 0 8px #ffffff2b; }
+.amostra-mesa .carta { --l: 50px; }
+.amostra-aviao { background: radial-gradient(circle at 50% 45%, #5a69ff, #2536d600 70%), var(--azul); }
+.amostra-aviao svg { width: 84%; }

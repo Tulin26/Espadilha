@@ -1,0 +1,132 @@
+// Comemorações: a faixa de quem sobe de nível e a janela que revela o que a pessoa ganhou.
+// O desenho e as animações ficam em css/festa.css. Aqui só montamos os elementos.
+import { pegarNivel, usarItem } from './banco.js';
+import { amostraDoItem, fichasEmpilhadas, naipe } from './desenhos.js';
+import { patenteDoNivel } from './regras/nivel.js';
+import { achar, avisar, contarAte, criar, fichas } from './util.js';
+
+const TEMPO_DA_FAIXA = 8000;
+const NOME_DO_TIPO = { verso: 'Verso de carta', mesa: 'Toalha de mesa', aviao: 'Avião' };
+
+/** Carta com o número do nível. A cor e o naipe mudam com a patente. */
+export function cartaDoNivel(numero) {
+  const patente = patenteDoNivel(numero);
+  return criar('div', {
+    classe: `carta-nivel patente-${patente.naipe}`,
+    'aria-hidden': 'true',
+    html: `${naipe(patente.naipe)}<b>${Number(numero)}</b>${naipe(patente.naipe)}`,
+  });
+}
+
+/** Texto curto do prêmio: "900 fichas" ou "3.500 fichas e 1 item". */
+export function resumoDoPremio(total, itens) {
+  return `${fichas(total)} fichas${itens.length ? ` e ${itens.length} ${itens.length === 1 ? 'item' : 'itens'}` : ''}`;
+}
+
+/** Papel picado com os quatro naipes, voando do centro para fora. */
+function papelPicado(quantos) {
+  const pedacos = Array.from({ length: quantos }, (_, i) => {
+    const angulo = (i / quantos) * 2 * Math.PI;
+    const forca = 130 + Math.random() * 260;
+    const posicao = `--x: ${Math.round(Math.cos(angulo) * forca)}px; --y: ${Math.round(Math.sin(angulo) * forca * 0.7 - 90)}px; --giro: ${Math.round(Math.random() * 900 - 450)}deg; --espera: ${Math.round(Math.random() * 180)}ms`;
+    return criar('i', { classe: `papel papel-${i % 5}`, style: posicao, html: i % 2 ? naipe(['ouros', 'espadas', 'copas', 'paus'][(i >> 1) % 4]) : '' });
+  });
+  return criar('div', { classe: 'papeis', 'aria-hidden': 'true' }, ...pedacos);
+}
+
+/**
+ * Faixa que atravessa a tela quando a pessoa sobe de nível.
+ * Ela não trava a página, porque uma rodada nova pode estar começando. O prêmio também fica guardado na página do passe.
+ */
+export function subirDeNivel(antes, nivel) {
+  achar('.subida')?.remove();
+  const patente = patenteDoNivel(nivel.numero);
+  const patenteNova = patente !== patenteDoNivel(antes);
+
+  const pegar = criar('button', { classe: 'botao', type: 'button', texto: `Pegar ${resumoDoPremio(nivel.fichas, nivel.itens)}` });
+  const faixa = criar('div', { classe: 'subida' },
+    criar('div', { classe: 'subida-faixa' }),
+    papelPicado(40),
+    criar('div', { classe: 'subida-centro' },
+      criar('div', { classe: 'subida-carta' }, criar('div', { classe: 'virada' }, cartaDoNivel(antes), cartaDoNivel(nivel.numero))),
+      criar('div', { classe: 'subida-texto' },
+        criar('div', { role: 'status' },
+          criar('strong', { texto: `Nível ${nivel.numero}!` }),
+          criar('span', { texto: patenteNova ? `Sua patente agora é ${patente.nome}.` : `Você continua ${patente.nome}, cada vez mais forte.` })),
+        pegar)));
+
+  const fechar = () => {
+    clearTimeout(relogio);
+    document.removeEventListener('pointerdown', tocouFora);
+    faixa.classList.add('saindo');
+    setTimeout(() => faixa.remove(), 400);
+  };
+  // Some sozinha depois de um tempo, ou assim que a pessoa volta a mexer no jogo.
+  const relogio = setTimeout(fechar, TEMPO_DA_FAIXA);
+  const tocouFora = (evento) => { if (evento.target !== pegar) fechar(); };
+  document.addEventListener('pointerdown', tocouFora);
+
+  pegar.addEventListener('click', async () => {
+    clearTimeout(relogio);
+    pegar.disabled = true;
+    try {
+      await pegarNivel();
+      // Nas mesas online o tempo está correndo: em vez da janela, só um recado.
+      if (document.body.dataset.pagina !== 'online') mostrarPremios({ titulo: `Prêmio do nível ${nivel.numero}`, total: nivel.fichas, itens: nivel.itens });
+      else avisar(`Você pegou ${resumoDoPremio(nivel.fichas, nivel.itens)}.`);
+    } catch (erro) {
+      avisar(erro.message);
+    }
+    fechar();
+  });
+  document.body.append(faixa);
+}
+
+/** Etiqueta "+25 XP" que sobe do nível, no topo da página. */
+export function mostrarXpGanho(lugar, quanto) {
+  const etiqueta = criar('span', { classe: 'xp-ganho', 'aria-hidden': 'true', texto: `+${quanto} XP` });
+  lugar.append(etiqueta);
+  setTimeout(() => etiqueta.remove(), 1800);
+}
+
+/** Janela que conta as fichas e vira uma carta para cada item ganho. */
+export function mostrarPremios({ titulo, total = 0, itens = [] }) {
+  const valor = criar('strong', { texto: '0' });
+  const erro = criar('p', { classe: 'erro', role: 'alert' });
+  const janela = criar('dialog', { classe: 'janela premio', 'aria-labelledby': 'premio-titulo' },
+    papelPicado(itens.length ? 44 : 24),
+    criar('h2', { id: 'premio-titulo', texto: titulo }),
+    total > 0 && criar('p', { classe: 'premio-fichas', 'aria-label': `Você ganhou ${fichas(total)} fichas` },
+      criar('span', { html: fichasEmpilhadas(Math.min(15, 4 + Math.round(total / 500))) }), valor, criar('small', { texto: 'fichas' })),
+    itens.length > 0 && criar('ul', { classe: 'premio-itens' }, ...itens.map((item, i) => cartaRevelada(item, i, erro))),
+    itens.length > 0 && criar('p', { classe: 'premio-regra', texto: 'Itens ganhos ficam guardados na loja. Dá para trocar quando quiser.' }),
+    erro,
+    criar('button', { classe: `botao botao-largo ${itens.length ? 'botao-claro' : ''}`, type: 'button', texto: 'Continuar', onclick: () => janela.close() }));
+
+  janela.addEventListener('close', () => janela.remove());
+  document.body.append(janela);
+  janela.showModal();
+  contarAte(valor, 0);
+  contarAte(valor, total);
+}
+
+function cartaRevelada(item, posicao, erro) {
+  const usar = criar('button', { classe: 'botao', type: 'button', texto: 'Usar agora', 'aria-label': `Usar agora: ${item.nome}` });
+  usar.addEventListener('click', async () => {
+    usar.disabled = true;
+    erro.textContent = '';
+    try {
+      await usarItem(item.id);
+      usar.textContent = 'Em uso';
+    } catch (falha) {
+      erro.textContent = falha.message;
+      usar.disabled = false;
+    }
+  });
+  return criar('li', { style: `--i: ${posicao}` },
+    criar('div', { classe: 'revelada' },
+      criar('div', { classe: 'virada' },
+        criar('div', { classe: 'carta carta-verso verso-classico' }),
+        criar('div', { classe: 'revelada-frente' }, amostraDoItem(item), criar('strong', { texto: item.nome }), criar('small', { texto: NOME_DO_TIPO[item.tipo] })))),
+    usar);
+}

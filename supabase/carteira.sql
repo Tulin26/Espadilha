@@ -10,7 +10,7 @@ declare
   perfil public.espadilha_perfis;
   dia_atual integer;
   comeco integer;
-  nivel integer;
+  nivel_atual integer;
 begin
   if eu is null then raise exception 'Entre na sua conta para jogar.'; end if;
   insert into public.espadilha_perfis (user_id) values (eu) on conflict do nothing;
@@ -23,7 +23,7 @@ begin
   end;
   comeco := (dia_atual - 1) / 7 * 7 + 1; -- primeiro dia da semana que aparece na tela
 
-  nivel := public.espadilha_nivel(perfil.xp);
+  nivel_atual := public.espadilha_nivel(perfil.xp);
   if perfil.passe_mes is distinct from public.espadilha_mes() then -- mês novo, passe novo
     perfil.passe_xp := 0;
     perfil.passe_pego := 0;
@@ -42,7 +42,8 @@ begin
       'semana', (
         select jsonb_agg(jsonb_build_object(
           'dia', d, 'fichas', public.espadilha_valor_do_dia(d),
-          'item', (select i.nome from public.espadilha_itens i where i.dia = d)
+          'item', (select i.nome from public.espadilha_itens i where i.dia = d),
+          'desenho', (select jsonb_build_object('id', i.id, 'tipo', i.tipo, 'nome', i.nome) from public.espadilha_itens i where i.dia = d)
         ) order by d)
         from generate_series(comeco, comeco + 6) d
       )
@@ -53,8 +54,15 @@ begin
       where c.user_id = eu and c.em_uso
     ), '{}'::jsonb),
     'nivel', jsonb_build_object(
-      'numero', nivel, 'xp', perfil.xp,
-      'de', public.espadilha_xp_do_nivel(nivel), 'ate', public.espadilha_xp_do_nivel(nivel + 1)
+      'numero', nivel_atual, 'xp', perfil.xp,
+      'de', public.espadilha_xp_do_nivel(nivel_atual), 'ate', public.espadilha_xp_do_nivel(nivel_atual + 1),
+      -- prêmio esperando para ser pego, somando todos os níveis que faltam
+      'fichas', coalesce((select sum(public.espadilha_fichas_do_nivel(n)) from generate_series(perfil.nivel_pego + 1, nivel_atual) n), 0),
+      'itens', coalesce((
+        select jsonb_agg(jsonb_build_object('id', i.id, 'tipo', i.tipo, 'nome', i.nome) order by i.nivel)
+        from public.espadilha_itens i where i.nivel between perfil.nivel_pego + 1 and nivel_atual
+      ), '[]'::jsonb),
+      'proximo', public.espadilha_fichas_do_nivel(nivel_atual + 1) -- fichas do nível seguinte
     ),
     'passe', jsonb_build_object(
       'xp', perfil.passe_xp, 'etapa', public.espadilha_etapa(perfil.passe_xp), 'pego', perfil.passe_pego,

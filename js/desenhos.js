@@ -89,6 +89,41 @@ export const PRESENTE = `
     <path d="M30 17C24 3 9 5 13 13c2 4 10 4 17 4 7 0 15 0 17-4 4-8-11-10-17 4Z" fill="none" stroke="var(--creme)" stroke-width="4.5" stroke-linejoin="round"/>
   </svg>`;
 
+// ---------- Estampas do avião ----------
+// As duas asas são triângulos com a ponta no bico (52, 0). "t" anda pela borda de trás da asa, de 0 a 1,
+// e "s" vai do bico (0) até a borda (1). Assim nenhuma estampa sai de cima do papel.
+const ASAS = { cima: [-46, -26, 16, 24], baixo: [-22, 8, 8, 26] };
+function pontoNaAsa(asa, t, s) {
+  const [x, y, dx, dy] = ASAS[asa];
+  return `${(52 + (x + dx * t - 52) * s).toFixed(1)} ${((y + dy * t) * s).toFixed(1)}`;
+}
+const listra = (asa, de, ate, cor, opacidade = 1) =>
+  `<path fill="${cor}" fill-opacity="${opacidade}" d="M52 0 ${pontoNaAsa(asa, de, 1)} ${pontoNaAsa(asa, ate, 1)}Z"/>`;
+const bolinha = (asa, t, s, raio, cor) => {
+  const [x, y] = pontoNaAsa(asa, t, s).split(' ');
+  return `<circle cx="${x}" cy="${y}" r="${raio}" fill="${cor}"/>`;
+};
+const traco = (asa, deT, deS, ateT, ateS, cor, grossura, pontos = '') =>
+  `<path d="M${pontoNaAsa(asa, deT, deS)} ${pontoNaAsa(asa, ateT, ateS)}" stroke="${cor}" stroke-width="${grossura}" stroke-dasharray="${pontos}"/>`;
+const quadro = (asa, t1, t2, s1, s2, cor) =>
+  `<path fill="${cor}" d="M${pontoNaAsa(asa, t1, s1)} ${pontoNaAsa(asa, t1, s2)} ${pontoNaAsa(asa, t2, s2)} ${pontoNaAsa(asa, t2, s1)}Z"/>`;
+
+const ESTAMPAS = {
+  // Papel de pão: as duas listras do saquinho da padaria.
+  classico: quadro('cima', 0, 1, 0.9, 0.82, '#e5806c') + quadro('cima', 0, 1, 0.78, 0.75, '#e5806c') + quadro('baixo', 0, 1, 0.88, 0.79, '#c25f4c'),
+  hortela: [[0.12, 0.26], [0.42, 0.56], [0.72, 0.86]].map(([de, ate]) => listra('cima', de, ate, '#2cc295', 0.6)).join('') + listra('baixo', 0.3, 0.55, '#8cf0cf', 0.7),
+  seda: [[0.25, 0.9, 2.6], [0.72, 0.9, 2.6], [0.48, 0.77, 2.3], [0.2, 0.65, 2], [0.75, 0.65, 2], [0.48, 0.52, 1.6], [0.5, 0.36, 1.2]].map(([t, s, raio]) => bolinha('cima', t, s, raio, '#ef6b95')).join('')
+    + [[0.3, 0.86, 2.2], [0.72, 0.84, 2.2], [0.5, 0.66, 1.8]].map(([t, s, raio]) => bolinha('baixo', t, s, raio, '#ffd0de')).join(''),
+  dourado: listra('cima', 0.18, 0.34, '#fffaf0', 0.85) + listra('cima', 0.42, 0.47, '#fffaf0', 0.85) + listra('baixo', 0.2, 0.36, '#ffe9a8', 0.7)
+    + `<polygon points="${estrela(-31, -10, 4, 7, 1.8)}" fill="#fffaf0"/><polygon points="${estrela(-8, 14, 4, 5, 1.3)}" fill="#fffaf0"/>`,
+  jornal: traco('cima', 0.14, 0.95, 0.14, 0.42, '#33332f', 3) + quadro('cima', 0.34, 0.88, 0.95, 0.76, '#8a8a82')
+    + [0.4, 0.58, 0.76].map((t) => traco('cima', t, 0.71, t, 0.3, '#77776f', 1.3, '8 2 12 2')).join('')
+    + [0.25, 0.5, 0.75].map((t) => traco('baixo', t, 0.92, t, 0.4, '#77776f', 1.3, '10 2 6 2')).join(''),
+  pipa: listra('cima', 0.5, 1, '#ffc226') + listra('baixo', 0.5, 1, '#ff9dbb') + traco('cima', 0.5, 1, 0.5, 0, '#fff3da', 1.6) + traco('baixo', 0.5, 1, 0.5, 0, '#fff3da', 1.6)
+    + '<path d="M-26 4q-6 9-13 2t-13 3" fill="none" stroke="#fff3da" stroke-width="1.6"/><path fill="#8fb8ff" d="m-39 6-5-4v8ZM-39 6l5-4v8Z"/><path fill="#f4472e" d="m-52 9-5-4v8ZM-52 9l5-4v8Z"/>',
+};
+const ESTAMPAS_DO_AVIAO = Object.entries(ESTAMPAS).map(([nome, desenho]) => `<g class="estampa estampa-${nome}">${desenho}</g>`).join('');
+
 /** Aviãozinho de papel, dobrado em uma cartela. Aponta para a direita. As cores vêm de css/itens.css. */
 export const AVIAO = `
   <g>
@@ -96,11 +131,12 @@ export const AVIAO = `
     <polygon points="-22,8 52,0 -14,34" fill="var(--papel-sombra)"/>
     <polygon points="-22,8 -14,34 -4,17" fill="var(--papel-fundo)"/>
     <polygon points="-46,-26 52,0 -30,-2" fill="var(--papel-claro)"/>
+    ${ESTAMPAS_DO_AVIAO}
   </g>`;
 
 /** Amostras dos itens, usadas na loja e no passe. A cor vem da classe com o id do item (css/itens.css). */
 const VERSO = '<div class="carta carta-verso"></div>';
-const AMOSTRAS = { verso: VERSO + VERSO, mesa: VERSO + VERSO, aviao: `<svg viewBox="-60 -40 125 85">${AVIAO}</svg>` };
+const AMOSTRAS = { verso: VERSO + VERSO, mesa: VERSO + VERSO, aviao: `<svg viewBox="-60 -38 125 85">${AVIAO}</svg>` };
 export const amostraDoItem = ({ id, tipo }) => criar('div', { classe: `amostra amostra-${tipo} ${id}`, 'aria-hidden': 'true', html: AMOSTRAS[tipo] });
 
 const casa = (x, y, conteudo = '', cor = '#ffffff22') =>
@@ -122,6 +158,15 @@ const pilhaDeFichas = (x, y, quantidade, cor) => Array.from({ length: quantidade
     <ellipse cx="${x}" cy="${altura}" rx="33" ry="13" fill="${cor}"/>
     <ellipse cx="${x}" cy="${altura}" rx="21" ry="7.5" fill="var(--creme)" opacity=".9"/>`;
 }).join('');
+
+/** Montinho de 1 a 15 fichas, em até três pilhas de cinco. Mostra quanto vale um prêmio. */
+export function fichasEmpilhadas(quantidade) {
+  const PILHAS = [[42, 'var(--tomate)'], [108, 'var(--menta)'], [75, 'var(--gema)']];
+  const cheias = Math.ceil(quantidade / 5);
+  const deslocar = cheias === 1 ? 33 : 0; // uma pilha só fica no meio
+  const desenho = PILHAS.slice(0, cheias).map(([x, cor], i) => pilhaDeFichas(x + deslocar, i === 2 ? 90 : 76, Math.min(5, quantidade - i * 5), cor)).join('');
+  return `<svg viewBox="0 0 150 116" aria-hidden="true">${desenho}</svg>`;
+}
 
 const DESENHO_DO_JOGO = {
   mines: `

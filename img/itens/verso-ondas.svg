@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 128" width="88" height="128" preserveAspectRatio="none">
+<defs>
+  <g id="o" stroke="#fff3da"><circle r="8" fill="#1d7fd1"/><circle r="5.2" fill="#3a9be8"/><circle r="2.3" fill="#fff3da"/></g>
+  <pattern id="p" width="16" height="8" patternUnits="userSpaceOnUse"><use href="#o" x="0" y="-8"/><use href="#o" x="16" y="-8"/><use href="#o" x="8" y="-4"/><use href="#o" x="0" y="0"/><use href="#o" x="16" y="0"/><use href="#o" x="8" y="4"/><use href="#o" x="0" y="8"/><use href="#o" x="16" y="8"/><use href="#o" x="8" y="12"/><use href="#o" x="0" y="16"/><use href="#o" x="16" y="16"/></pattern>
+  <clipPath id="c"><circle cx="44" cy="64" r="21"/></clipPath>
+  </defs>
+  <path fill="#1d7fd1" d="M0 0h88v128H0Z"/><path fill="url(#p)" d="M0 0h88v128H0Z"/>
+  <rect x="2.5" y="2.5" width="83" height="123" rx="4" fill="none" stroke="#0e4c86" stroke-width="5"/><rect x="4.5" y="4.5" width="79" height="119" rx="4" fill="none" stroke="#fff3da" stroke-width="1.6"/>
+  <g clip-path="url(#c)"><path fill="#ffb98a" d="M20 40h48v50H20Z"/><circle cx="44" cy="62" r="11" fill="#f4472e"/><path fill="#1d7fd1" d="M20 68q4-5 8 0t8 0 8 0 8 0 8 0 8 0V90H20Z"/><path fill="#0e4c86" d="M20 74q4-5 8 0t8 0 8 0 8 0 8 0 8 0V90H20Z"/><path fill="#11154a" d="M20 80q4-5 8 0t8 0 8 0 8 0 8 0 8 0V90H20Z"/></g>
+  <circle cx="44" cy="64" r="21" fill="none" stroke="#fff3da" stroke-width="2.6"/>
+</svg>

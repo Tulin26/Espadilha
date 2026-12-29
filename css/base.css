@@ -24,7 +24,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { color-scheme: dark; scrollbar-color: #4a55b8 var(--noite); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
@@ -59,6 +59,8 @@ main { grid-area: conteudo; min-width: 0; overflow-x: clip; }
   top: 0;
   height: 100vh;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff2e transparent;
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -130,12 +132,17 @@ main { grid-area: conteudo; min-width: 0; overflow-x: clip; }
 }
 .topo .marca { display: none; margin-right: auto; }
 .ola { color: var(--texto-suave); }
-.nivel-topo { padding: 7px 14px; border-radius: 99px; background: var(--noite-clara); font-weight: 700; text-decoration: none; }
-.nivel-topo:hover { background: var(--azul); }
+/* A barrinha embaixo mostra quanto falta para o próximo nível. */
+.nivel-topo { --parte: 0%; position: relative; display: inline-flex; align-items: center; gap: 9px; min-height: 42px; padding: 5px 16px 5px 11px; border-radius: 12px; background: linear-gradient(var(--gema) 0 0) left bottom / var(--parte) 4px no-repeat, linear-gradient(#ffffff24 0 0) left bottom / 100% 4px no-repeat, var(--noite-clara); font-weight: 700; text-decoration: none; }
+.nivel-topo .carta-nivel { --n: 23px; border-width: 2px; border-radius: 4px; box-shadow: none; transform: rotate(-6deg); }
+.nivel-topo .carta-nivel b { font: 800 .82rem/1 var(--letra); }
+.nivel-topo .carta-nivel .naipe { display: none; }
+.nivel-topo:hover { background-color: var(--azul); }
 .nivel-topo:empty { display: none; }
 /* Bolinha no link do passe quando há recompensa para pegar. */
 .tem-novidade::after { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--gema); }
 .lateral .tem-novidade::after { margin-left: auto; }
+.nivel-topo.tem-novidade::after { position: absolute; top: -3px; right: -3px; width: 12px; height: 12px; border: 2px solid var(--noite); }
 .saldo {
   display: inline-flex;
   align-items: center;
@@ -174,7 +181,7 @@ main { grid-area: conteudo; min-width: 0; overflow-x: clip; }
 }
 .botao:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-2px); }
 .botao:active:not(:disabled) { transform: translateY(1px); }
-.botao:disabled { opacity: .45; }
+.botao:disabled { background: #ffffff14; color: var(--texto-suave); }
 .botao-claro { background: #ffffff1c; color: var(--creme); }
 .botao-tomate { background: var(--tomate); }
 .botao-menta { background: var(--menta); }
@@ -205,7 +212,7 @@ main { grid-area: conteudo; min-width: 0; overflow-x: clip; }
 .carta-canto { position: absolute; top: 6%; left: 9%; display: grid; justify-items: center; font-size: calc(var(--l) * .29); line-height: 1; }
 .carta-canto .naipe { width: .72em; margin-top: 2px; }
 .carta-meio { position: absolute; right: 9%; bottom: 7%; width: 52%; }
-.carta-verso { background: var(--verso-desenho) center / calc(var(--l) * var(--verso-tamanho)), var(--verso-cor); border: calc(var(--l) * .06) solid var(--creme); }
+.carta-verso { background: var(--verso) center / 100% 100% no-repeat var(--creme); border: calc(var(--l) * .06) solid var(--creme); }
 .carta-apagada { filter: brightness(.55); }
 @keyframes dar-carta { from { opacity: 0; transform: translate(40px, -50px) rotate(14deg); } }
 
@@ -258,7 +265,7 @@ main { grid-area: conteudo; min-width: 0; overflow-x: clip; }
 .troca a { color: var(--gema); font-weight: 700; }
 
 /* ---------- Carteira ---------- */
-.carteira { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; max-width: 980px; padding: clamp(20px, 3vw, 36px); }
+.carteira { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; width: 100%; max-width: 1080px; margin-inline: auto; padding: clamp(20px, 3vw, 36px); }
 .carteira-saldo { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px; padding: clamp(22px, 4vw, 38px); border-radius: var(--raio); background: var(--estampa), var(--azul); }
 .carteira-saldo h1 { font: 600 1.1rem/1.3 var(--letra); }
 .carteira-valor { font: 400 clamp(3rem, 8vw, 5.2rem)/1 var(--titulo); }
@@ -281,25 +288,39 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: l
 .perdeu { color: #ff9c8c; }
 .vazio { color: var(--texto-suave); }
 
+/* ---------- Janelas: presente, prêmio e compra ---------- */
+.janela { width: min(660px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: clamp(20px, 4vw, 34px); overflow-y: auto; border: 0; border-radius: 22px; background: var(--estampa), var(--azul); color: var(--creme); text-align: center; }
+.janela[open] { animation: janela-abre .3s cubic-bezier(.2, .9, .3, 1.2); }
+.janela::backdrop { background: #090b2ecc; }
+.janela h2 { margin-bottom: 10px; padding-inline: 30px; font-size: clamp(1.8rem, 5vw, 2.8rem); }
+.janela .erro { color: #ffd0c7; }
+.janela-fechar { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; font-size: 1.7rem; line-height: 1; }
+.janela-fechar:hover { background: #ffffff1c; }
+@keyframes janela-abre { from { opacity: 0; transform: translateY(26px) scale(.95); } }
+
 /* ---------- Presente do dia ---------- */
 .presente-botao { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 6px 14px 6px 10px; border: 0; border-radius: 99px; background: var(--noite-clara); font-weight: 700; }
 .presente-botao:hover { background: var(--azul); }
 .presente-botao svg { width: 26px; }
 .presente-botao.tem-presente { background: var(--gema); color: var(--noite); }
-.presente { width: min(660px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: clamp(20px, 4vw, 34px); overflow-y: auto; border: 0; border-radius: 22px; background: var(--estampa), var(--azul); color: var(--creme); text-align: center; }
-.presente::backdrop { background: #090b2ecc; }
-.presente h2 { margin-bottom: 10px; padding-inline: 30px; font-size: clamp(1.8rem, 5vw, 2.8rem); }
-.presente-fechar { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; font-size: 1.7rem; line-height: 1; }
-.presente-fechar:hover { background: #ffffff1c; }
+.presente-botao.tem-presente svg { animation: balancar 2.6s ease-in-out infinite; }
+@keyframes balancar { 0%, 72%, 100% { transform: none; } 78%, 90% { transform: rotate(-11deg); } 84%, 96% { transform: rotate(11deg); } }
 .presente-regra { margin-top: 12px; font-size: .9rem; }
-.presente .erro { color: #ffd0c7; }
 .semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 26px 0 4px; }
-.semana li { display: grid; align-content: space-between; justify-items: center; aspect-ratio: 5 / 8; padding: 9px 2px; border-radius: 9px; background: var(--creme); color: var(--noite); box-shadow: 0 3px 0 #0003; }
+.semana li { display: grid; align-content: space-between; justify-items: center; gap: 5px; padding: 9px 5px; border-radius: 9px; background: var(--creme); color: var(--noite); box-shadow: 0 3px 0 #0003; }
 .semana span { font-size: .8rem; font-weight: 600; }
 .semana strong { font-size: 1.25rem; line-height: 1; }
 .semana small { font-size: .78rem; font-weight: 600; }
+.montinho { display: grid; align-items: end; height: 54px; }
+.montinho svg { display: block; width: 100%; max-height: 54px; }
+.semana .amostra { width: 100%; height: 54px; min-height: 0; border-radius: 6px; }
+.semana .amostra .carta { --l: 32px; }
+.semana .amostra-verso .carta:first-child { transform: translateX(-9px) rotate(-10deg); }
+.semana .amostra-verso .carta:last-child { transform: translateX(9px) rotate(8deg); }
+.semana .amostra-mesa .carta { --l: 20px; }
 .semana .hoje { background: var(--gema); transform: translateY(-10px) rotate(-3deg); }
 .semana .pego { background: #ffffff26; color: var(--creme); box-shadow: none; }
+.semana .pego :is(.montinho, .amostra) { opacity: .5; }
 
 /* ---------- Telas menores ---------- */
 @media (max-width: 960px) {
@@ -309,7 +330,9 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: l
   .topo .marca { display: inline-flex; min-width: 32px; overflow: hidden; } /* com saldo grande, o nome encolhe e o logo fica */
   .topo .botao { min-height: 42px; padding: 8px 14px; white-space: nowrap; }
   .topo .botao-claro { display: none; } /* no celular, o link Entrar fica no menu de baixo */
-  .ola, .saldo-rotulo, .nivel-topo { display: none; }
+  .ola, .saldo-rotulo, .nivel-topo > span:not(.xp-ganho) { display: none; }
+  .nivel-topo { padding-inline: 9px; }
+  .topo:has(.nivel-topo) .marca span { display: none; } /* fica só a carta do logo, para caber o nível */
   .presente-botao { padding: 6px 9px; }
   .presente-botao span { display: none; }
   .celular {
@@ -334,7 +357,7 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: l
 }
 @media (max-width: 560px) {
   .semana { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px 8px; } /* quatro cartas em cima e três embaixo */
-  .semana li { grid-column: span 2; aspect-ratio: 5 / 6; }
+  .semana li { grid-column: span 2; }
   .semana li:nth-child(5) { grid-column: 2 / span 2; }
   .celular a { font-size: .92rem; }
 }
@@ -350,5 +373,5 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: l
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }

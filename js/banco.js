@@ -64,7 +64,10 @@ export const lerLoja = () => chamar('espadilha_loja');
 export const comprarItem = (id) => naFila(async () => guardar(await chamar('espadilha_comprar', { p_item: id })));
 export const usarItem = (id) => naFila(async () => guardar(await chamar('espadilha_usar', { p_item: id })));
 
-/** Etapas do passe do mês e quanto XP cada jogo dá. */
+/** Entrega o prêmio de todos os níveis já alcançados. O banco não entrega o mesmo duas vezes. */
+export const pegarNivel = () => naFila(async () => guardar(await chamar('espadilha_pegar_nivel')));
+
+/** Etapas do passe do mês, itens de nível e quanto XP cada jogo dá. */
 export const lerPasse = () => chamar('espadilha_passe');
 /** Entrega todas as etapas já alcançadas. O banco não entrega a mesma duas vezes. */
 export const pegarPasse = () => naFila(async () => guardar(await chamar('espadilha_pegar_passe')));

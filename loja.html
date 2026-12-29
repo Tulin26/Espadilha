@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/itens.css">
+  <link rel="stylesheet" href="css/festa.css">
   <link rel="stylesheet" href="css/loja.css">
 </head>
 <body data-pagina="loja">
@@ -26,16 +27,19 @@
       <h2>Fichas</h2>
       <div class="fichas-gratis">
         <article>
+          <span class="desenho-ficha" id="desenho-recarga" aria-hidden="true"></span>
           <h3>Recarga grátis</h3>
           <p>Completa seu saldo até 1.000 fichas quando ele estiver abaixo disso.</p>
           <button class="botao" type="button" id="recarregar" disabled>Recarregar</button>
         </article>
         <article>
+          <span class="desenho-ficha" id="desenho-presente" aria-hidden="true"></span>
           <h3>Presente do dia</h3>
           <p id="texto-presente"></p>
           <button class="botao" type="button" id="presente" disabled>Abrir presente</button>
         </article>
         <article>
+          <span class="desenho-ficha" id="desenho-passe" aria-hidden="true"></span>
           <h3>Passe do mês</h3>
           <p id="texto-passe"></p>
           <a class="botao" href="passe.html">Ver o passe</a>

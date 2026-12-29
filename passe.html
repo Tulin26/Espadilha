@@ -13,29 +13,34 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/itens.css">
+  <link rel="stylesheet" href="css/festa.css">
   <link rel="stylesheet" href="css/loja.css">
   <link rel="stylesheet" href="css/passe.css">
 </head>
 <body data-pagina="passe">
   <main id="conteudo" class="passe">
     <section class="nivel">
-      <p class="nivel-carta" aria-hidden="true"><span id="nivel-numero"></span></p>
-      <div>
-        <h2 id="nivel-titulo"></h2>
-        <progress id="nivel-barra" aria-labelledby="nivel-titulo"></progress>
-        <p id="nivel-texto"></p>
+      <div class="nivel-agora">
+        <div id="nivel-carta"></div>
+        <div>
+          <h2 id="nivel-titulo"></h2>
+          <progress id="nivel-barra" aria-labelledby="nivel-titulo"></progress>
+          <p id="nivel-texto"></p>
+          <button class="botao" type="button" id="pegar-nivel" hidden></button>
+        </div>
       </div>
+      <ol class="marcos" id="marcos" aria-label="Patentes e itens de nível"></ol>
     </section>
 
     <section class="passe-mes">
       <div class="passe-topo">
         <div>
           <h1 id="passe-titulo">Passe do mês</h1>
+          <p id="passe-prazo"></p>
           <p id="passe-texto"></p>
         </div>
         <button class="botao" type="button" id="pegar" disabled></button>
       </div>
-      <p class="passe-recado" id="recado" role="status"></p>
       <ol class="etapas" id="etapas"></ol>
       <p class="passe-regra">O passe é de graça e recomeça todo dia 1º. O que você não pegar até lá se perde, mas o nível e os itens continuam seus.</p>
     </section>

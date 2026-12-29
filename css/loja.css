@@ -1,6 +1,5 @@
-/* Página da loja: as fichas grátis e três prateleiras, com amostras do item como ele aparece no jogo.
-   As amostras também são usadas em passe.html. */
-.loja { display: grid; align-content: start; gap: 28px; max-width: 1080px; padding: clamp(20px, 3vw, 36px); }
+/* Página da loja: as fichas grátis e três prateleiras. As amostras dos itens ficam em itens.css. */
+.loja { display: grid; align-content: start; gap: 28px; width: 100%; max-width: 1180px; margin-inline: auto; padding: clamp(20px, 3vw, 36px); }
 .loja h1 { margin-bottom: 8px; font-size: clamp(2.2rem, 4vw, 3rem); }
 .loja header p { max-width: 62ch; color: var(--texto-suave); }
 .loja-prateleiras { display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px; }
@@ -9,33 +8,42 @@
 .prateleira { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
 
 .fichas-gratis { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
-.fichas-gratis article { display: grid; grid-template-rows: auto 1fr auto; gap: 6px; padding: 18px; border-radius: var(--raio); background: var(--noite-clara); }
-.fichas-gratis h3 { font: 700 1.1rem/1.3 var(--letra); }
+.fichas-gratis article { display: grid; grid-template: 'desenho titulo' auto 'desenho texto' 1fr 'botao botao' auto / 84px 1fr; gap: 2px 14px; padding: 18px; border-radius: var(--raio); background: var(--noite-clara); }
+.desenho-ficha { grid-area: desenho; align-self: center; }
+.desenho-ficha svg { display: block; width: 84px; max-height: 76px; }
+.fichas-gratis .botao { grid-column: 1 / -1; margin-top: 8px; }
+.fichas-gratis h3 { align-self: end; font: 700 1.1rem/1.3 var(--letra); }
 .fichas-gratis p { margin-bottom: 8px; color: var(--texto-suave); font-size: .95rem; }
 
-.item { display: grid; grid-template-rows: 170px auto auto 1fr; gap: 2px; padding: 10px 10px 14px; border-radius: var(--raio); background: var(--noite-clara); }
+.item { position: relative; display: grid; grid-template-rows: 176px auto auto 1fr; gap: 2px; padding: 10px 10px 14px; border-radius: var(--raio); background: var(--noite-clara); }
+.item .amostra > * { transition: transform .3s cubic-bezier(.2, .9, .3, 1.4); }
+.item:hover .amostra .carta:first-child { transform: translateX(-38px) rotate(-16deg); }
+.item:hover .amostra .carta:last-child { transform: translateX(38px) rotate(14deg); }
+.item:hover .amostra svg { transform: translate(6px, -6px) rotate(-6deg); }
+.selo { position: absolute; top: 4px; left: 4px; z-index: 1; padding: 2px 11px; border-radius: 8px; background: var(--creme); color: var(--noite); font-size: .8rem; font-weight: 800; transform: rotate(-4deg); box-shadow: 0 2px 0 #0004; }
+.item > .selo { margin: 0; }
 .item > :not(.amostra) { margin-inline: 6px; }
 .item h3 { margin-top: 8px; font: 700 1.1rem/1.3 var(--letra); }
 .item-preco { color: var(--texto-suave); font-size: .92rem; }
 .item .botao { align-self: end; margin-top: 8px; }
-.item .botao:disabled { opacity: .75; }
 .item.em-uso { box-shadow: 0 0 0 3px var(--gema); }
 
-.amostra { display: grid; place-items: center; overflow: hidden; border-radius: 10px; background: var(--noite); }
-.amostra .carta { --l: 88px; grid-area: 1 / 1; }
-.amostra .carta:first-child { transform: translateX(-26px) rotate(-10deg); }
-.amostra .carta:last-child { transform: translateX(26px) rotate(8deg); }
-.amostra-mesa { background: var(--mesa-desenho), var(--mesa-cor); box-shadow: inset 0 0 0 6px var(--mesa-borda), inset 0 0 0 8px #ffffff2b; }
-.amostra-mesa .carta { --l: 58px; }
-.amostra-aviao { background: var(--estampa), var(--azul); }
-.amostra-aviao svg { width: 74%; }
+/* Janela de compra */
+.compra { width: min(420px, calc(100vw - 24px)); }
+.compra h2 { font-size: 1.9rem; }
+.compra .amostra { height: 190px; margin: 6px 0 16px; }
+.compra dl { display: grid; gap: 6px; margin: 0 0 18px; padding: 12px 16px; border-radius: 12px; background: #11154a99; text-align: left; }
+.compra dl div { display: flex; justify-content: space-between; }
+.compra dd { margin: 0; font-weight: 700; }
+.compra .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 @media (max-width: 560px) {
   .prateleira { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .item { grid-template-rows: 128px auto auto 1fr; padding: 7px 7px 10px; }
-  .item > :not(.amostra) { margin-inline: 3px; }
+  .item > :not(.amostra, .selo) { margin-inline: 3px; }
   .item h3 { font-size: 1rem; }
   .item .botao { padding-inline: 4px; font-size: .88rem; }
-  .amostra .carta { --l: 64px; }
-  .amostra-mesa .carta { --l: 46px; }
+  .item .amostra { min-height: 0; }
+  .item .amostra .carta { --l: 64px; }
+  .item .amostra-mesa .carta { --l: 42px; }
 }

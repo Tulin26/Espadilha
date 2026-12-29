@@ -94,24 +94,29 @@ Como funciona por dentro:
 
 - o dia vem do relógio do banco, no horário de Brasília, então mudar a hora do celular não adianta;
 - cada compra confere o saldo e grava o item na mesma operação, e repetir o pedido não cobra nem paga duas vezes;
-- cada item é uma classe de `css/itens.css` com variáveis de cor e estampa. As classes em uso ficam no `<body>`.
+- cada item é uma classe de `css/itens.css` com variáveis de cor e estampa. As classes em uso ficam no `<body>`;
+- os desenhos dos versos e das toalhas são arquivos SVG em `img/itens/`, com o mesmo nome do item. As estampas dos aviões ficam em `js/desenhos.js`.
 
-Para criar um item, acrescente uma linha na tabela `espadilha_itens` e uma classe com o mesmo nome em `css/itens.css`.
+Para criar um item, acrescente uma linha na tabela `espadilha_itens`, uma classe com o mesmo nome em `css/itens.css` e o desenho em `img/itens/`.
 
 ## Nível e passe do mês
 
 Cada rodada terminada dá XP: 25 no Truco, 10 no Poker e 5 nos outros jogos. Vale ganhar ou perder, com qualquer aposta, para ninguém precisar apostar alto para subir.
 
-- **Nível:** nunca zera. Cada nível pede 100 XP a mais que o anterior (100, 200, 300...). Aparece no topo e ao lado do nome nas mesas online.
+- **Nível:** nunca zera. Cada nível pede 100 XP a mais que o anterior (100, 200, 300...). Aparece no topo e ao lado do nome nas mesas online. Cada nível novo dá 200 fichas vezes o número do nível (400 no 2, 600 no 3), e os níveis 5, 10, 15 e 20 dão também um item.
+- **Patente:** o nome do nível, tirado das manilhas do truco, da mais fraca para a mais forte: Pica-fumo (1), Espadilha (5), Copeta (10) e Zap (15). Fica em `js/regras/nivel.js`.
 - **Passe:** 20 etapas de 100 XP, de graça. Cada etapa entrega de 300 a 2.200 fichas, e as etapas 5, 10, 15 e 20 trazem um item exclusivo. No dia 1º de cada mês ele recomeça.
 
 Quem soma o XP é um gatilho (trigger) do banco: ele roda sozinho quando uma aposta é encerrada, então vale do mesmo jeito para os jogos contra o computador e para as mesas online. Os valores ficam nas primeiras funções de `supabase/passe.sql`.
+
+Quando a pessoa sobe de nível, `js/festa.js` mostra a faixa com a carta virando. Quando ela ganha um item, o mesmo arquivo abre a janela que revela o prêmio. As animações são só CSS (`css/festa.css`) e ficam paradas para quem pede menos movimento no aparelho.
 
 ## Organização
 
 ```
 *.html              uma página para cada tela
-css/                base (tudo), inicio, jogos, loja, passe e itens (visual dos itens da loja)
+css/                base (tudo), inicio, jogos, loja, passe, festa (comemorações) e itens (visual dos itens)
+img/itens/          desenhos dos versos de carta e das toalhas
 js/regras/          regras dos jogos, sem mexer na tela
 js/telas/           uma por página: lê os cliques e mostra o resultado
 js/config.js        endereço e chave pública do Supabase
@@ -119,6 +124,7 @@ js/supabase.js      conexão com o Supabase
 js/contas.js        cadastro, login e sair
 js/banco.js         saldo, apostas, histórico, presente e compras
 js/presente.js      janela do presente do dia
+js/festa.js         subida de nível e janela do prêmio
 js/telas/passe.js   nível e passe do mês
 js/mesas.js         conversa com as mesas online
 js/armazenamento.js lembranças do navegador (últimos voos e visual em uso)
