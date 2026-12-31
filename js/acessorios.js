@@ -47,6 +47,12 @@ const ENCAIXES = {
 /** O retrato inteiro diminui um pouco para a copa do chapéu e o que vai no pescoço não serem cortados pela moldura. */
 const RECUOS = { cabeca: 'translate(9 16) scale(.82)', pescoco: 'translate(9 1) scale(.82)', ambos: 'translate(14 15) scale(.72)' };
 
+/** Na foto, a pessoa encaixa o próprio rosto nesta medida (js/ajuste-foto.js), um pouco menor para sobrar espaço para o chapéu. */
+const NA_FOTO = 'translate(0 5)';
+
+/** Os acessórios que vão por cima da foto. */
+export const vestirFoto = (acessorios) => `<g transform="${NA_FOTO}">${LUGARES_DO_CORPO.map(({ tipo }) => ACESSORIOS[acessorios[tipo]] ?? '').join('')}</g>`;
+
 /** Junta o retrato e os acessórios. "desenho" recebe o que tirar: óculos e chapéu do próprio retrato dão lugar aos da pessoa. */
 export function vestirRetrato(desenho, retrato, acessorios) {
   const partes = LUGARES_DO_CORPO.map(({ tipo }) => {

@@ -7,11 +7,24 @@ export const PALPITE_PAGA = 1.9;
 export const PALPITE_MAXIMO = 500;
 const PARTE_DA_CORRETORA = 0.01;
 
+/** Taxa do cofre, em % por hora: começa na mínima, sobe a cada depósito e desce a cada retirada. */
+export const COFRE = { minima: 1, maxima: 3, passo: 0.1, deposito: 10, rendeAte: 100000 };
+
 /** Quantas fichas dá para trocar: só o que passa da recarga grátis, de 10 em 10. */
 export const fichasParaTrocar = (saldo) => Math.max(0, Math.floor((saldo - SALDO_INICIAL) / FICHAS_POR_CONTO) * FICHAS_POR_CONTO);
 
 /** Quantos contos inteiros a pessoa consegue transformar de volta em fichas. */
 export const contosParaTrocar = (dinheiro) => Math.floor(dinheiro);
+
+/** A taxa depois de guardar (valor positivo) ou tirar (negativo). "sobra" é quanto fica no cofre. */
+export function taxaDepois(taxa, valor, sobra) {
+  if (sobra <= 0) return COFRE.minima;
+  if (valor < 0) return Math.max(arredondar(taxa - COFRE.passo), COFRE.minima);
+  return valor >= COFRE.deposito ? Math.min(arredondar(taxa + COFRE.passo), COFRE.maxima) : taxa;
+}
+
+/** Quanto o cofre paga na próxima hora. */
+export const rendePorHora = (guardado, taxa) => arredondar((Math.min(guardado, COFRE.rendeAte) * taxa) / 100);
 
 /** Preço de compra de uma quantidade de ações. */
 export const custoDaCompra = (preco, quantidade) => arredondar(preco * quantidade);
@@ -19,8 +32,8 @@ export const custoDaCompra = (preco, quantidade) => arredondar(preco * quantidad
 /** O que sobra ao vender, já sem a parte da corretora. */
 export const valorDaVenda = (preco, quantidade) => arredondar(preco * quantidade * (1 - PARTE_DA_CORRETORA));
 
-/** Lucro (ou prejuízo) se a pessoa vendesse tudo agora. */
-export const lucroDaPosicao = ({ preco, quantidade, custo }) => arredondar(valorDaVenda(preco, quantidade) - custo);
+/** Lucro (ou prejuízo) se a pessoa vendesse agora. Sem dizer quantas, conta todas. */
+export const lucroDaPosicao = ({ preco, quantidade, custo }, quantas = quantidade) => arredondar(valorDaVenda(preco, quantas) - (quantidade ? (custo * quantas) / quantidade : 0));
 
 /** Quanto o preço mudou do começo ao fim da série, em porcentagem. */
 export function variacao(serie) {

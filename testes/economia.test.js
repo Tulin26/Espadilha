@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
-  FICHAS_POR_CONTO, PALPITE_MAXIMO, PALPITE_PAGA, custoDaCompra, fichasParaTrocar, lucroDaPosicao, pontosDoGrafico, valorDaVenda, variacao,
+  COFRE, FICHAS_POR_CONTO, PALPITE_MAXIMO, PALPITE_PAGA, custoDaCompra, fichasParaTrocar, lucroDaPosicao, pontosDoGrafico, rendePorHora, taxaDepois,
+  valorDaVenda, variacao,
 } from '../js/regras/economia.js';
 
 const sql = readFileSync(new URL('../supabase/economia.sql', import.meta.url), 'utf8');
@@ -16,6 +17,26 @@ test('comprar e vender pelo mesmo preço perde só a parte da corretora', () => 
   assert.equal(valorDaVenda(40, 10), 396);
   assert.equal(lucroDaPosicao({ preco: 40, quantidade: 10, custo: 400 }), -4);
   assert.equal(lucroDaPosicao({ preco: 0, quantidade: 0, custo: 0 }), 0);
+});
+
+test('vender só uma parte conta só a parte do custo', () => {
+  assert.equal(lucroDaPosicao({ preco: 50, quantidade: 10, custo: 400 }, 5), 47.5);
+});
+
+test('a taxa do cofre sobe 0,1 por depósito, desce 0,1 por retirada e fica entre 1% e 3%', () => {
+  assert.equal(taxaDepois(1, 10, 10), 1.1);
+  assert.equal(taxaDepois(1.2, 9.99, 500), 1.2); // depósito pequeno não conta
+  assert.equal(taxaDepois(3, 1000, 2000), 3);
+  assert.equal(taxaDepois(1.5, -100, 400), 1.4);
+  assert.equal(taxaDepois(1, -100, 400), 1);
+  assert.equal(taxaDepois(2.5, -400, 0), 1); // esvaziou
+  assert.equal(taxaDepois(taxaDepois(1.5, -50, 1), 50, 51), 1.5); // tirar e pôr de novo não adianta
+});
+
+test('o cofre rende por hora só até o limite', () => {
+  assert.equal(rendePorHora(1000, 1.1), 11);
+  assert.equal(rendePorHora(COFRE.rendeAte, 3), 3000);
+  assert.equal(rendePorHora(COFRE.rendeAte * 5, 3), 3000);
 });
 
 test('a variação compara o último preço com o primeiro', () => {
@@ -36,6 +57,17 @@ test('os números da tela são os mesmos do banco', () => {
   assert.ok(sql.includes(`round(p.valor * ${PALPITE_PAGA}, 2)`));
   assert.ok(sql.includes(`valor > ${PALPITE_MAXIMO} then`));
   assert.ok(sql.includes('* 0.99, 2)'));
+  assert.ok(sql.includes(`least(p_guardado, ${COFRE.rendeAte})`));
+  assert.ok(sql.includes(`check (taxa_cofre between ${COFRE.minima} and ${COFRE.maxima})`));
+  assert.ok(sql.includes(`when valor < 0 then greatest(taxa_cofre - ${COFRE.passo}, ${COFRE.minima})`));
+  assert.ok(sql.includes(`when valor >= ${COFRE.deposito} then least(taxa_cofre + ${COFRE.passo}, ${COFRE.maxima})`));
+});
+
+test('a atualização do banco tem as mesmas funções do economia.sql', () => {
+  const atualiza = readFileSync(new URL('../supabase/atualiza-cofre-por-hora.sql', import.meta.url), 'utf8');
+  const funcoes = atualiza.split('create or replace function ').slice(1).map((texto) => texto.split(/\n\n(?=--|create|revoke)/)[0].trim());
+  assert.equal(funcoes.length, 7);
+  for (const funcao of funcoes) assert.ok(sql.includes(funcao), funcao.slice(0, 60));
 });
 
 test('todo item novo do banco tem desenho, e todo desenho está no banco', () => {

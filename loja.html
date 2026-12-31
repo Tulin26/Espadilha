@@ -31,8 +31,9 @@
         <h2>Seu lugar na mesa</h2>
         <p id="texto-foto"></p>
         <div class="seu-lugar-botoes">
-          <label class="botao" for="foto">Usar minha foto</label>
+          <label class="botao" id="escolher-foto" for="foto">Usar minha foto</label>
           <input id="foto" type="file" accept="image/*">
+          <button class="botao botao-claro" type="button" id="ajustar-foto" hidden>Ajustar foto</button>
           <button class="botao botao-claro" type="button" id="tirar-foto" hidden>Voltar para o retrato</button>
         </div>
       </div>
@@ -44,7 +45,7 @@
     </section>
     <section class="provador" aria-labelledby="provador-titulo">
       <h2 id="provador-titulo">Monte seu personagem</h2>
-      <p id="aviso-foto" hidden>Você está usando sua foto. Os acessórios aparecem só no retrato.</p>
+      <p id="aviso-foto" hidden>Tudo aqui aparece também na sua foto. Se um acessório ficar torto, toque em “Ajustar foto”.</p>
       <div id="guarda-roupa"></div>
     </section>
     <nav class="corredor" id="corredor" aria-label="Prateleiras"></nav>

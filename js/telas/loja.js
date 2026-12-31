@@ -1,12 +1,13 @@
 // Tela da loja. Preços e donos vêm do banco (supabase/economia.sql), e o visual está em css/itens.css e js/retratos.js.
 import { LUGARES_DO_CORPO } from '../acessorios.js';
+import { ajustarFoto } from '../ajuste-foto.js';
 import { gravar, ler } from '../armazenamento.js';
 import { comprarItem, lerCarteira, lerLoja, mostrarFoto, recarregarFichas, tirarAcessorio, usarItem } from '../banco.js';
 import { cadeira, meuVisual } from '../cadeiras.js';
 import { PRESENTE, amostraDoItem, fichasEmpilhadas } from '../desenhos.js';
 import { montarPagina } from '../layout.js';
 import { SALDO_INICIAL, arredondar } from '../regras/carteira.js';
-import { PADRAO, prepararFoto, rosto } from '../retratos.js';
+import { PADRAO, desenhoDaCadeira, rosto } from '../retratos.js';
 import { achar, avisar, criar, emContos, fichas } from '../util.js';
 
 const PRATELEIRAS = [
@@ -39,7 +40,8 @@ function desenharFichas({ saldo, presente, passe }) {
 function desenharLugar({ saldo, dinheiro }) {
   achar('#vitrine').replaceChildren(cadeira('Você', { eu: true }));
   const { foto } = meuVisual();
-  achar('#tirar-foto').hidden = !foto;
+  achar('#tirar-foto').hidden = achar('#ajustar-foto').hidden = !foto;
+  achar('#escolher-foto').textContent = foto ? 'Trocar foto' : 'Usar minha foto';
   achar('#texto-foto').textContent = !foto ? 'Use um retrato da loja ou a sua própria foto. Você escolhe quem pode ver.'
     : ler('foto-na-mesa') ? 'Sua foto aparece para quem estiver na mesma mesa online.' : 'Só você vê a sua foto. Nas mesas online, os outros veem o seu retrato.';
   achar('#bolso-fichas').textContent = fichas(saldo);
@@ -48,24 +50,29 @@ function desenharLugar({ saldo, dinheiro }) {
 
 /** Guarda-roupa: o que a pessoa já tem, para trocar com um toque e ver na hora. */
 function desenharGuardaRoupa(visual) {
-  const { foto, ...sem } = meuVisual();
-  const opcao = (nome, usa, prova, acao) => criar('button', {
+  const { foto, retrato } = meuVisual();
+  const opcao = (nome, usa, desenho, acao) => criar('button', {
     classe: 'roupa', type: 'button', 'aria-label': nome, title: nome, 'aria-pressed': String(usa), 'data-roupa': nome, onclick: acao,
-  }, rosto({ retrato: sem.retrato, ...prova }), criar('span', { texto: nome }));
+  }, desenho, criar('span', { texto: nome }));
   const comFoco = document.activeElement?.dataset.roupa;
+  const provar = (tipo, id) => {
+    if (tipo === 'cadeira') return criar('div', { html: desenhoDaCadeira(id) });
+    return rosto(tipo === 'retrato' ? { retrato: id } : { retrato, foto, [tipo]: id }); // na foto, se for ela que está em uso
+  };
   const fila = (tipo, nome) => {
     const meus = itens.filter((item) => item.tipo === tipo && item.tem);
     return criar('div', { role: 'group', 'aria-label': nome },
       criar('h3', {}, nome, criar('a', { href: `#prateleira-${tipo}`, texto: 'Ver mais', 'aria-label': `Ver mais na loja: ${nome}` })),
       criar('div', { classe: 'roupas' },
-        ehAcessorio(tipo) && opcao('Nada', !visual[tipo], {}, () => visual[tipo] && tirar(tipo)),
+        tipo === 'retrato' && foto && opcao('Sua foto', true, rosto({ foto }), ajustarDeNovo),
+        ehAcessorio(tipo) && opcao('Nada', !visual[tipo], provar(tipo), () => visual[tipo] && tirar(tipo)),
         ...meus.map((item) => {
           const usa = estaEmUso(item, visual);
-          return opcao(item.nome, usa, { [tipo]: item.id }, () => !usa && usar(item));
+          return opcao(item.nome, usa, provar(tipo, item.id), () => !usa && usar(item));
         })));
   };
   const rolagens = [...document.querySelectorAll('.roupas')].map((lista) => lista.scrollLeft);
-  achar('#guarda-roupa').replaceChildren(fila('retrato', 'Personagem'), ...[...LUGARES_DO_CORPO].reverse().map(({ tipo, nome }) => fila(tipo, nome)));
+  achar('#guarda-roupa').replaceChildren(fila('retrato', 'Personagem'), ...[...LUGARES_DO_CORPO].reverse().map(({ tipo, nome }) => fila(tipo, nome)), fila('moldura', 'Moldura'), fila('cadeira', 'Cadeira'));
   document.querySelectorAll('.roupas').forEach((lista, i) => { lista.scrollLeft = rolagens[i] ?? 0; }); // continua onde a pessoa estava
   achar('#aviso-foto').hidden = !foto;
   if (comFoco) achar(`[data-roupa="${comFoco}"]`)?.focus({ preventScroll: true });
@@ -75,11 +82,9 @@ function desenharGuardaRoupa(visual) {
 const usar = (item) => enviar(async () => {
   if (item.tipo === 'retrato') await tirarFoto();
   await usarItem(item.id);
-}, recadoDoUso(item, 'está em uso'));
+}, `“${item.nome}” está em uso.`);
 
 const tirar = (tipo) => enviar(() => tirarAcessorio(tipo), 'Acessório guardado. Ele continua seu.');
-
-const recadoDoUso = ({ nome, tipo }, texto) => `“${nome}” ${texto}.${ehAcessorio(tipo) && ler('foto') ? ' Ele só aparece no retrato: na sua foto, não.' : ''}`;
 
 /** Quanto a pessoa tem na moeda do item, e o preço por extenso. */
 const naMoeda = ({ moeda }) => (moeda === 'contos' ? lerCarteira().dinheiro : lerCarteira().saldo);
@@ -182,7 +187,7 @@ function comprar(item) {
         enviar(async () => {
           await comprarItem(item.id);
           if (item.tipo === 'retrato') await tirarFoto();
-        }, recadoDoUso(item, 'é seu e já está em uso'));
+        }, `“${item.nome}” é seu e já está em uso.`);
       } })),
     criar('p', { classe: 'presente-regra', texto: `${item.moeda === 'contos' ? 'Contos são dinheiro' : 'São fichas'} de mentira. A compra não pode ser desfeita.` }));
   janela.addEventListener('close', () => janela.remove());
@@ -212,11 +217,10 @@ function escolherQuemVe(foto) {
       guardarFoto(foto, naMesa);
     }, naMesa ? 'Sua foto já aparece para quem estiver na mesma mesa.' : 'Sua foto está pronta. Só você vê.');
   };
-  const { retrato, moldura } = meuVisual();
   const janela = criar('dialog', { classe: 'janela quem-ve', 'aria-labelledby': 'quem-ve-titulo' },
     criar('button', { classe: 'janela-fechar', type: 'button', texto: '×', 'aria-label': 'Fechar sem usar a foto', onclick: () => janela.close() }),
     criar('h2', { id: 'quem-ve-titulo', texto: 'Quem pode ver?' }),
-    rosto({ retrato, moldura, foto }),
+    rosto({ ...meuVisual(), foto }),
     criar('div', { classe: 'quem-ve-opcoes' },
       criar('button', { classe: 'botao', type: 'button', onclick: () => escolher(true) }, 'Todos na mesa', criar('small', { texto: 'Quem jogar online com você vê. A foto fica guardada na sua conta.' })),
       criar('button', { classe: 'botao botao-claro', type: 'button', onclick: () => escolher(false) }, 'Só eu', criar('small', { texto: 'Fica neste aparelho. Os outros veem o seu retrato.' }))),
@@ -224,6 +228,20 @@ function escolherQuemVe(foto) {
   janela.addEventListener('close', () => janela.remove());
   document.body.append(janela);
   janela.showModal();
+}
+
+/** Encaixa de novo a foto que já está em uso. Quem podia ver continua podendo. */
+async function ajustarDeNovo() {
+  try {
+    const guardada = await (await fetch(ler('foto'))).blob();
+    await ajustarFoto(guardada, meuVisual(), (foto) => enviar(async () => {
+      const naMesa = ler('foto-na-mesa');
+      if (naMesa) await mostrarFoto(foto);
+      guardarFoto(foto, Boolean(naMesa));
+    }, 'Foto ajustada.'));
+  } catch (erro) {
+    avisar(erro.message);
+  }
 }
 
 /** Faz o pedido, busca a loja de novo e conta o que aconteceu. */
@@ -256,11 +274,12 @@ if (await montarPagina({ exigeLogin: true })) {
       evento.target.value = ''; // deixa escolher a mesma foto de novo
       if (!arquivo) return;
       try {
-        escolherQuemVe(await prepararFoto(arquivo));
+        await ajustarFoto(arquivo, meuVisual(), escolherQuemVe);
       } catch (erro) {
         avisar(erro.message);
       }
     });
+    achar('#ajustar-foto').addEventListener('click', ajustarDeNovo);
     achar('#tirar-foto').addEventListener('click', () => enviar(tirarFoto, 'Você voltou para o retrato.'));
     window.addEventListener('rosto', desenhar); // a foto da conta pode chegar depois da página
     achar('#recarregar').addEventListener('click', () => enviar(recarregarFichas, `Pronto: você tem ${fichas(SALDO_INICIAL)} fichas de novo.`));

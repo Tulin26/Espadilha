@@ -49,7 +49,7 @@
 /* ---------- Guarda-roupa ---------- */
 .provador { padding: clamp(16px, 2.6vw, 26px); border-radius: 20px; background: var(--cartao); box-shadow: var(--fio); }
 .provador > p { margin: -8px 0 14px; color: var(--gema); font-weight: 700; }
-#guarda-roupa { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; }
+#guarda-roupa { --cadeira: #9c2a1c; --madeira: #5e3014; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; }
 #guarda-roupa h3 { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 700 1.05rem/1.3 var(--letra); }
 #guarda-roupa a { display: grid; align-items: center; min-height: 40px; color: var(--gema); font-size: .95rem; }
 .roupas { display: flex; gap: 8px; padding: 4px; margin-inline: -4px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #ffffff40 #0000; }
@@ -57,6 +57,7 @@
 .roupa:hover { background: #0d0f30; }
 .roupa[aria-pressed=true] { background: #0d0f30; box-shadow: 0 0 0 3px var(--gema); }
 .roupa .rosto { width: 68px; }
+.roupa .cadeira-fundo { width: 64px; margin: 1px auto; }
 .roupa span { font-size: .82rem; font-weight: 600; }
 
 /* Janela de compra */

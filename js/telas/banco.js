@@ -1,183 +1,144 @@
-// Tela do banco: câmbio, cofre e mercado. Quem faz as contas de verdade é o banco de dados (supabase/economia.sql).
-// Aqui a pessoa vê quanto vai dar antes de confirmar, com as contas de js/regras/economia.js.
-import { abrirBanco, guardarNoCofre, negociar, palpitar, trocarFichas } from '../banco.js';
+// Tela do banco, com um assunto em cada aba: trocar, cofre, ações (js/telas/mercado.js) e extrato.
+// Quem faz as contas de verdade é o banco de dados (supabase/economia.sql). Aqui a pessoa vê quanto vai dar
+// antes de confirmar, com as contas de js/regras/economia.js.
+import { abrirBanco, guardarNoCofre, trocarFichas } from '../banco.js';
 import { MACO_DE_CONTOS } from '../desenhos.js';
 import { montarPagina } from '../layout.js';
-import {
-  FICHAS_POR_CONTO, PALPITE_PAGA, contosParaTrocar, custoDaCompra, fichasParaTrocar, lucroDaPosicao, pontosDoGrafico, valorDaVenda, variacao,
-} from '../regras/economia.js';
 import { arredondar } from '../regras/carteira.js';
-import { criarSVG } from '../tracos.js';
+import { COFRE, FICHAS_POR_CONTO, contosParaTrocar, fichasParaTrocar, rendePorHora, taxaDepois, valorDaVenda } from '../regras/economia.js';
 import { achar, avisar, comSinal, contarAte, criar, emContos, emFichas, fichas } from '../util.js';
+import { desenharMercado, desenharPalpites } from './mercado.js';
 
-const VALORES_DO_PALPITE = [5, 20, 100, 500];
+const ABAS = ['trocar', 'cofre', 'acoes', 'extrato'];
 const formatoHora = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-const formatoPreco = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const porcento = (taxa) => `${fichas(taxa)}%`;
 
 let banco = null;
-let proximoPreco = 0; // quando os preços mudam, no relógio deste aparelho
-let ocupado = false;
-let ida = true; // câmbio: true troca fichas por contos
-let aberta = null; // ação com os detalhes à mostra
-let quantidade = 1;
-let valorDoPalpite = VALORES_DO_PALPITE[0];
+let proximaBusca = 0; // quando o preço muda ou o cofre paga, no relógio deste aparelho
+let ocupado = false; // true enquanto um pedido da pessoa está no caminho
+let buscando = false;
+let ida = true; // troca: true vai de fichas para contos
+let guardando = true; // cofre: true guarda, false tira
 
-// ---------- Conta e balcões ----------
+// ---------- Abas ----------
+
+function abrirAba(nome) {
+  for (const aba of ABAS) {
+    const aberta = aba === nome;
+    achar(`#${aba}`).hidden = !aberta;
+    achar(`#aba-${aba}`).setAttribute('aria-selected', String(aberta));
+    achar(`#aba-${aba}`).tabIndex = aberta ? 0 : -1;
+  }
+}
+
+function ligarAbas() {
+  ABAS.forEach((nome, i) => {
+    const botao = achar(`#aba-${nome}`);
+    botao.addEventListener('click', () => {
+      abrirAba(nome);
+      history.replaceState(null, '', `#${nome}`); // recarregar a página volta na mesma aba
+    });
+    botao.addEventListener('keydown', ({ key }) => {
+      const passo = { ArrowRight: 1, ArrowLeft: -1 }[key];
+      if (!passo) return;
+      const vizinha = achar(`#aba-${ABAS[(i + passo + ABAS.length) % ABAS.length]}`);
+      vizinha.focus();
+      vizinha.click();
+    });
+  });
+  const pedida = location.hash.slice(1);
+  const temContos = banco.dinheiro + banco.guardado > 0 || banco.acoes.some((acao) => acao.quantidade);
+  abrirAba(ABAS.includes(pedida) ? pedida : temContos ? 'cofre' : 'trocar');
+}
+
+// ---------- Desenho ----------
 
 function desenhar() {
-  const emAcoes = banco.acoes.reduce((soma, acao) => soma + valorDaVenda(acao.preco, acao.quantidade), 0);
+  const emAcoes = arredondar(banco.acoes.reduce((soma, acao) => soma + valorDaVenda(acao.preco, acao.quantidade), 0));
   contarAte(achar('#total'), arredondar(banco.dinheiro + banco.guardado + emAcoes));
   achar('#na-mao').textContent = fichas(banco.dinheiro);
   achar('#no-cofre').textContent = fichas(banco.guardado);
-  achar('#em-acoes').textContent = fichas(arredondar(emAcoes));
-  achar('#rende').textContent = emContos(banco.rende);
-  desenharCambio();
-  achar('#acoes').replaceChildren(...banco.acoes.map(linhaDaAcao));
-  desenharPalpites();
-  achar('#extrato').replaceChildren(...(banco.extrato.length ? banco.extrato.map(({ texto, valor, data }) => criar('li', {},
+  achar('#em-acoes').textContent = fichas(emAcoes);
+  desenharTroca();
+  desenharCofre();
+  desenharMercado(banco, { ocupado, enviar });
+  desenharPalpites(banco);
+  achar('#movimentos').replaceChildren(...(banco.extrato.length ? banco.extrato.map(({ texto, valor, data }) => criar('li', {},
     criar('span', { texto }, criar('small', { texto: formatoHora.format(new Date(data)) })),
     criar('strong', { classe: valor > 0 ? 'ganhou' : 'perdeu', texto: comSinal(valor) }))) : [criar('li', { classe: 'vazio', texto: 'Nada por aqui ainda. Comece trocando fichas por contos.' })]));
 }
 
-function desenharCambio() {
-  const limite = ida ? fichasParaTrocar(banco.saldo) : contosParaTrocar(banco.dinheiro);
-  const valor = Number(achar('#cambio-valor').value);
-  for (const botao of document.querySelectorAll('[data-lado]')) botao.setAttribute('aria-pressed', String((botao.dataset.lado === 'ida') === ida));
-  achar('#cambio-rotulo').textContent = ida ? 'Quantas fichas' : 'Quantos contos';
+/** O máximo que cabe em cada campo, usado pelos botões Metade e Tudo. */
+const limites = {
+  'cambio-valor': () => (ida ? fichasParaTrocar(banco.saldo) : contosParaTrocar(banco.dinheiro)),
+  'cofre-valor': () => (guardando ? banco.dinheiro : banco.guardado),
+};
+const valorDo = (campo) => achar(`#${campo}`).valueAsNumber || 0;
+
+function desenharTroca() {
+  const limite = limites['cambio-valor']();
+  const valor = valorDo('cambio-valor');
+  achar('#trocar h2').textContent = ida ? 'Trocar fichas por contos' : 'Trocar contos por fichas';
+  achar('#cambio-de').textContent = ida ? 'fichas' : 'contos';
+  achar('#cambio-para').textContent = ida ? 'contos' : 'fichas';
+  achar('#cambio-recebe').textContent = fichas(ida ? valor / FICHAS_POR_CONTO : valor * FICHAS_POR_CONTO);
   achar('#cambio-valor').step = ida ? FICHAS_POR_CONTO : 1;
   achar('#cambio-valor').max = limite;
   achar('#cambio-ir').disabled = ocupado || limite === 0;
-  achar('#cambio-tudo').disabled = limite === 0;
-  if (limite === 0) achar('#cambio-conta').textContent = ida ? `Você tem ${emFichas(banco.saldo)}. Passe de 1.000 para poder trocar.` : 'Você não tem contos inteiros na mão.';
-  else if (valor > 0) achar('#cambio-conta').textContent = ida ? `Você recebe ${emContos(valor / FICHAS_POR_CONTO)}.` : `Você recebe ${emFichas(valor * FICHAS_POR_CONTO)}.`;
-  else achar('#cambio-conta').textContent = `Dá para trocar até ${ida ? emFichas(limite) : emContos(limite)}.`;
+  achar('#cambio-conta').textContent = ida
+    ? limite === 0 ? `Você tem ${emFichas(banco.saldo)}. As primeiras 1.000 ficam para jogar: ganhe mais e troque o que passar.`
+      : `Você tem ${emFichas(banco.saldo)} e pode trocar até ${fichas(limite)}. As primeiras 1.000 ficam para jogar.`
+    : limite === 0 ? 'Você não tem contos inteiros na mão.' : `Você pode trocar até ${emContos(limite)}.`;
 }
 
-function desenharPalpites() {
-  const situacao = ({ valor, final, retorno, falta }) => {
-    if (retorno === null) return ['', falta > 0 ? `Fecha em ${Math.ceil(falta / 60)} min` : 'Fechando'];
-    if (retorno === valor) return ['', `Empatou em ${formatoPreco.format(final)}, voltou ${emContos(valor)}`];
-    return retorno > 0 ? ['ganhou', `Acertou, +${fichas(arredondar(retorno - valor))}`] : ['perdeu', `Errou, −${fichas(valor)}`];
-  };
-  achar('#palpites').replaceChildren(...(banco.palpites.length ? banco.palpites.map((palpite) => {
-    const [classe, texto] = situacao(palpite);
-    return criar('li', {},
-      criar('span', { texto: `${palpite.acao} ${palpite.direcao === 'sobe' ? '▲ sobe' : '▼ desce'}` }, criar('small', { texto: `${emContos(palpite.valor)}, saindo de ${formatoPreco.format(palpite.antes)}` })),
-      criar('strong', { classe, texto }));
-  }) : [criar('li', { classe: 'vazio', texto: 'Abra uma empresa no mercado e diga se o preço sobe ou desce.' })]));
+function desenharCofre() {
+  const { guardado, dinheiro, taxa, rende } = banco;
+  const limite = limites['cofre-valor']();
+  const valor = valorDo('cofre-valor');
+  achar('#guardado').textContent = emContos(guardado);
+  achar('#taxa').textContent = `${porcento(taxa)} por hora`;
+  achar('#rende').replaceChildren(...(guardado > 0
+    ? [`+${emContos(rende)} em `, criar('span', { 'data-fim': banco.pagaEm, texto: '…' })] : ['Guarde contos para começar']));
+  achar('#escada').style.width = `${((taxa - COFRE.minima) / (COFRE.maxima - COFRE.minima)) * 100}%`;
+  for (const botao of document.querySelectorAll('[data-cofre]')) botao.setAttribute('aria-pressed', String((botao.dataset.cofre === 'guardar') === guardando));
+  achar('#cofre-valor').max = limite;
+  achar('#cofre-ir').textContent = guardando ? 'Guardar' : 'Tirar';
+  achar('#cofre-ir').disabled = ocupado || limite === 0;
+  achar('#cofre-conta').textContent = contaDoCofre({ guardado, dinheiro, taxa, limite, valor });
 }
 
-// ---------- Mercado ----------
-
-function mudanca(serie) {
-  const quanto = variacao(serie);
-  const [classe, seta] = quanto > 0 ? ['ganhou', '▲'] : quanto < 0 ? ['perdeu', '▼'] : ['', '='];
-  return criar('span', { classe: `mudanca ${classe}`, texto: `${seta} ${formatoPreco.format(Math.abs(quanto))}%` });
-}
-
-const caminho = (pontos) => pontos.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
-
-function linhaDaAcao(acao) {
-  const mostrando = aberta === acao.id;
-  const linha = criar('button', { classe: 'acao-linha', type: 'button', 'aria-expanded': String(mostrando), 'data-acao': acao.id, onclick: () => abrir(mostrando ? null : acao.id) },
-    criar('b', { classe: 'sigla', texto: acao.id }),
-    criar('span', { classe: 'acao-nome' }, criar('strong', { texto: acao.nome }), criar('small', { texto: acao.quantidade ? `Você tem ${fichas(acao.quantidade)}` : acao.frase })),
-    criar('span', { classe: 'risco', html: criarSVG('0 -2 100 34', `<path d="${caminho(pontosDoGrafico(acao.serie, 100, 30))}"/>`) }),
-    criar('span', { classe: 'acao-preco' }, criar('strong', { texto: formatoPreco.format(acao.preco) }), mudanca(acao.serie)));
-  return criar('li', { classe: mostrando ? 'aberta' : '' }, linha, mostrando && detalhes(acao));
-}
-
-function abrir(id) {
-  aberta = id;
-  quantidade = 1;
-  desenhar();
-  achar(`[data-acao="${id}"]`)?.focus({ preventScroll: true });
-}
-
-function detalhes(acao) {
-  const cabem = Math.min(Math.floor(banco.dinheiro / acao.preco), 100000 - acao.quantidade);
-  const campo = criar('input', { id: 'quantidade', type: 'number', inputmode: 'numeric', min: 1, step: 1, value: quantidade });
-  const comprar = criar('button', { classe: 'botao botao-menta', type: 'button', onclick: () => enviar(() => negociar(acao.id, quantidade), `Você comprou ${fichas(quantidade)} ${acao.id}.`) });
-  const vender = criar('button', { classe: 'botao botao-tomate', type: 'button', onclick: () => enviar(() => negociar(acao.id, -quantidade), `Você vendeu ${fichas(quantidade)} ${acao.id}.`) });
-  const conferir = () => { // os botões mostram o total enquanto a pessoa muda a quantidade
-    const valida = Number.isInteger(quantidade) && quantidade > 0;
-    comprar.disabled = ocupado || !valida || quantidade > cabem;
-    vender.disabled = ocupado || !valida || quantidade > acao.quantidade;
-    comprar.replaceChildren('Comprar', criar('small', { texto: valida ? emContos(custoDaCompra(acao.preco, quantidade)) : '' }));
-    vender.replaceChildren('Vender', criar('small', { texto: valida ? emContos(valorDaVenda(acao.preco, quantidade)) : '' }));
-  };
-  const mudar = (nova) => { quantidade = nova; campo.value = nova; conferir(); };
-  campo.addEventListener('input', () => { quantidade = campo.valueAsNumber; conferir(); });
-  conferir();
-
-  const lucro = lucroDaPosicao(acao);
-  const palpite = (direcao, texto, classe) => criar('button', {
-    classe: `botao ${classe}`, type: 'button', texto, disabled: ocupado || banco.dinheiro < valorDoPalpite,
-    onclick: () => enviar(() => palpitar(acao.id, direcao, valorDoPalpite), `Palpite feito: ${acao.id} ${direcao}. O resultado sai em até 10 minutos.`),
-  });
-  return criar('div', { classe: 'acao-detalhes' },
-    grafico(acao),
-    criar('div', { classe: 'acao-lados' },
-      criar('div', { classe: 'negociar' },
-        criar('p', { classe: 'posicao' }, acao.quantidade
-          ? `Você tem ${fichas(acao.quantidade)}. Se vender agora, ${lucro >= 0 ? 'lucra' : 'perde'} `
-          : `Dá para comprar até ${fichas(cabem)} com o que está na mão.`,
-        acao.quantidade > 0 && criar('strong', { classe: lucro >= 0 ? 'ganhou' : 'perdeu', texto: `${emContos(Math.abs(lucro))}.` })),
-        criar('label', { for: 'quantidade', texto: 'Quantas ações' }),
-        criar('div', { classe: 'campo-valor' }, campo,
-          criar('button', { classe: 'atalho', type: 'button', texto: '+10', onclick: () => mudar((quantidade || 0) + 10) }),
-          acao.quantidade > 0 && criar('button', { classe: 'atalho', type: 'button', texto: 'Todas', 'aria-label': 'Todas as que eu tenho', onclick: () => mudar(acao.quantidade) }),
-          cabem > 0 && criar('button', { classe: 'atalho', type: 'button', texto: 'Máx.', 'aria-label': 'O máximo que dá para comprar', onclick: () => mudar(cabem) })),
-        criar('div', { classe: 'dois' }, comprar, vender)),
-      criar('div', { classe: 'palpitar' },
-        criar('p', { texto: `Palpite rápido: quem acerta recebe ${fichas(PALPITE_PAGA)} vezes o valor. Fecha entre 5 e 10 minutos.` }),
-        criar('div', { classe: 'valores', role: 'group', 'aria-label': 'Valor do palpite em contos' }, ...VALORES_DO_PALPITE.map((valor) => criar('button', {
-          classe: 'atalho', type: 'button', texto: fichas(valor), 'aria-pressed': String(valor === valorDoPalpite), onclick: () => { valorDoPalpite = valor; desenhar(); },
-        }))),
-        criar('div', { classe: 'dois' }, palpite('sobe', '▲ Sobe', 'botao-claro'), palpite('desce', '▼ Desce', 'botao-claro')),
-        banco.dinheiro < valorDoPalpite && criar('p', { classe: 'vazio', texto: `Faltam contos na mão para um palpite de ${fichas(valorDoPalpite)}.` }))));
-}
-
-/** Gráfico das últimas 24 horas. Ao passar o dedo ou o mouse, mostra o preço daquele momento. */
-function grafico({ nome, serie, preco }) {
-  const [L, A] = [600, 160];
-  const pontos = pontosDoGrafico(serie, L, A);
-  const [maior, menor] = [Math.max(...serie), Math.min(...serie)];
-  const dica = criar('output', { classe: 'dica', hidden: true });
-  const quadro = criar('div', { classe: 'grafico', role: 'img', 'aria-label': `${nome} nas últimas 24 horas: começou em ${formatoPreco.format(serie[0])}, agora está em ${formatoPreco.format(preco)}. Mínimo ${formatoPreco.format(menor)}, máximo ${formatoPreco.format(maior)}.`,
-    html: `<svg viewBox="0 0 ${L} ${A}" preserveAspectRatio="none" aria-hidden="true">
-      <path class="grade" d="M0 0H${L}M0 ${A / 2}H${L}M0 ${A}H${L}"/><path class="area" d="${caminho(pontos)}V${A}H0Z"/><path class="linha" d="${caminho(pontos)}"/></svg><i class="mira" hidden></i>` },
-  criar('span', { classe: 'maximo', texto: formatoPreco.format(maior) }), criar('span', { classe: 'minimo', texto: formatoPreco.format(menor) }), dica);
-  const mira = achar('.mira', quadro);
-  quadro.addEventListener('pointermove', (evento) => {
-    const caixa = quadro.getBoundingClientRect();
-    const i = Math.round(Math.min(Math.max((evento.clientX - caixa.left) / caixa.width, 0), 1) * (serie.length - 1));
-    const [x, y] = pontos[i];
-    const minutos = (serie.length - 1 - i) * 15;
-    mira.hidden = dica.hidden = false;
-    mira.style.cssText = `left: ${(x / L) * 100}%; --y: ${(y / A) * 100}%`;
-    dica.style.left = `clamp(56px, ${(x / L) * 100}%, 100% - 56px)`;
-    dica.textContent = `${formatoPreco.format(serie[i])} · ${minutos === 0 ? 'agora' : minutos < 60 ? `há ${minutos} min` : `há ${fichas(Math.floor(minutos / 60))} h${minutos % 60 ? ` ${minutos % 60}` : ''}`}`;
-  });
-  quadro.addEventListener('pointerleave', () => { mira.hidden = dica.hidden = true; });
-  return criar('figure', {}, quadro, criar('figcaption', {}, criar('span', { texto: 'há 24 h' }), criar('span', { texto: 'agora' })));
+/** Uma frase com o que acontece se a pessoa confirmar. */
+function contaDoCofre({ guardado, dinheiro, taxa, limite, valor }) {
+  if (limite === 0) return guardando ? 'Você não tem contos na mão. Troque fichas ou venda ações.' : 'O cofre está vazio.';
+  if (valor <= 0) return guardando ? `Você tem ${emContos(dinheiro)} na mão.` : `Você pode tirar até ${emContos(guardado)}.`;
+  if (valor > limite) return guardando ? `Na mão você só tem ${emContos(dinheiro)}.` : `No cofre você só tem ${emContos(guardado)}.`;
+  const sobra = arredondar(guardando ? guardado + valor : guardado - valor);
+  if (sobra === 0) return 'O cofre fica vazio, e a taxa volta para 1%.';
+  const nova = taxaDepois(taxa, guardando ? valor : -valor, sobra);
+  const mudou = nova === taxa ? `A taxa continua em ${porcento(taxa)}` : `A taxa ${nova > taxa ? 'sobe' : 'desce'} para ${porcento(nova)}`;
+  const limitado = sobra > COFRE.rendeAte ? ` Só os primeiros ${fichas(COFRE.rendeAte)} contos rendem.` : '';
+  return `${mudou}, e você passa a ganhar ${emContos(rendePorHora(sobra, nova))} por hora.${limitado}`;
 }
 
 // ---------- Pedidos ----------
 
 function receber(novo) {
-  banco = novo;
-  proximoPreco = Date.now() + (novo.proximo + 1) * 1000;
+  const agora = Date.now();
+  banco = { ...novo, proximoPreco: agora + (novo.proximo + 1) * 1000, pagaEm: agora + (novo.paga_em + 1) * 1000 };
+  banco.palpites = novo.palpites.map((palpite) => ({ ...palpite, fechaEm: agora + (palpite.falta + 1) * 1000 }));
+  proximaBusca = novo.guardado > 0 ? Math.min(banco.proximoPreco, banco.pagaEm) : banco.proximoPreco;
 }
 
+/** Faz o que a pessoa pediu. "mensagem" pode ser um texto ou uma função que recebe o banco de antes e o de depois. */
 async function enviar(pedido, mensagem) {
   if (ocupado) return false;
   ocupado = true;
   desenhar();
   let deuCerto = true;
   try {
+    const antes = banco;
     receber(await pedido());
-    achar('#recado').textContent = mensagem;
+    avisar(typeof mensagem === 'function' ? mensagem(antes, banco) : mensagem);
   } catch (erro) {
     deuCerto = false;
     avisar(erro.message);
@@ -187,47 +148,58 @@ async function enviar(pedido, mensagem) {
   return deuCerto;
 }
 
-/** Conta o tempo até o próximo preço e busca de novo quando ele chega. */
+/** Anda com todas as contagens da tela e busca de novo quando o preço muda ou o cofre paga. */
 async function andarRelogio() {
-  const falta = Math.max(0, Math.ceil((proximoPreco - Date.now()) / 1000));
-  achar('#relogio').textContent = `${Math.floor(falta / 60)}:${String(falta % 60).padStart(2, '0')}`;
-  // Não redesenha enquanto a pessoa digita a quantidade, para o campo não sumir debaixo do dedo.
-  if (falta > 0 || ocupado || document.hidden || document.activeElement?.id === 'quantidade') return;
-  ocupado = true;
+  const agora = Date.now();
+  achar('#relogio').dataset.fim = banco.proximoPreco;
+  for (const contagem of document.querySelectorAll('[data-fim]')) {
+    const falta = Math.max(0, Math.floor((contagem.dataset.fim - agora) / 1000));
+    contagem.textContent = `${Math.floor(falta / 60)}:${String(falta % 60).padStart(2, '0')}`;
+  }
+  if (agora < proximaBusca || buscando || ocupado || document.hidden) return;
+  buscando = true;
   try {
     receber(await abrirBanco());
+    desenhar();
   } catch (erro) {
     console.error(erro);
-    proximoPreco = Date.now() + 30000; // sem internet: tenta de novo daqui a pouco
+    proximaBusca = Date.now() + 15000; // sem internet: tenta de novo daqui a pouco
   }
-  ocupado = false;
-  desenhar();
+  buscando = false;
 }
 
 function ligar() {
-  const valorDo = (seletor) => achar(seletor).valueAsNumber;
-  for (const botao of document.querySelectorAll('[data-lado]')) {
-    botao.addEventListener('click', () => { ida = botao.dataset.lado === 'ida'; achar('#cambio-valor').value = ''; desenharCambio(); });
+  const limpar = (campo) => { achar(`#${campo}`).value = ''; desenhar(); };
+  achar('#inverter').addEventListener('click', () => { ida = !ida; limpar('cambio-valor'); });
+  for (const botao of document.querySelectorAll('[data-cofre]')) {
+    botao.addEventListener('click', () => { guardando = botao.dataset.cofre === 'guardar'; limpar('cofre-valor'); });
   }
-  achar('#cambio-valor').addEventListener('input', desenharCambio);
-  achar('#cambio-tudo').addEventListener('click', () => {
-    achar('#cambio-valor').value = ida ? fichasParaTrocar(banco.saldo) : contosParaTrocar(banco.dinheiro);
-    desenharCambio();
-  });
+  achar('#cambio-valor').addEventListener('input', desenharTroca);
+  achar('#cofre-valor').addEventListener('input', desenharCofre);
+  for (const botao of document.querySelectorAll('[data-parte]')) {
+    botao.addEventListener('click', () => {
+      const { campo, parte } = botao.dataset;
+      const passo = campo === 'cofre-valor' ? 0.01 : Number(achar('#cambio-valor').step);
+      // Arredonda para baixo no passo do campo: 10 fichas, 1 conto ou 1 centavo.
+      const valor = Number(parte) === 1 ? limites[campo]() : arredondar(Math.floor((limites[campo]() * parte) / passo + 1e-6) * passo);
+      achar(`#${campo}`).value = valor || '';
+      desenhar();
+    });
+  }
   achar('#cambio').addEventListener('submit', async (evento) => {
     evento.preventDefault();
-    const valor = valorDo('#cambio-valor');
-    const quantas = ida ? valor : -valor * FICHAS_POR_CONTO;
-    const deu = await enviar(() => trocarFichas(quantas), ida ? `Trocado: entraram ${emContos(valor / FICHAS_POR_CONTO)}.` : `Trocado: entraram ${emFichas(valor * FICHAS_POR_CONTO)}.`);
-    if (deu) { achar('#cambio-valor').value = ''; desenharCambio(); }
+    const valor = valorDo('cambio-valor');
+    const deu = await enviar(() => trocarFichas(ida ? valor : -valor * FICHAS_POR_CONTO), ida ? `Pronto: entraram ${emContos(valor / FICHAS_POR_CONTO)}.` : `Pronto: entraram ${emFichas(valor * FICHAS_POR_CONTO)}.`);
+    if (deu) limpar('cambio-valor');
   });
-  achar('#cofre-tudo').addEventListener('click', () => { achar('#cofre-valor').value = banco.dinheiro || banco.guardado; });
-  achar('#cofre').addEventListener('submit', async (evento) => {
+  achar('#cofre-form').addEventListener('submit', async (evento) => {
     evento.preventDefault();
-    const valor = valorDo('#cofre-valor');
-    const guardar = evento.submitter?.value !== 'tirar';
-    const deu = await enviar(() => guardarNoCofre(guardar ? valor : -valor), guardar ? `${emContos(valor)} no cofre.` : `${emContos(valor)} de volta na mão.`);
-    if (deu) achar('#cofre-valor').value = '';
+    const valor = valorDo('cofre-valor');
+    const deu = await enviar(() => guardarNoCofre(guardando ? valor : -valor), (antes, depois) => {
+      const taxa = depois.taxa === antes.taxa ? `Taxa em ${porcento(depois.taxa)}.` : `Taxa de ${porcento(antes.taxa)} para ${porcento(depois.taxa)}.`;
+      return `${guardando ? `${emContos(valor)} no cofre.` : `${emContos(arredondar(depois.dinheiro - antes.dinheiro))} de volta na mão.`} ${taxa}`;
+    });
+    if (deu) limpar('cofre-valor');
   });
   setInterval(andarRelogio, 1000);
 }
@@ -236,8 +208,10 @@ if (await montarPagina({ exigeLogin: true })) {
   try {
     achar('#cofre-desenho').innerHTML = MACO_DE_CONTOS;
     receber(await abrirBanco());
+    ligarAbas();
     desenhar();
     ligar();
+    andarRelogio();
   } catch (erro) {
     avisar(erro.message);
   }

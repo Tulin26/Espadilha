@@ -136,8 +136,11 @@ const VERSO = '<div class="carta carta-verso"></div>';
 const AMOSTRAS = { verso: VERSO + VERSO, mesa: VERSO + VERSO, aviao: `<svg viewBox="-60 -38 125 85">${AVIAO}</svg>` };
 export function amostraDoItem({ id, tipo }) {
   const caixa = criar('div', { classe: `amostra amostra-${tipo}`, 'aria-hidden': 'true' });
-  if (tipo === 'retrato' || tipo === 'moldura') caixa.append(rosto({ [tipo]: id }));
-  else if (LUGARES_DO_CORPO.some((lugar) => lugar.tipo === tipo)) caixa.append(rosto({ retrato: meuVisual().retrato, [tipo]: id })); // prova no retrato da pessoa
+  if (tipo === 'retrato') caixa.append(rosto({ retrato: id }));
+  else if (tipo === 'moldura' || LUGARES_DO_CORPO.some((lugar) => lugar.tipo === tipo)) { // prova na foto ou no retrato da pessoa
+    const { retrato, foto } = meuVisual();
+    caixa.append(rosto({ retrato, foto, [tipo]: id }));
+  }
   else if (tipo === 'cadeira') caixa.innerHTML = desenhoDaCadeira(id);
   else {
     caixa.classList.add(id);

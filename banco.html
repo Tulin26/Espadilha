@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Banco | Espadilha</title>
-  <meta name="description" content="Troque fichas por contos, guarde no cofre rendendo e invista em ações inventadas. Tudo com dinheiro de mentira.">
+  <meta name="description" content="Troque fichas por contos, guarde no cofre que rende por hora e invista em ações inventadas. Tudo com dinheiro de mentira.">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0d0f30">
   <link rel="icon" href="img/espadilha.svg">
@@ -21,68 +21,98 @@
 <body data-pagina="banco">
   <main id="conteudo" class="banco">
     <section class="patrimonio">
-      <div class="patrimonio-total">
-        <h1>Banco da Espadilha</h1>
-        <p><strong id="total">…</strong> contos ao todo</p>
-      </div>
+      <h1>Seu dinheiro no banco</h1>
+      <p class="total"><strong id="total">…</strong> contos</p>
       <dl>
         <div><dt>Na mão</dt><dd id="na-mao">…</dd></div>
         <div><dt>No cofre</dt><dd id="no-cofre">…</dd></div>
         <div><dt>Em ações</dt><dd id="em-acoes">…</dd></div>
       </dl>
-      <p class="mentira">Conto é dinheiro de mentira: não se compra, não se saca e só vale aqui dentro.</p>
     </section>
-    <p id="recado" role="status"></p>
 
-    <div class="balcoes">
-      <form class="balcao" id="cambio">
-        <h2>Câmbio</h2>
-        <p>10 fichas valem 1 conto. Na ida, só dá para trocar o que passar de 1.000 fichas.</p>
-        <div class="lados" role="group" aria-label="O que trocar">
-          <button type="button" data-lado="ida" aria-pressed="true">Fichas em contos</button>
-          <button type="button" data-lado="volta" aria-pressed="false">Contos em fichas</button>
+    <div class="abas-banco" role="tablist" aria-label="Partes do banco">
+      <button type="button" role="tab" id="aba-trocar" aria-controls="trocar">Trocar</button>
+      <button type="button" role="tab" id="aba-cofre" aria-controls="cofre">Cofre</button>
+      <button type="button" role="tab" id="aba-acoes" aria-controls="acoes">Ações</button>
+      <button type="button" role="tab" id="aba-extrato" aria-controls="extrato">Extrato</button>
+    </div>
+
+    <section class="balcao" id="trocar" role="tabpanel" aria-labelledby="aba-trocar" hidden>
+      <h2>Trocar fichas por contos</h2>
+      <p>Conto é o dinheiro de mentira do banco. Com ele você usa o cofre, as ações e a loja. 10 fichas valem 1 conto.</p>
+      <form id="cambio" class="cambio">
+        <div class="lado-da-troca">
+          <label for="cambio-valor">Você entrega</label>
+          <div><input id="cambio-valor" type="number" inputmode="numeric" min="0" step="10" placeholder="0" required><span id="cambio-de">fichas</span></div>
         </div>
-        <label for="cambio-valor" id="cambio-rotulo">Quantas fichas</label>
-        <div class="campo-valor"><input id="cambio-valor" type="number" inputmode="numeric" min="0" step="10" required><button class="atalho" type="button" id="cambio-tudo">Tudo</button></div>
-        <p class="conta" id="cambio-conta" role="status"></p>
+        <button class="inverter" type="button" id="inverter" aria-label="Inverter a troca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v15M8 19l-4-4M8 19l4-4M16 20V5M16 5l-4 4M16 5l4 4"/></svg></button>
+        <div class="lado-da-troca recebe">
+          <span>Você recebe</span>
+          <div><output id="cambio-recebe" for="cambio-valor">0</output><span id="cambio-para">contos</span></div>
+        </div>
+        <div class="atalhos">
+          <button class="atalho" type="button" data-parte="0.5" data-campo="cambio-valor">Metade</button>
+          <button class="atalho" type="button" data-parte="1" data-campo="cambio-valor">Tudo</button>
+        </div>
+        <p class="previa" id="cambio-conta" role="status"></p>
         <button class="botao botao-largo" id="cambio-ir">Trocar</button>
       </form>
-
-      <form class="balcao" id="cofre">
-        <h2>Cofre</h2>
-        <p>Rende 1% por dia, até 200 contos por dia. O que está aqui não vai para as apostas.</p>
-        <p class="rende"><span id="cofre-desenho" aria-hidden="true"></span><span>Amanhã entram <strong id="rende">…</strong></span></p>
-        <label for="cofre-valor">Quantos contos</label>
-        <div class="campo-valor"><input id="cofre-valor" type="number" inputmode="decimal" min="0" step="0.01" required><button class="atalho" type="button" id="cofre-tudo">Tudo</button></div>
-        <div class="dois">
-          <button class="botao botao-menta" value="guardar">Guardar</button>
-          <button class="botao botao-claro" value="tirar">Tirar</button>
-        </div>
-      </form>
-    </div>
-
-    <section class="mercado">
-      <div class="mercado-topo">
-        <div>
-          <h2>Mercado</h2>
-          <p>Seis empresas inventadas. Compre na baixa, venda na alta ou dê um palpite.</p>
-        </div>
-        <p class="relogio">Preços novos em <strong id="relogio">–</strong></p>
-      </div>
-      <ul class="acoes-lista" id="acoes"></ul>
-      <p class="letra-miuda">Os preços são sorteados pelo nosso servidor a cada 5 minutos e valem para todo mundo. A variação compara com 24 horas atrás. Na venda, a corretora fica com 1%.</p>
     </section>
 
-    <div class="balcoes">
-      <section class="balcao">
-        <h2>Seus palpites</h2>
+    <section class="balcao" id="cofre" role="tabpanel" aria-labelledby="aba-cofre" hidden>
+      <h2>Cofre (CDB)</h2>
+      <p>O que você guarda aqui rende sozinho de hora em hora, mesmo com o jogo fechado. Dá para tirar quando quiser.</p>
+      <div class="cofre-lados">
+        <div class="cofre-situacao">
+          <p class="cofre-valor"><span id="cofre-desenho" aria-hidden="true"></span><span>Guardado <strong id="guardado">…</strong></span></p>
+          <dl>
+            <div><dt>Taxa agora</dt><dd id="taxa">…</dd></div>
+            <div><dt>Próximo pagamento</dt><dd id="rende">…</dd></div>
+          </dl>
+          <div class="escada">
+            <div class="escada-barra" aria-hidden="true"><i id="escada"></i></div>
+            <p><span>1%</span><span>3% por hora</span></p>
+          </div>
+          <ul class="regras-do-cofre">
+            <li><b class="sobe">+0,1%</b> cada vez que você guarda 10 contos ou mais</li>
+            <li><b class="desce">−0,1%</b> cada vez que você tira</li>
+          </ul>
+        </div>
+        <form id="cofre-form">
+          <div class="lados" role="group" aria-label="O que fazer">
+            <button type="button" data-cofre="guardar" aria-pressed="true">Guardar</button>
+            <button type="button" data-cofre="tirar" aria-pressed="false">Tirar</button>
+          </div>
+          <label for="cofre-valor">Quantos contos</label>
+          <input class="campo" id="cofre-valor" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0" required>
+          <div class="atalhos">
+            <button class="atalho" type="button" data-parte="0.5" data-campo="cofre-valor">Metade</button>
+            <button class="atalho" type="button" data-parte="1" data-campo="cofre-valor">Tudo</button>
+          </div>
+          <p class="previa" id="cofre-conta" role="status"></p>
+          <button class="botao botao-menta botao-largo" id="cofre-ir">Guardar</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="balcao" id="acoes" role="tabpanel" aria-labelledby="aba-acoes" hidden>
+      <h2>Ações</h2>
+      <p>O preço muda a cada minuto. Compre quando achar que vai subir e venda por mais. Toque em uma empresa para começar.</p>
+      <p class="relogio"><span>Preço novo em <strong id="relogio">–</strong></span><small>▲▼ na última hora</small></p>
+      <ul class="acoes-lista" id="empresas"></ul>
+      <div id="palpites-area" hidden>
+        <h3>Seus palpites</h3>
         <ul class="linhas" id="palpites"></ul>
-      </section>
-      <section class="balcao">
-        <h2>Extrato</h2>
-        <ul class="linhas" id="extrato"></ul>
-      </section>
-    </div>
+      </div>
+      <p class="letra-miuda">As empresas são inventadas, e o preço é sorteado no servidor, igual para todo mundo. Quando você vende, a corretora fica com 1%.</p>
+    </section>
+
+    <section class="balcao" id="extrato" role="tabpanel" aria-labelledby="aba-extrato" hidden>
+      <h2>Extrato</h2>
+      <p>Tudo que entrou e saiu, do mais novo para o mais antigo.</p>
+      <ul class="linhas" id="movimentos"></ul>
+    </section>
+    <p class="mentira">Tudo aqui é de mentira: não se compra, não se saca e só vale dentro do jogo.</p>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
   <script type="module" src="js/telas/banco.js"></script>

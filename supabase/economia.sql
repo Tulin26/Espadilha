@@ -9,7 +9,8 @@
 alter table public.espadilha_perfis
   add column dinheiro    numeric not null default 0 check (dinheiro >= 0), -- contos na mão
   add column guardado    numeric not null default 0 check (guardado >= 0), -- contos no cofre, rendendo
-  add column guardado_em date;                                             -- último dia em que o cofre rendeu
+  add column guardado_em timestamptz,                                      -- até que momento o cofre já rendeu
+  add column taxa_cofre  numeric not null default 1 check (taxa_cofre between 1 and 3); -- quanto o cofre paga, em % por hora
 
 -- Últimos movimentos do banco. O id vem do site e serve para reconhecer um pedido repetido.
 create table public.espadilha_extrato (
@@ -21,7 +22,7 @@ create table public.espadilha_extrato (
 );
 create index espadilha_extrato_do_usuario on public.espadilha_extrato (user_id, data desc);
 
--- Empresas inventadas. "agito" é quanto o preço balança a cada 5 minutos.
+-- Empresas inventadas. "agito" é quanto o preço balança a cada minuto.
 create table public.espadilha_acoes (
   id    text primary key,
   nome  text not null,
@@ -31,12 +32,12 @@ create table public.espadilha_acoes (
   preco numeric not null
 );
 insert into public.espadilha_acoes (id, nome, frase, base, agito, preco) values
-  ('PAOQ', 'Pão de Queijo S.A.', 'Sobe devagar, igual massa',       40,  0.006, 40),
-  ('BOTE', 'Boteco da Esquina',  'Movimento bom, fiado também',     60,  0.009, 60),
-  ('CAJU', 'Cajuína do Norte',   'Refresca, mas depende do verão',  25,  0.013, 25),
-  ('SAMB', 'Samba Discos',       'Dispara perto do Carnaval',       90,  0.018, 90),
-  ('JEGU', 'Jegue Elétrico',     'O futuro, quando pega no tranco', 120, 0.025, 120),
-  ('FOGU', 'Foguete de Garrafa', 'Ou chega na Lua, ou molha todos', 15,  0.038, 15);
+  ('PAOQ', 'Pão de Queijo S.A.', 'Sobe devagar, igual massa',       40,  0.003,  40),
+  ('BOTE', 'Boteco da Esquina',  'Movimento bom, fiado também',     60,  0.0045, 60),
+  ('CAJU', 'Cajuína do Norte',   'Refresca, mas depende do verão',  25,  0.0065, 25),
+  ('SAMB', 'Samba Discos',       'Dispara perto do Carnaval',       90,  0.009,  90),
+  ('JEGU', 'Jegue Elétrico',     'O futuro, quando pega no tranco', 120, 0.0125, 120),
+  ('FOGU', 'Foguete de Garrafa', 'Ou chega na Lua, ou molha todos', 15,  0.019,  15);
 
 create table public.espadilha_precos (
   acao    text not null references public.espadilha_acoes(id) on delete cascade,
@@ -511,15 +512,16 @@ begin
   );
 end $$;
 
--- O cofre rende 1% ao dia, no máximo 200 contos por dia, para ninguém ficar rico só esperando.
-create function public.espadilha_rendimento(p_guardado numeric) returns numeric
+-- Quanto o cofre paga pelas horas que passaram. Cabe qualquer valor, mas só os primeiros 100.000 contos rendem:
+-- sem esse limite, os juros sobre juros fariam o número crescer sem fim.
+create function public.espadilha_rendimento(p_guardado numeric, p_taxa numeric, p_horas numeric default 1) returns numeric
 language sql immutable set search_path = ''
-as $$ select least(round(p_guardado * 0.01, 2), 200) $$;
+as $$ select round(least(p_guardado, 100000) * p_taxa / 100 * p_horas, 2) $$;
 
--- Horário de agora, arredondado para trás de 5 em 5 minutos.
+-- Horário de agora, arredondado para o começo do minuto.
 create function public.espadilha_pregao() returns timestamptz
 language sql volatile set search_path = ''
-as $$ select to_timestamp(floor(extract(epoch from clock_timestamp()) / 300) * 300) $$;
+as $$ select date_trunc('minute', clock_timestamp()) $$;
 
 -- Anda com os preços até agora. Não precisa de tarefa agendada: quem abre o banco faz o mercado andar,
 -- e o sorteio acontece nesta hora, dentro do servidor. Ninguém consegue saber o próximo preço antes.
@@ -527,7 +529,7 @@ create function public.espadilha_mover_precos() returns void
 language plpgsql set search_path = ''
 as $$
 declare
-  passo constant interval := '5 minutes';
+  passo constant interval := '1 minute';
   agora timestamptz := public.espadilha_pregao();
   ultimo timestamptz;
   acao record;
@@ -548,7 +550,7 @@ begin
     momento := ultimo + passo;
     while momento <= agora loop
       -- Sorteio com distribuição normal, mais um empurrãozinho de volta para o preço de base.
-      novo := novo * exp(acao.agito * sqrt(-2 * ln(1 - random())) * cos(2 * pi() * random()) + 0.002 * ln(acao.base / novo));
+      novo := novo * exp(acao.agito * sqrt(-2 * ln(1 - random())) * cos(2 * pi() * random()) + 0.0004 * ln(acao.base / novo));
       novo := least(greatest(novo, acao.base / 8), acao.base * 8);
       insert into public.espadilha_precos (acao, momento, preco) values (acao.id, momento, round(novo::numeric, 2));
       momento := momento + passo;
@@ -569,7 +571,8 @@ language plpgsql set search_path = ''
 as $$
 declare
   eu uuid := auth.uid();
-  hoje date := public.espadilha_hoje();
+  agora timestamptz;
+  horas integer;
   perfil public.espadilha_perfis;
   rendeu numeric := 0;
   volta numeric;
@@ -579,15 +582,21 @@ begin
   select * into perfil from public.espadilha_perfis where user_id = eu for update;
   if perfil.user_id is null then raise exception 'Entre na sua conta para jogar.'; end if;
 
-  if perfil.guardado > 0 and perfil.guardado_em < hoje then
-    for i in 1 .. least(hoje - perfil.guardado_em, 365) loop
-      rendeu := rendeu + public.espadilha_rendimento(perfil.guardado + rendeu);
+  agora := clock_timestamp(); -- depois da trava: outro pedido pode ter mexido no cofre enquanto este esperava
+  if perfil.guardado > 0 then -- paga as horas inteiras que passaram; os minutos que sobram ficam para a próxima
+    horas := floor(extract(epoch from agora - perfil.guardado_em) / 3600);
+    for i in 1 .. least(horas, 8760) loop
+      rendeu := rendeu + public.espadilha_rendimento(perfil.guardado + rendeu, perfil.taxa_cofre);
     end loop;
-    perfil.guardado := perfil.guardado + rendeu;
-    perform public.espadilha_recorde(eu, 'guardado', perfil.guardado);
-    if rendeu > 0 then perform public.espadilha_anotar(null, eu, 'O cofre rendeu (ficou no cofre)', rendeu); end if;
+    perfil.guardado_em := perfil.guardado_em + horas * interval '1 hour';
+    if rendeu > 0 then
+      perfil.guardado := perfil.guardado + rendeu;
+      perform public.espadilha_recorde(eu, 'guardado', perfil.guardado);
+      perform public.espadilha_anotar(null, eu, 'O cofre rendeu ' || horas || case when horas = 1 then ' hora' else ' horas' end || ' (ficou no cofre)', rendeu);
+    end if;
+  else
+    perfil.guardado_em := agora;
   end if;
-  perfil.guardado_em := hoje;
 
   for p in select * from public.espadilha_palpites where user_id = eu and preco_final is not null and retorno is null order by criado_em loop
     volta := case
@@ -618,8 +627,10 @@ language sql volatile set search_path = ''
 as $$
   select jsonb_build_object(
     'saldo', f.saldo, 'dinheiro', f.dinheiro, 'guardado', f.guardado,
-    'rende', public.espadilha_rendimento(f.guardado),
-    'proximo', extract(epoch from public.espadilha_pregao() + interval '5 minutes' - clock_timestamp())::integer, -- segundos até o preço mudar
+    'taxa', f.taxa_cofre,
+    'rende', public.espadilha_rendimento(f.guardado, f.taxa_cofre),
+    'paga_em', greatest(extract(epoch from f.guardado_em + interval '1 hour' - clock_timestamp())::integer, 0), -- segundos até o cofre pagar
+    'proximo', extract(epoch from public.espadilha_pregao() + interval '1 minute' - clock_timestamp())::integer, -- segundos até o preço mudar
     'conquistas', public.espadilha_conquistas_prontas(f.user_id),
     'acoes', (
       select jsonb_agg(jsonb_build_object(
@@ -629,6 +640,10 @@ as $$
           select jsonb_agg(x.preco order by x.momento) from public.espadilha_precos x
           where x.acao = a.id and x.momento >= public.espadilha_pregao() - interval '1 day'
             and (extract(epoch from public.espadilha_pregao() - x.momento)::integer % 900) = 0
+        ),
+        'hora', ( -- a última hora, minuto a minuto
+          select jsonb_agg(x.preco order by x.momento) from public.espadilha_precos x
+          where x.acao = a.id and x.momento >= public.espadilha_pregao() - interval '1 hour'
         )
       ) order by a.agito)
       from public.espadilha_acoes a left join public.espadilha_posicoes o on o.acao = a.id and o.user_id = f.user_id
@@ -679,21 +694,40 @@ begin
 end $$;
 
 -- Cofre: p_valor positivo guarda, negativo tira.
+-- Cada depósito de 10 contos ou mais sobe a taxa em 0,1, até 3% por hora, e cada retirada desce 0,1. Cofre vazio volta para 1%.
+-- Se tirar não descesse a taxa, bastava tirar e guardar o mesmo dinheiro várias vezes para chegar no máximo.
 create function public.espadilha_guardar(p_id uuid, p_valor numeric) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
 declare
   perfil public.espadilha_perfis := public.espadilha_abrir_banco();
+  agora timestamptz := clock_timestamp();
   valor numeric := round(p_valor, 2);
+  parte numeric; -- o que o cofre rendeu nos minutos desta hora que ainda não acabou
 begin
   if public.espadilha_ja_feito(p_id) then return public.espadilha_ver_banco(); end if;
   if valor is null or valor = 0 then raise exception 'Digite um valor em contos.'; end if;
   if valor > perfil.dinheiro then raise exception 'Você não tem contos suficientes na mão.'; end if;
   if -valor > perfil.guardado then raise exception 'Não tem tudo isso no cofre.'; end if;
 
-  update public.espadilha_perfis set dinheiro = dinheiro - valor, guardado = guardado + valor where user_id = perfil.user_id;
+  -- Paga os minutos que passaram com o valor antigo e começa uma hora nova. Assim ninguém perde nem ganha por mexer no meio da hora.
+  parte := public.espadilha_rendimento(perfil.guardado, perfil.taxa_cofre, extract(epoch from agora - perfil.guardado_em) / 3600);
+  if -valor = perfil.guardado then valor := valor - parte; end if; -- tirou tudo: leva os centavos junto
+  if parte > 0 then perform public.espadilha_anotar(null, perfil.user_id, 'O cofre rendeu até agora', parte); end if;
+
+  update public.espadilha_perfis set
+    dinheiro = dinheiro - valor,
+    guardado = guardado + parte + valor,
+    guardado_em = agora,
+    taxa_cofre = case
+      when guardado + parte + valor = 0 then 1
+      when valor < 0 then greatest(taxa_cofre - 0.1, 1)
+      when valor >= 10 then least(taxa_cofre + 0.1, 3)
+      else taxa_cofre
+    end
+  where user_id = perfil.user_id;
   perform public.espadilha_anotar(p_id, perfil.user_id, case when valor > 0 then 'Guardou no cofre' else 'Tirou do cofre' end, -valor);
-  perform public.espadilha_recorde(perfil.user_id, 'guardado', perfil.guardado + valor);
+  perform public.espadilha_recorde(perfil.user_id, 'guardado', perfil.guardado + parte + valor);
   return public.espadilha_ver_banco();
 end $$;
 
@@ -740,7 +774,7 @@ begin
   return public.espadilha_ver_banco();
 end $$;
 
--- Palpite: acertou, recebe 1,9 vez o valor; preço igual devolve. Vale o segundo preço depois deste, de 5 a 10 minutos.
+-- Palpite: acertou, recebe 1,9 vez o valor; preço igual devolve. Vale o segundo preço depois deste, de 1 a 2 minutos.
 create function public.espadilha_palpitar(p_id uuid, p_acao text, p_direcao text, p_valor numeric) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
@@ -760,7 +794,7 @@ begin
   end if;
 
   insert into public.espadilha_palpites (id, user_id, acao, direcao, valor, preco_antes, vence_em)
-    values (p_id, perfil.user_id, p_acao, p_direcao, valor, empresa.preco, public.espadilha_pregao() + interval '10 minutes');
+    values (p_id, perfil.user_id, p_acao, p_direcao, valor, empresa.preco, public.espadilha_pregao() + interval '2 minutes');
   update public.espadilha_perfis set dinheiro = dinheiro - valor where user_id = perfil.user_id;
   perform public.espadilha_anotar(p_id, perfil.user_id, 'Palpite: ' || p_acao || ' ' || p_direcao, -valor);
   delete from public.espadilha_palpites where user_id = perfil.user_id and retorno is not null and id in (
@@ -772,7 +806,7 @@ end $$;
 -- ---------- Quem pode chamar ----------
 revoke execute on function public.espadilha_contar(uuid, text, numeric), public.espadilha_recorde(uuid, text, numeric),
   public.espadilha_contar_aposta(), public.espadilha_contar_dias(), public.espadilha_progresso(uuid), public.espadilha_conquistas_prontas(uuid),
-  public.espadilha_anotar(uuid, uuid, text, numeric), public.espadilha_rendimento(numeric), public.espadilha_pregao(),
+  public.espadilha_anotar(uuid, uuid, text, numeric), public.espadilha_rendimento(numeric, numeric, numeric), public.espadilha_pregao(),
   public.espadilha_mover_precos(), public.espadilha_abrir_banco(), public.espadilha_ja_feito(uuid), public.espadilha_ver_banco()
   from public, anon, authenticated;
 revoke execute on function public.espadilha_loja(), public.espadilha_usar(text), public.espadilha_comprar(text), public.espadilha_rostos(),

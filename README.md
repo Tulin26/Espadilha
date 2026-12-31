@@ -35,7 +35,7 @@ npm test
 5. Na Carteira ficam o saldo, o histórico e a recarga grátis até 1.000 fichas.
 6. Volte todo dia para pegar o presente e monte seu lugar na mesa na Loja, com retratos, acessórios, molduras, cadeiras, versos de carta, toalhas e aviões.
 7. Cada rodada dá XP: ele sobe seu nível e avança o passe do mês, que entrega fichas e itens de graça.
-8. No Banco, troque fichas por contos (dinheiro de mentira), guarde no cofre rendendo e invista em ações inventadas.
+8. No Banco, troque fichas por contos (dinheiro de mentira), guarde no cofre, que rende por hora, e invista em ações inventadas.
 9. Complete as Conquistas para ganhar XP, contos e itens.
 
 ## Instalar no celular
@@ -111,11 +111,11 @@ Como funciona por dentro:
 - os desenhos dos versos e das toalhas são arquivos SVG em `img/itens/`, com o mesmo nome do item. As estampas dos aviões ficam em `js/desenhos.js`;
 - os retratos, as molduras e as cadeiras são desenhados em `js/retratos.js`, e os acessórios em `js/acessorios.js`.
 
-**Acessórios:** a pessoa pode usar um na cabeça, um no rosto e um no pescoço, sobre qualquer retrato, e trocar tudo em “Monte seu personagem”, no alto da loja. O boné e os óculos redondos são grátis. Todos são desenhados com as medidas de um rosto de pessoa, e a tabela `ENCAIXES` leva o desenho para o lugar certo no gato, na onça, no robô e no astronauta.
+**Acessórios:** a pessoa pode usar um na cabeça, um no rosto e um no pescoço, sobre qualquer retrato, e trocar tudo em “Monte seu personagem”, no alto da loja. O boné e os óculos redondos são grátis. Todos são desenhados com as medidas de um rosto de pessoa, e a tabela `ENCAIXES` leva o desenho para o lugar certo no gato, na onça, no robô e no astronauta. Eles também valem na foto da pessoa.
 
 Para criar um verso ou uma toalha, acrescente uma linha na tabela `espadilha_itens`, uma classe com o mesmo nome em `css/itens.css` e o desenho em `img/itens/`. Para um retrato, moldura, cadeira ou acessório, bastam a linha na tabela e o desenho no arquivo dele.
 
-**Foto da pessoa:** dá para usar a própria foto no lugar do retrato. Ela é recortada e diminuída no aparelho, o que também apaga os dados escondidos no arquivo, como o lugar onde foi tirada. A pessoa escolhe quem vê:
+**Foto da pessoa:** dá para usar a própria foto no lugar do retrato, com moldura, cadeira e acessórios. A pessoa arrasta e aproxima a foto até o rosto ficar no pontilhado (`js/ajuste-foto.js`), e é isso que põe o chapéu e os óculos no lugar certo. O botão “Ajustar foto” abre a mesma janela depois. A foto é recortada e diminuída no aparelho, o que também apaga os dados escondidos no arquivo, como o lugar onde foi tirada. A pessoa escolhe quem vê:
 
 - **Só eu:** fica no navegador (`localStorage`) e nunca é enviada. Os outros veem o retrato;
 - **Todos na mesa:** vai para a tabela `espadilha_fotos` e aparece só para quem está na mesma mesa online. Voltar para o retrato apaga a foto do banco.
@@ -132,9 +132,9 @@ update espadilha_fotos set bloqueada = false where user_id = 'ID';
 A moeda do banco é o **conto**, também de mentira. Tudo fica salvo na conta da pessoa e aparece no extrato.
 
 - **Câmbio:** 10 fichas valem 1 conto, na ida e na volta. Na ida, só dá para trocar o que passar de 1.000 fichas, porque a recarga grátis vai até esse valor: sem isso, daria para fazer contos sem fim.
-- **Cofre:** rende 1% por dia, até 200 contos por dia. O rendimento é somado quando a pessoa abre o banco, contando os dias que passaram.
-- **Ações:** seis empresas inventadas. O preço é sorteado no servidor a cada 5 minutos, igual para todo mundo, e tende a voltar devagar ao valor de partida. Na venda, a corretora fica com 1%.
-- **Palpite:** de 1 a 500 contos em "sobe" ou "desce". Fecha entre 5 e 10 minutos depois, e quem acerta recebe 1,9 vez o valor. Em média voltam 95 de cada 100 contos.
+- **Cofre (CDB):** rende por hora, mesmo com o jogo fechado: as horas que passaram são somadas quando a pessoa abre o banco. A taxa começa em 1% por hora, sobe 0,1 a cada depósito de 10 contos ou mais, até 3%, e desce 0,1 a cada retirada. Sem essa descida, bastava tirar e guardar o mesmo dinheiro várias vezes. Cabe qualquer valor, mas só os primeiros 100.000 contos rendem, para os juros não crescerem sem fim. Mexer no meio da hora paga os minutos que já passaram e começa uma hora nova.
+- **Ações:** seis empresas inventadas. O preço é sorteado no servidor a cada minuto, igual para todo mundo, e tende a voltar devagar ao valor de partida. Na venda, a corretora fica com 1%.
+- **Palpite:** de 1 a 500 contos em "sobe" ou "desce". Fecha entre 1 e 2 minutos depois, e quem acerta recebe 1,9 vez o valor. Em média voltam 95 de cada 100 contos.
 
 Não há tarefa agendada: quem abre o banco faz o mercado andar até a hora atual. As contas de verdade ficam em `supabase/economia.sql`. `js/regras/economia.js` repete só o que a tela mostra antes de confirmar, e um teste confere se os números são os mesmos.
 
@@ -174,7 +174,8 @@ js/banco.js         saldo, apostas, histórico, presente, compras, contos e conq
 js/presente.js      janela do presente do dia
 js/festa.js         subida de nível e janela do prêmio
 js/telas/passe.js   nível e passe do mês
-js/telas/banco.js   câmbio, cofre e mercado
+js/telas/banco.js   abas do banco: troca, cofre e extrato
+js/telas/mercado.js ações: lista, gráfico, compra, venda e palpite
 js/telas/conquistas.js  conquistas e prêmios
 js/mesas.js         conversa com as mesas online
 js/armazenamento.js lembranças do navegador (últimos voos, visual em uso e foto)
@@ -184,8 +185,9 @@ js/desenhos.js      cartas e ilustrações
 js/icones.js        ícones do menu
 js/crupie.js        o dealer e a entrega das cartas
 js/cadeiras.js      as cadeiras e a placa da vez
-js/retratos.js      retratos, molduras, desenhos das cadeiras e a foto da pessoa
-js/acessorios.js    chapéus, óculos e o que vai no pescoço do retrato
+js/retratos.js      retratos, molduras e desenhos das cadeiras
+js/ajuste-foto.js   janela que encaixa a foto da pessoa na moldura
+js/acessorios.js    chapéus, óculos e o que vai no pescoço, no retrato e na foto
 js/mao-poker.js     no poker, a placa com a sua mão, as cartas acesas e a lista de mãos
 js/tracos.js        naipes e estrela usados nos desenhos
 supabase/banco.sql  tabelas, segurança e funções da carteira
@@ -193,6 +195,7 @@ supabase/mesas.sql  tabelas e funções das mesas online
 supabase/loja.sql   presente do dia, itens e compras
 supabase/passe.sql  XP, nível e passe do mês
 supabase/economia.sql  banco, mercado, conquistas e itens em contos
+supabase/atualiza-cofre-por-hora.sql  só para bancos criados antes desta mudança
 supabase/carteira.sql  função que junta tudo que as páginas mostram
 supabase/functions/ funções do servidor: mesas e cadastro
 testes/             testes das regras
@@ -239,7 +242,7 @@ Mesmo assim, este é um projeto de estudo: não use uma senha que você usa em o
 
 O código fica no GitHub, e cada `git push` na `main` atualiza o site na Vercel sozinho. O banco já está criado. Se você mudar algo em `js/regras/` que as mesas ou o cadastro usam, publique as funções de novo (passo 2), porque o servidor tem as próprias cópias. Para recriar em outro projeto do Supabase:
 
-1. rode os arquivos `banco.sql`, `mesas.sql`, `loja.sql`, `passe.sql`, `economia.sql` e `carteira.sql` da pasta `supabase/`, nesta ordem, no SQL Editor;
+1. rode os arquivos `banco.sql`, `mesas.sql`, `loja.sql`, `passe.sql`, `economia.sql` e `carteira.sql` da pasta `supabase/`, nesta ordem, no SQL Editor. O `atualiza-cofre-por-hora.sql` é só para um banco criado antes de o cofre pagar por hora;
 2. publique as funções com `npx supabase functions deploy --use-api --project-ref CODIGO_DO_PROJETO`;
 3. troque o endereço e a chave pública em `js/config.js`.
 

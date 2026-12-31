@@ -1,6 +1,6 @@
 // Retratos, molduras e cadeiras. Cada desenho tem o mesmo nome do item da loja (supabase/economia.sql).
 // O retrato é redondo e fica dentro da moldura. A foto da própria pessoa, se ela escolher uma, entra no lugar do desenho.
-import { vestirRetrato } from './acessorios.js';
+import { vestirFoto, vestirRetrato } from './acessorios.js';
 import { CAMINHO_DO_NAIPE, criarSVG, estrela } from './tracos.js';
 import { criar } from './util.js';
 
@@ -179,36 +179,19 @@ const CADEIRAS = {
 
 /**
  * Medalhão: o retrato (ou a foto) dentro da moldura. "robo" é o nome de um robô da casa.
- * Os acessórios (cabeca, rosto e pescoco) são desenhados só no retrato: na foto, ficariam fora do lugar.
+ * Os acessórios (cabeca, rosto e pescoco) vão por cima dos dois. A foto é o endereço da imagem ou o quadro onde ela é ajustada.
+ * Quem escolhe quem pode ver a foto é a pessoa, na loja: só ela, neste aparelho, ou todos que estiverem na mesma mesa online.
  */
 export function rosto({ retrato = PADRAO.retrato, moldura = PADRAO.moldura, foto = null, robo = null, ...acessorios } = {}) {
   const [claro, escuro, desenho] = ROBOS[robo] ?? RETRATOS[retrato] ?? RETRATOS[PADRAO.retrato];
   const dentro = criar('div', { classe: 'retrato', style: `--claro: ${claro}; --escuro: ${escuro}`, html: foto ? undefined : criarSVG('0 0 100 100', vestirRetrato(typeof desenho === 'function' ? desenho : () => desenho, retrato, acessorios)) });
-  if (foto) dentro.append(criar('img', { src: foto, alt: '' }));
+  if (foto) {
+    dentro.append(foto instanceof Element ? foto : criar('img', { src: foto, alt: '' }));
+    dentro.insertAdjacentHTML('beforeend', criarSVG('0 0 100 100', vestirFoto(acessorios), 'por-cima'));
+  }
   const caixa = criar('div', { classe: 'rosto', 'aria-hidden': 'true' }, dentro);
   caixa.insertAdjacentHTML('beforeend', criarSVG('0 0 120 120', MOLDURAS[moldura] ?? MOLDURAS[PADRAO.moldura], 'moldura'));
   return caixa;
 }
 
 export const desenhoDaCadeira = (id) => criarSVG('0 0 120 124', CADEIRAS[id] ?? CADEIRAS[PADRAO.cadeira], 'cadeira-fundo');
-
-// ---------- Foto da pessoa ----------
-// A pessoa escolhe na loja quem pode ver: só ela, neste aparelho, ou todos que estiverem na mesma mesa online.
-
-/**
- * Recorta o meio da imagem e diminui para 200x200, para caber na memória do navegador.
- * A imagem é desenhada de novo, então os dados escondidos no arquivo, como o lugar onde foi tirada, não vão junto.
- */
-export async function prepararFoto(arquivo) {
-  if (!arquivo.type.startsWith('image/')) throw new Error('Escolha um arquivo de imagem.');
-  let imagem;
-  try {
-    imagem = await createImageBitmap(arquivo);
-  } catch {
-    throw new Error('Não deu para abrir esta imagem. Tente outra, em JPG ou PNG.');
-  }
-  const lado = Math.min(imagem.width, imagem.height);
-  const quadro = criar('canvas', { width: 200, height: 200 });
-  quadro.getContext('2d').drawImage(imagem, (imagem.width - lado) / 2, (imagem.height - lado) / 2, lado, lado, 0, 0, 200, 200);
-  return quadro.toDataURL('image/jpeg', 0.85);
-}
