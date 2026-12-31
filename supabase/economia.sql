@@ -9,7 +9,9 @@
 alter table public.espadilha_perfis
   add column dinheiro    numeric not null default 0 check (dinheiro >= 0), -- contos na mão
   add column guardado    numeric not null default 0 check (guardado >= 0), -- contos no cofre, rendendo
-  add column guardado_em timestamptz,                                      -- até que momento o cofre já rendeu
+  add column guardado_em timestamptz,                                      -- começo da hora que está correndo no cofre: ele paga 1 hora depois
+  add column contado_em  timestamptz,                                      -- até que momento dessa hora o rendimento já foi contado
+  add column rendido     numeric not null default 0,                       -- o que já foi contado nessa hora e ainda não caiu
   add column taxa_cofre  numeric not null default 1 check (taxa_cofre between 1 and 3), -- quanto o cofre paga, em % por hora
   add column dividendos_em timestamptz not null default date_trunc('hour', now()); -- última hora cheia em que as ações já pagaram
 
@@ -522,6 +524,14 @@ create function public.espadilha_rendimento(p_guardado numeric, p_taxa numeric, 
 language sql immutable set search_path = ''
 as $$ select round(least(p_guardado, 100000) * p_taxa / 100 * p_horas, 2) $$;
 
+-- Quanto o cofre paga quando a hora que está correndo acabar: o que já foi contado mais o que falta, com o valor e a taxa de agora.
+create function public.espadilha_proximo_do_cofre(p_perfil public.espadilha_perfis) returns numeric
+language sql immutable set search_path = ''
+as $$
+  select case when p_perfil.guardado > 0 then p_perfil.rendido + public.espadilha_rendimento(p_perfil.guardado, p_perfil.taxa_cofre,
+    1 - extract(epoch from p_perfil.contado_em - p_perfil.guardado_em) / 3600) else 0 end
+$$;
+
 -- Dividendo de uma ação em uma hora, em contos. Arredonda para baixo, mas paga pelo menos 1 centavo.
 create function public.espadilha_dividendo(p_preco numeric, p_taxa numeric) returns numeric
 language sql immutable set search_path = ''
@@ -611,10 +621,15 @@ begin
   agora := clock_timestamp(); -- depois da trava: outro pedido pode ter mexido no cofre enquanto este esperava
   if perfil.guardado > 0 then -- paga as horas inteiras que passaram; os minutos que sobram ficam para a próxima
     horas := floor(extract(epoch from agora - perfil.guardado_em) / 3600);
-    for i in 1 .. least(horas, 8760) loop
-      rendeu := rendeu + public.espadilha_rendimento(perfil.guardado + rendeu, perfil.taxa_cofre);
-    end loop;
-    perfil.guardado_em := perfil.guardado_em + horas * interval '1 hour';
+    if horas > 0 then
+      rendeu := public.espadilha_proximo_do_cofre(perfil); -- a primeira hora pode ter tido depósitos no meio
+      for i in 2 .. least(horas, 8760) loop -- o que rendeu fica no cofre e também rende
+        rendeu := rendeu + public.espadilha_rendimento(perfil.guardado + rendeu, perfil.taxa_cofre);
+      end loop;
+      perfil.guardado_em := perfil.guardado_em + horas * interval '1 hour';
+      perfil.contado_em := perfil.guardado_em;
+      perfil.rendido := 0;
+    end if;
     if rendeu > 0 then
       perfil.guardado := perfil.guardado + rendeu;
       perform public.espadilha_recorde(eu, 'guardado', perfil.guardado);
@@ -622,6 +637,8 @@ begin
     end if;
   else
     perfil.guardado_em := agora;
+    perfil.contado_em := agora;
+    perfil.rendido := 0;
   end if;
 
   -- Dividendos: recebe quem tem a ação na hora cheia. As ações não mudaram desde a última vez, porque comprar e vender também passam por aqui.
@@ -652,8 +669,8 @@ begin
     end if;
   end loop;
 
-  update public.espadilha_perfis set guardado = perfil.guardado, guardado_em = perfil.guardado_em, dinheiro = perfil.dinheiro,
-    dividendos_em = perfil.dividendos_em where user_id = eu;
+  update public.espadilha_perfis set guardado = perfil.guardado, guardado_em = perfil.guardado_em, contado_em = perfil.contado_em, rendido = perfil.rendido,
+    dinheiro = perfil.dinheiro, dividendos_em = perfil.dividendos_em where user_id = eu;
   return perfil;
 end $$;
 
@@ -669,7 +686,7 @@ as $$
   select jsonb_build_object(
     'saldo', f.saldo, 'dinheiro', f.dinheiro, 'guardado', f.guardado,
     'taxa', f.taxa_cofre,
-    'rende', public.espadilha_rendimento(f.guardado, f.taxa_cofre),
+    'rende', public.espadilha_proximo_do_cofre(f), -- quanto cai no cofre no próximo pagamento
     'paga_em', greatest(extract(epoch from f.guardado_em + interval '1 hour' - clock_timestamp())::integer, 0), -- segundos até o cofre pagar
     'proximo', extract(epoch from public.espadilha_pregao() + interval '1 minute' - clock_timestamp())::integer, -- segundos até o preço mudar
     'dividendos', public.espadilha_dividendos(f.user_id, clock_timestamp()), -- quanto as ações pagariam agora
@@ -747,31 +764,37 @@ declare
   perfil public.espadilha_perfis := public.espadilha_abrir_banco();
   agora timestamptz := clock_timestamp();
   valor numeric := round(p_valor, 2);
-  parte numeric; -- o que o cofre rendeu nos minutos desta hora que ainda não acabou
+  novo_rendido numeric; -- o que o cofre rendeu nos minutos desta hora que ainda não acabou
 begin
   if public.espadilha_ja_feito(p_id) then return public.espadilha_ver_banco(); end if;
   if valor is null or valor = 0 then raise exception 'Digite um valor em contos.'; end if;
   if valor > perfil.dinheiro then raise exception 'Você não tem contos suficientes na mão.'; end if;
   if -valor > perfil.guardado then raise exception 'Não tem tudo isso no cofre.'; end if;
 
-  -- Paga os minutos que passaram com o valor antigo e começa uma hora nova. Assim ninguém perde nem ganha por mexer no meio da hora.
-  parte := public.espadilha_rendimento(perfil.guardado, perfil.taxa_cofre, extract(epoch from agora - perfil.guardado_em) / 3600);
-  if -valor = perfil.guardado then valor := valor - parte; end if; -- tirou tudo: leva os centavos junto
-  if parte > 0 then perform public.espadilha_anotar(null, perfil.user_id, 'O cofre rendeu até agora', parte); end if;
+  -- A contagem da hora continua a mesma. Os minutos que passaram ficam contados com o valor antigo, e os que faltam rendem com o novo:
+  -- assim ninguém perde por mexer no meio da hora nem ganha a hora toda guardando no último minuto.
+  novo_rendido := perfil.rendido + public.espadilha_rendimento(perfil.guardado, perfil.taxa_cofre, extract(epoch from agora - perfil.contado_em) / 3600);
+  if -valor = perfil.guardado then -- tirou tudo: leva junto o que já rendeu, e a próxima hora começa no próximo depósito
+    if novo_rendido > 0 then perform public.espadilha_anotar(null, perfil.user_id, 'O cofre rendeu até agora', novo_rendido); end if;
+    perfil.guardado := perfil.guardado + novo_rendido;
+    valor := -perfil.guardado;
+    novo_rendido := 0;
+  end if;
 
   update public.espadilha_perfis set
     dinheiro = dinheiro - valor,
-    guardado = guardado + parte + valor,
-    guardado_em = agora,
+    guardado = perfil.guardado + valor,
+    contado_em = agora,
+    rendido = novo_rendido,
     taxa_cofre = case
-      when guardado + parte + valor = 0 then 1
+      when perfil.guardado + valor = 0 then 1
       when valor < 0 then greatest(taxa_cofre - 0.1, 1)
       when valor >= 10 then least(taxa_cofre + 0.1, 3)
       else taxa_cofre
     end
   where user_id = perfil.user_id;
   perform public.espadilha_anotar(p_id, perfil.user_id, case when valor > 0 then 'Guardou no cofre' else 'Tirou do cofre' end, -valor);
-  perform public.espadilha_recorde(perfil.user_id, 'guardado', perfil.guardado + parte + valor);
+  perform public.espadilha_recorde(perfil.user_id, 'guardado', perfil.guardado + valor);
   return public.espadilha_ver_banco();
 end $$;
 
@@ -851,6 +874,7 @@ end $$;
 revoke execute on function public.espadilha_contar(uuid, text, numeric), public.espadilha_recorde(uuid, text, numeric),
   public.espadilha_contar_aposta(), public.espadilha_contar_dias(), public.espadilha_progresso(uuid), public.espadilha_conquistas_prontas(uuid),
   public.espadilha_anotar(uuid, uuid, text, numeric), public.espadilha_rendimento(numeric, numeric, numeric), public.espadilha_pregao(),
+  public.espadilha_proximo_do_cofre(public.espadilha_perfis),
   public.espadilha_dividendo(numeric, numeric), public.espadilha_dividendos(uuid, timestamptz),
   public.espadilha_mover_precos(), public.espadilha_abrir_banco(), public.espadilha_ja_feito(uuid), public.espadilha_ver_banco()
   from public, anon, authenticated;

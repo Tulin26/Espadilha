@@ -65,7 +65,7 @@ test('os números da tela são os mesmos do banco', () => {
 });
 
 test('a atualização do banco tem as mesmas funções do economia.sql', () => {
-  const atualiza = readFileSync(new URL('../supabase/atualiza-dividendos.sql', import.meta.url), 'utf8');
+  const atualiza = readFileSync(new URL('../supabase/atualiza.sql', import.meta.url), 'utf8');
   const funcoes = atualiza.split('create or replace function ').slice(1).map((texto) => texto.split(/\n\n(?=--|create|revoke)/)[0].trim());
   assert.equal(funcoes.length, 4);
   for (const funcao of funcoes) assert.ok(sql.includes(funcao), funcao.slice(0, 60));

@@ -19,7 +19,8 @@
 .mentira { color: var(--texto-suave); font-size: .92rem; text-align: center; }
 
 /* ---------- Abas ---------- */
-.abas-banco { position: sticky; top: 74px; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 5px; border-radius: 16px; background: #1d2160; box-shadow: 0 4px 14px #0006; }
+.abas-banco { position: sticky; top: 74px; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 5px; border-radius: 16px; background: #1d2160; box-shadow: 0 4px 14px #0006; transition: transform .25s; }
+.abas-banco.escondida:not(:has(:focus-visible)) { transform: translateY(calc(-100% - 12px)); } /* vai para trás do topo */
 .abas-banco button { min-width: 0; min-height: 48px; padding: 4px; border: 0; border-radius: 12px; background: none; color: var(--texto-suave); font-size: 1.02rem; font-weight: 700; }
 .abas-banco button:hover { color: var(--creme); }
 .abas-banco button[aria-selected='true'] { background: var(--creme); color: var(--noite); }
@@ -126,7 +127,7 @@ figcaption { display: flex; justify-content: space-between; color: var(--texto-s
 .linhas strong { flex: none; max-width: 48%; text-align: right; }
 .linhas .vazio { font-weight: 400; }
 
-@media (max-height: 500px) { .abas-banco { position: static; } } /* celular deitado: o espaço é pouco */
+@media (max-height: 500px) { .abas-banco, .abas-banco.escondida:not(:has(:focus-visible)) { position: static; transform: none; } } /* celular deitado: o espaço é pouco */
 @media (max-width: 760px) {
   .cofre-lados, .acao-detalhes, .cambio { grid-template-columns: minmax(0, 1fr); }
   .cambio { gap: 10px; }

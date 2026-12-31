@@ -1,36 +1,19 @@
--- Só para o banco que já rodava o economia.sql antes de as ações pagarem dividendos. Rode uma vez.
+-- A última mudança do economia.sql, para o banco que já está no ar. Rode uma vez.
 -- Em um banco novo, este arquivo não é usado: o economia.sql já traz tudo isto.
 -- As funções abaixo são cópias das que estão em economia.sql. O teste em testes/economia.test.js confere se continuam iguais.
+-- Mudança: guardar ou tirar do cofre não recomeça mais a contagem da hora.
 
--- ---------- Tabelas ----------
--- Quem já tem ações começa a receber na próxima hora cheia.
 alter table public.espadilha_perfis
-  add column dividendos_em timestamptz not null default date_trunc('hour', now()); -- última hora cheia em que as ações já pagaram
+  add column contado_em timestamptz,               -- até que momento da hora do cofre o rendimento já foi contado
+  add column rendido    numeric not null default 0; -- o que já foi contado nessa hora e ainda não caiu
+update public.espadilha_perfis set contado_em = guardado_em;
 
-alter table public.espadilha_acoes add column dividendo numeric check (dividendo > 0 and dividendo < 1);
-update public.espadilha_acoes a set dividendo = v.dividendo
-  from (values ('PAOQ', 0.95), ('BOTE', 0.92), ('CAJU', 0.85), ('SAMB', 0.75), ('JEGU', 0.6), ('FOGU', 0.5)) v (id, dividendo) where v.id = a.id;
-alter table public.espadilha_acoes alter column dividendo set not null;
-
--- ---------- Funções ----------
--- Dividendo de uma ação em uma hora, em contos. Arredonda para baixo, mas paga pelo menos 1 centavo.
-create or replace function public.espadilha_dividendo(p_preco numeric, p_taxa numeric) returns numeric
+-- Quanto o cofre paga quando a hora que está correndo acabar: o que já foi contado mais o que falta, com o valor e a taxa de agora.
+create or replace function public.espadilha_proximo_do_cofre(p_perfil public.espadilha_perfis) returns numeric
 language sql immutable set search_path = ''
-as $$ select greatest(trunc(p_preco * p_taxa / 100, 2), 0.01) $$;
-
--- Quanto as ações da pessoa pagam em uma hora cheia, com o preço daquela hora. Só os primeiros 100.000 contos em ações pagam:
--- quem tem mais recebe a parte proporcional, como no cofre.
-create or replace function public.espadilha_dividendos(p_user uuid, p_hora timestamptz) returns numeric
-language sql stable set search_path = ''
 as $$
-  select coalesce(round(sum(o.quantidade * public.espadilha_dividendo(x.preco, a.dividendo)) * least(1, 100000 / sum(o.quantidade * x.preco)), 2), 0)
-  from public.espadilha_posicoes o
-    join public.espadilha_acoes a on a.id = o.acao
-    -- Os preços ficam guardados por um dia. Para uma hora mais antiga, vale o primeiro que ainda existe.
-    cross join lateral (select coalesce(
-      (select p.preco from public.espadilha_precos p where p.acao = a.id and p.momento <= p_hora order by p.momento desc limit 1),
-      (select p.preco from public.espadilha_precos p where p.acao = a.id order by p.momento limit 1), a.preco) as preco) x
-  where o.user_id = p_user;
+  select case when p_perfil.guardado > 0 then p_perfil.rendido + public.espadilha_rendimento(p_perfil.guardado, p_perfil.taxa_cofre,
+    1 - extract(epoch from p_perfil.contado_em - p_perfil.guardado_em) / 3600) else 0 end
 $$;
 
 -- Todo pedido do banco começa por aqui: anda com o mercado, trava a conta, rende o cofre, paga os dividendos e os palpites vencidos.
@@ -55,10 +38,15 @@ begin
   agora := clock_timestamp(); -- depois da trava: outro pedido pode ter mexido no cofre enquanto este esperava
   if perfil.guardado > 0 then -- paga as horas inteiras que passaram; os minutos que sobram ficam para a próxima
     horas := floor(extract(epoch from agora - perfil.guardado_em) / 3600);
-    for i in 1 .. least(horas, 8760) loop
-      rendeu := rendeu + public.espadilha_rendimento(perfil.guardado + rendeu, perfil.taxa_cofre);
-    end loop;
-    perfil.guardado_em := perfil.guardado_em + horas * interval '1 hour';
+    if horas > 0 then
+      rendeu := public.espadilha_proximo_do_cofre(perfil); -- a primeira hora pode ter tido depósitos no meio
+      for i in 2 .. least(horas, 8760) loop -- o que rendeu fica no cofre e também rende
+        rendeu := rendeu + public.espadilha_rendimento(perfil.guardado + rendeu, perfil.taxa_cofre);
+      end loop;
+      perfil.guardado_em := perfil.guardado_em + horas * interval '1 hour';
+      perfil.contado_em := perfil.guardado_em;
+      perfil.rendido := 0;
+    end if;
     if rendeu > 0 then
       perfil.guardado := perfil.guardado + rendeu;
       perform public.espadilha_recorde(eu, 'guardado', perfil.guardado);
@@ -66,6 +54,8 @@ begin
     end if;
   else
     perfil.guardado_em := agora;
+    perfil.contado_em := agora;
+    perfil.rendido := 0;
   end if;
 
   -- Dividendos: recebe quem tem a ação na hora cheia. As ações não mudaram desde a última vez, porque comprar e vender também passam por aqui.
@@ -96,8 +86,8 @@ begin
     end if;
   end loop;
 
-  update public.espadilha_perfis set guardado = perfil.guardado, guardado_em = perfil.guardado_em, dinheiro = perfil.dinheiro,
-    dividendos_em = perfil.dividendos_em where user_id = eu;
+  update public.espadilha_perfis set guardado = perfil.guardado, guardado_em = perfil.guardado_em, contado_em = perfil.contado_em, rendido = perfil.rendido,
+    dinheiro = perfil.dinheiro, dividendos_em = perfil.dividendos_em where user_id = eu;
   return perfil;
 end $$;
 
@@ -108,7 +98,7 @@ as $$
   select jsonb_build_object(
     'saldo', f.saldo, 'dinheiro', f.dinheiro, 'guardado', f.guardado,
     'taxa', f.taxa_cofre,
-    'rende', public.espadilha_rendimento(f.guardado, f.taxa_cofre),
+    'rende', public.espadilha_proximo_do_cofre(f), -- quanto cai no cofre no próximo pagamento
     'paga_em', greatest(extract(epoch from f.guardado_em + interval '1 hour' - clock_timestamp())::integer, 0), -- segundos até o cofre pagar
     'proximo', extract(epoch from public.espadilha_pregao() + interval '1 minute' - clock_timestamp())::integer, -- segundos até o preço mudar
     'dividendos', public.espadilha_dividendos(f.user_id, clock_timestamp()), -- quanto as ações pagariam agora
@@ -146,4 +136,48 @@ as $$
   from public.espadilha_perfis f where f.user_id = auth.uid();
 $$;
 
-revoke execute on function public.espadilha_dividendo(numeric, numeric), public.espadilha_dividendos(uuid, timestamptz) from public, anon, authenticated;
+-- Cofre: p_valor positivo guarda, negativo tira.
+-- Cada depósito de 10 contos ou mais sobe a taxa em 0,1, até 3% por hora, e cada retirada desce 0,1. Cofre vazio volta para 1%.
+-- Se tirar não descesse a taxa, bastava tirar e guardar o mesmo dinheiro várias vezes para chegar no máximo.
+create or replace function public.espadilha_guardar(p_id uuid, p_valor numeric) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  perfil public.espadilha_perfis := public.espadilha_abrir_banco();
+  agora timestamptz := clock_timestamp();
+  valor numeric := round(p_valor, 2);
+  novo_rendido numeric; -- o que o cofre rendeu nos minutos desta hora que ainda não acabou
+begin
+  if public.espadilha_ja_feito(p_id) then return public.espadilha_ver_banco(); end if;
+  if valor is null or valor = 0 then raise exception 'Digite um valor em contos.'; end if;
+  if valor > perfil.dinheiro then raise exception 'Você não tem contos suficientes na mão.'; end if;
+  if -valor > perfil.guardado then raise exception 'Não tem tudo isso no cofre.'; end if;
+
+  -- A contagem da hora continua a mesma. Os minutos que passaram ficam contados com o valor antigo, e os que faltam rendem com o novo:
+  -- assim ninguém perde por mexer no meio da hora nem ganha a hora toda guardando no último minuto.
+  novo_rendido := perfil.rendido + public.espadilha_rendimento(perfil.guardado, perfil.taxa_cofre, extract(epoch from agora - perfil.contado_em) / 3600);
+  if -valor = perfil.guardado then -- tirou tudo: leva junto o que já rendeu, e a próxima hora começa no próximo depósito
+    if novo_rendido > 0 then perform public.espadilha_anotar(null, perfil.user_id, 'O cofre rendeu até agora', novo_rendido); end if;
+    perfil.guardado := perfil.guardado + novo_rendido;
+    valor := -perfil.guardado;
+    novo_rendido := 0;
+  end if;
+
+  update public.espadilha_perfis set
+    dinheiro = dinheiro - valor,
+    guardado = perfil.guardado + valor,
+    contado_em = agora,
+    rendido = novo_rendido,
+    taxa_cofre = case
+      when perfil.guardado + valor = 0 then 1
+      when valor < 0 then greatest(taxa_cofre - 0.1, 1)
+      when valor >= 10 then least(taxa_cofre + 0.1, 3)
+      else taxa_cofre
+    end
+  where user_id = perfil.user_id;
+  perform public.espadilha_anotar(p_id, perfil.user_id, case when valor > 0 then 'Guardou no cofre' else 'Tirou do cofre' end, -valor);
+  perform public.espadilha_recorde(perfil.user_id, 'guardado', perfil.guardado + valor);
+  return public.espadilha_ver_banco();
+end $$;
+
+revoke execute on function public.espadilha_proximo_do_cofre(public.espadilha_perfis) from public, anon, authenticated;

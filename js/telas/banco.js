@@ -51,6 +51,23 @@ function ligarAbas() {
   abrirAba(ABAS.includes(pedida) ? pedida : temContos ? 'cofre' : 'trocar');
 }
 
+/** As abas somem quando a pessoa rola para baixo e voltam quando ela rola um pouco para cima. */
+function esconderAbasAoRolar() {
+  const abas = achar('.abas-banco');
+  const topo = achar('.topo');
+  let antes = scrollY;
+  addEventListener('scroll', () => {
+    // No iPhone a página passa do fim e volta sozinha. Esse vai e volta não conta.
+    const agora = Math.min(Math.max(scrollY, 0), document.documentElement.scrollHeight - innerHeight);
+    // Só some depois que o lugar das abas na página já passou, para não deixar um buraco.
+    const passou = abas.previousElementSibling.getBoundingClientRect().bottom + abas.offsetHeight < topo.offsetHeight;
+    if (passou && Math.abs(agora - antes) < 8) return; // tremida do dedo: espera juntar mais
+    abas.classList.toggle('escondida', passou && agora > antes);
+    antes = agora;
+  }, { passive: true });
+  new ResizeObserver(() => { abas.style.top = `${topo.offsetHeight + 8}px`; }).observe(topo); // logo abaixo do topo, que muda de altura no celular
+}
+
 // ---------- Desenho ----------
 
 function desenhar() {
@@ -162,8 +179,10 @@ async function andarRelogio() {
     const ultimo = banco.extrato[0]?.data ?? '';
     receber(await abrirBanco());
     desenhar();
-    const pago = banco.extrato.find(({ texto, data }) => texto.startsWith('Dividendos') && data > ultimo);
-    if (pago) avisar(`Caíram ${emContos(pago.valor)} de dividendos na sua mão.`);
+    const caiu = (comeco) => banco.extrato.find(({ texto, data }) => texto.startsWith(comeco) && data > ultimo)?.valor;
+    const [cofre, dividendos] = [caiu('O cofre rendeu'), caiu('Dividendos')];
+    const avisos = [cofre && `O cofre rendeu ${emContos(cofre)}, que já estão dentro dele.`, dividendos && `Caíram ${emContos(dividendos)} de dividendos na sua mão.`].filter(Boolean);
+    if (avisos.length) avisar(avisos.join(' '));
   } catch (erro) {
     console.error(erro);
     proximaBusca = Date.now() + 15000; // sem internet: tenta de novo daqui a pouco
@@ -212,6 +231,7 @@ if (await montarPagina({ exigeLogin: true })) {
     achar('#cofre-desenho').innerHTML = MACO_DE_CONTOS;
     receber(await abrirBanco());
     ligarAbas();
+    esconderAbasAoRolar();
     desenhar();
     ligar();
     andarRelogio();
