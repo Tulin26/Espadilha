@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Loja | Espadilha</title>
-  <meta name="description" content="Versos de carta, toalhas de mesa e aviões para usar nos jogos, comprados com fichas fictícias.">
+  <meta name="description" content="Retratos, molduras, cadeiras, versos de carta, toalhas e aviões, comprados com fichas e contos de mentira.">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#11154a">
+  <meta name="theme-color" content="#0d0f30">
   <link rel="icon" href="img/espadilha.svg">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="img/app/icone-180.png">
@@ -22,11 +22,30 @@
   <main id="conteudo" class="loja">
     <header>
       <h1>Loja</h1>
-      <p>Pegue mais fichas de graça e troque por um visual novo. Os itens mudam só a sua tela e não aumentam a chance de ganhar.</p>
+      <p>Monte seu lugar na mesa e mude a cara dos jogos. Nada aqui aumenta a chance de ganhar.</p>
       <p id="recado" role="status"></p>
     </header>
-    <section>
-      <h2>Fichas</h2>
+    <section class="seu-lugar" id="seu-lugar">
+      <div class="vitrine" id="vitrine"></div>
+      <div class="seu-lugar-texto">
+        <h2>Seu lugar na mesa</h2>
+        <p>Quer aparecer com a sua foto? Ela fica só neste aparelho e só você vê. Nas mesas online, os outros veem o retrato que você escolher aqui.</p>
+        <div class="seu-lugar-botoes">
+          <label class="botao" for="foto">Usar minha foto</label>
+          <input id="foto" type="file" accept="image/*">
+          <button class="botao botao-claro" type="button" id="tirar-foto" hidden>Voltar para o retrato</button>
+        </div>
+      </div>
+      <dl class="bolso">
+        <div><dt>Fichas</dt><dd id="bolso-fichas"></dd></div>
+        <div><dt>Contos na mão</dt><dd id="bolso-contos"></dd></div>
+        <a href="banco.html">Trocar fichas por contos</a>
+      </dl>
+    </section>
+    <nav class="corredor" id="corredor" aria-label="Prateleiras"></nav>
+    <div id="prateleiras" class="loja-prateleiras"></div>
+    <section id="fichas">
+      <h2>Fichas de graça</h2>
       <div class="fichas-gratis">
         <article>
           <span class="desenho-ficha" id="desenho-recarga" aria-hidden="true"></span>
@@ -48,7 +67,6 @@
         </article>
       </div>
     </section>
-    <div id="prateleiras" class="loja-prateleiras"></div>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
   <script type="module" src="js/telas/loja.js"></script>

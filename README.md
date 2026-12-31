@@ -33,8 +33,10 @@ npm test
 3. Escolha um jogo, defina a aposta e jogue. Cada jogo tem um botão "Como jogar".
 4. Para jogar com amigos, abra Mesas online, crie uma mesa e mande o convite ou o código de quatro letras.
 5. Na Carteira ficam o saldo, o histórico e a recarga grátis até 1.000 fichas.
-6. Volte todo dia para pegar o presente e gaste as fichas na Loja, com versos de carta, toalhas de mesa e aviões.
+6. Volte todo dia para pegar o presente e monte seu lugar na mesa na Loja, com retratos, molduras, cadeiras, versos de carta, toalhas e aviões.
 7. Cada rodada dá XP: ele sobe seu nível e avança o passe do mês, que entrega fichas e itens de graça.
+8. No Banco, troque fichas por contos (dinheiro de mentira), guarde no cofre rendendo e invista em ações inventadas.
+9. Complete as Conquistas para ganhar XP, contos e itens.
 
 ## Instalar no celular
 
@@ -57,8 +59,8 @@ flowchart LR
     S -->|login| A["Supabase Auth"]
     S -->|cadastro| C["Função espadilha-cadastro"]
     C --> A
-    S -->|apostar, pagar, presente, loja| F["Funções do banco"]
-    F --> T[("Perfis, apostas e compras")]
+    S -->|apostar, pagar, presente, loja, banco| F["Funções do banco"]
+    F --> T[("Perfis, apostas, compras e ações")]
     S -->|entrar na mesa e jogar| E["Função espadilha-mesa"]
     E --> M[("Mesas online")]
     E --> T
@@ -67,7 +69,7 @@ flowchart LR
 O banco protege as fichas assim:
 
 - cada pessoa só enxerga a própria carteira (RLS, a regra de acesso por linha);
-- o site não grava direto nas tabelas, só chama as funções de `supabase/banco.sql`, `supabase/loja.sql`, `supabase/passe.sql` e `supabase/carteira.sql`;
+- o site não grava direto nas tabelas, só chama as funções de `supabase/banco.sql`, `supabase/loja.sql`, `supabase/passe.sql`, `supabase/economia.sql` e `supabase/carteira.sql`;
 - as funções conferem o saldo, recusam prêmio maior do que o jogo poderia pagar e não cobram nem pagam duas vezes se a internet falhar e o pedido for repetido.
 
 **Limite conhecido:** nos jogos contra o computador, que rodam no navegador, quem entende de programação consegue inventar uma vitória dentro do prêmio máximo. Nas mesas online isso não acontece, porque o sorteio é no servidor. Aqui é aceitável porque as fichas não valem nada.
@@ -99,16 +101,34 @@ Um robô só joga enquanto alguém está com a mesa aberta, porque são os naveg
 
 O presente vale 200 fichas no primeiro dia e sobe 200 a cada dia seguido: 400, 600, 800 e assim por diante. No dia 7 e no dia 30 vem também um item que não está à venda. Quem pula um dia volta ao dia 1.
 
-Os itens da loja só mudam o visual, e só na tela de quem comprou. Nenhum aumenta a chance de ganhar. Os preços ficam acima de 1.000 fichas porque a recarga grátis vai até esse valor: sem isso, daria para comprar tudo só recarregando.
+Os itens da loja só mudam o visual, e nenhum aumenta a chance de ganhar. Retratos, molduras e cadeiras custam contos e aparecem para todos nas mesas online. Versos, toalhas e aviões custam fichas e mudam só a tela de quem comprou. Os preços em fichas ficam acima de 1.000 fichas porque a recarga grátis vai até esse valor: sem isso, daria para comprar tudo só recarregando.
 
 Como funciona por dentro:
 
 - o dia vem do relógio do banco, no horário de Brasília, então mudar a hora do celular não adianta;
 - cada compra confere o saldo e grava o item na mesma operação, e repetir o pedido não cobra nem paga duas vezes;
-- cada item é uma classe de `css/itens.css` com variáveis de cor e estampa. As classes em uso ficam no `<body>`;
-- os desenhos dos versos e das toalhas são arquivos SVG em `img/itens/`, com o mesmo nome do item. As estampas dos aviões ficam em `js/desenhos.js`.
+- cada verso, toalha ou avião é uma classe de `css/itens.css` com variáveis de cor e estampa. As classes em uso ficam no `<body>`;
+- os desenhos dos versos e das toalhas são arquivos SVG em `img/itens/`, com o mesmo nome do item. As estampas dos aviões ficam em `js/desenhos.js`;
+- os retratos, as molduras e as cadeiras são desenhados em `js/retratos.js`.
 
-Para criar um item, acrescente uma linha na tabela `espadilha_itens`, uma classe com o mesmo nome em `css/itens.css` e o desenho em `img/itens/`.
+Para criar um verso ou uma toalha, acrescente uma linha na tabela `espadilha_itens`, uma classe com o mesmo nome em `css/itens.css` e o desenho em `img/itens/`. Para um retrato, moldura ou cadeira, a linha na tabela e o desenho em `js/retratos.js` bastam.
+
+**Foto da pessoa:** dá para usar a própria foto no lugar do retrato. Ela é recortada no aparelho, fica só no navegador (`localStorage`) e nunca é enviada: os outros veem o retrato escolhido. Assim ninguém precisa conferir foto imprópria. Ela sai ao sair da conta ou quando outra conta entra no mesmo aparelho.
+
+## Banco e mercado
+
+A moeda do banco é o **conto**, também de mentira. Tudo fica salvo na conta da pessoa e aparece no extrato.
+
+- **Câmbio:** 10 fichas valem 1 conto, na ida e na volta. Na ida, só dá para trocar o que passar de 1.000 fichas, porque a recarga grátis vai até esse valor: sem isso, daria para fazer contos sem fim.
+- **Cofre:** rende 1% por dia, até 200 contos por dia. O rendimento é somado quando a pessoa abre o site, contando os dias que passaram.
+- **Ações:** seis empresas inventadas. O preço é sorteado no servidor a cada 5 minutos, igual para todo mundo, e tende a voltar devagar ao valor de partida. Na venda, a corretora fica com 1%.
+- **Palpite:** de 1 a 500 contos em "sobe" ou "desce". Fecha entre 5 e 10 minutos depois, e quem acerta recebe 1,9 vez o valor. Em média voltam 95 de cada 100 contos.
+
+Não há tarefa agendada: quem abre o banco faz o mercado andar até a hora atual. As contas de verdade ficam em `supabase/economia.sql`. `js/regras/economia.js` repete só o que a tela mostra antes de confirmar, e um teste confere se os números são os mesmos.
+
+## Conquistas
+
+São 26, em quatro grupos: salão, cada jogo, mesas online e banco. Elas dão XP e contos, e duas dão um item que não está à venda. Um gatilho do banco conta as rodadas e vitórias, então o progresso não depende da tela. Para criar uma, acrescente uma linha em `espadilha_conquistas`, no `supabase/economia.sql`.
 
 ## Nível e passe do mês
 
@@ -122,7 +142,7 @@ Quem soma o XP é um gatilho (trigger) do banco: ele roda sozinho quando uma apo
 
 Nas mesas de cartas, `js/crupie.js` desenha o crupiê (dealer) e anima a entrega. A tela só desenha as cartas no lugar final e chama `entregar(palco)`: cada carta nova sai do baralho, voa e vira. Para mudar a velocidade, mexa nos tempos do começo do arquivo.
 
-As cadeiras e os personagens ficam em `js/cadeiras.js`: `cadeira()` desenha quem está do outro lado da mesa, de frente, e `encosto()` desenha quem está do lado de cá, de costas. Para sinalizar a vez, a tela só põe a classe `na-vez` no lugar da pessoa; o CSS (`css/jogos.css`, bloco "Salão, mesa e cadeiras") deixa a cadeira dourada e mostra a placa. A mesa é o `::before` do palco e usa a toalha escolhida na loja.
+As cadeiras ficam em `js/cadeiras.js`, e os retratos e as molduras em `js/retratos.js`: `cadeira()` desenha quem está do outro lado da mesa, de frente, e `encosto()` desenha quem está do lado de cá, de costas. Para sinalizar a vez, a tela só põe a classe `na-vez` no lugar da pessoa; o CSS (`css/jogos.css`, bloco "Salão, mesa e cadeiras") deixa a cadeira dourada e mostra a placa. A mesa é o `::before` do palco e usa a toalha escolhida na loja.
 
 Quando a pessoa sobe de nível, `js/festa.js` mostra a faixa com a carta virando. Quando ela ganha um item, o mesmo arquivo abre a janela que revela o prêmio. As animações são só CSS (`css/festa.css`) e ficam paradas para quem pede menos movimento no aparelho.
 
@@ -130,7 +150,7 @@ Quando a pessoa sobe de nível, `js/festa.js` mostra a faixa com a carta virando
 
 ```
 *.html              uma página para cada tela
-css/                base (tudo), inicio, jogos, loja, passe, festa (comemorações), itens (visual dos itens) e celular (jogos em tela pequena)
+css/                base (tudo), inicio, jogos, loja, passe, banco, conquistas, festa (comemorações), itens (visual dos itens) e celular (jogos em tela pequena)
 img/app/            ícones do aplicativo
 img/itens/          desenhos dos versos de carta e das toalhas
 js/regras/          regras dos jogos, sem mexer na tela
@@ -138,22 +158,27 @@ js/telas/           uma por página: lê os cliques e mostra o resultado
 js/config.js        endereço e chave pública do Supabase
 js/supabase.js      conexão com o Supabase
 js/contas.js        cadastro, login e sair
-js/banco.js         saldo, apostas, histórico, presente e compras
+js/banco.js         saldo, apostas, histórico, presente, compras, contos e conquistas
 js/presente.js      janela do presente do dia
 js/festa.js         subida de nível e janela do prêmio
 js/telas/passe.js   nível e passe do mês
+js/telas/banco.js   câmbio, cofre e mercado
+js/telas/conquistas.js  conquistas e prêmios
 js/mesas.js         conversa com as mesas online
-js/armazenamento.js lembranças do navegador (últimos voos e visual em uso)
+js/armazenamento.js lembranças do navegador (últimos voos, visual em uso e foto)
 js/layout.js        topo, menu e rodapé
 js/instalar.js      botão de instalar o aplicativo
 js/desenhos.js      cartas e ilustrações
 js/icones.js        ícones do menu
 js/crupie.js        o dealer e a entrega das cartas
-js/cadeiras.js      as cadeiras, os personagens e a placa da vez
+js/cadeiras.js      as cadeiras e a placa da vez
+js/retratos.js      retratos, molduras, desenhos das cadeiras e a foto da pessoa
+js/tracos.js        naipes e estrela usados nos desenhos
 supabase/banco.sql  tabelas, segurança e funções da carteira
 supabase/mesas.sql  tabelas e funções das mesas online
 supabase/loja.sql   presente do dia, itens e compras
 supabase/passe.sql  XP, nível e passe do mês
+supabase/economia.sql  banco, mercado, conquistas e itens em contos
 supabase/carteira.sql  função que junta tudo que as páginas mostram
 supabase/functions/ funções do servidor: mesas e cadastro
 testes/             testes das regras
@@ -200,7 +225,7 @@ Mesmo assim, este é um projeto de estudo: não use uma senha que você usa em o
 
 O código fica no GitHub, e cada `git push` na `main` atualiza o site na Vercel sozinho. O banco já está criado. Se você mudar algo em `js/regras/` que as mesas ou o cadastro usam, publique as funções de novo (passo 2), porque o servidor tem as próprias cópias. Para recriar em outro projeto do Supabase:
 
-1. rode os arquivos `banco.sql`, `mesas.sql`, `loja.sql`, `passe.sql` e `carteira.sql` da pasta `supabase/`, nesta ordem, no SQL Editor;
+1. rode os arquivos `banco.sql`, `mesas.sql`, `loja.sql`, `passe.sql`, `economia.sql` e `carteira.sql` da pasta `supabase/`, nesta ordem, no SQL Editor;
 2. publique as funções com `npx supabase functions deploy --use-api --project-ref CODIGO_DO_PROJETO`;
 3. troque o endereço e a chave pública em `js/config.js`.
 

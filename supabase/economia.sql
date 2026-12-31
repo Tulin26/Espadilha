@@ -1,0 +1,680 @@
+-- Economia do Espadilha: contos, cofre, mercado, palpites, conquistas e as compras da loja.
+-- Rode depois de passe.sql e antes de carteira.sql.
+--
+-- O conto é o dinheiro de mentira da casa. Ele vem das fichas ganhas nos jogos e só serve aqui dentro:
+-- não se compra, não se saca e não vale nada fora do site.
+-- Tudo é calculado aqui no banco. O site só pede, e cada pedido leva um id: repetir não cobra nem paga duas vezes.
+
+-- ---------- Tabelas ----------
+alter table public.espadilha_perfis
+  add column dinheiro    numeric not null default 0 check (dinheiro >= 0), -- contos na mão
+  add column guardado    numeric not null default 0 check (guardado >= 0), -- contos no cofre, rendendo
+  add column guardado_em date;                                             -- último dia em que o cofre rendeu
+
+-- Últimos movimentos do banco. O id vem do site e serve para reconhecer um pedido repetido.
+create table public.espadilha_extrato (
+  id      uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.espadilha_perfis(user_id) on delete cascade,
+  texto   text not null,
+  valor   numeric not null, -- contos que entraram (+) ou saíram (-) da mão da pessoa
+  data    timestamptz not null default clock_timestamp()
+);
+create index espadilha_extrato_do_usuario on public.espadilha_extrato (user_id, data desc);
+
+-- Empresas inventadas. "agito" é quanto o preço balança a cada 5 minutos.
+create table public.espadilha_acoes (
+  id    text primary key,
+  nome  text not null,
+  frase text not null,
+  base  numeric not null, -- preço para onde a ação tende a voltar com o tempo
+  agito double precision not null,
+  preco numeric not null
+);
+insert into public.espadilha_acoes (id, nome, frase, base, agito, preco) values
+  ('PAOQ', 'Pão de Queijo S.A.', 'Sobe devagar, igual massa',       40,  0.006, 40),
+  ('BOTE', 'Boteco da Esquina',  'Movimento bom, fiado também',     60,  0.009, 60),
+  ('CAJU', 'Cajuína do Norte',   'Refresca, mas depende do verão',  25,  0.013, 25),
+  ('SAMB', 'Samba Discos',       'Dispara perto do Carnaval',       90,  0.018, 90),
+  ('JEGU', 'Jegue Elétrico',     'O futuro, quando pega no tranco', 120, 0.025, 120),
+  ('FOGU', 'Foguete de Garrafa', 'Ou chega na Lua, ou molha todos', 15,  0.038, 15);
+
+create table public.espadilha_precos (
+  acao    text not null references public.espadilha_acoes(id) on delete cascade,
+  momento timestamptz not null,
+  preco   numeric not null,
+  primary key (acao, momento)
+);
+
+create table public.espadilha_posicoes (
+  user_id    uuid not null references public.espadilha_perfis(user_id) on delete cascade,
+  acao       text not null references public.espadilha_acoes(id),
+  quantidade integer not null check (quantidade > 0),
+  custo      numeric not null, -- quanto a pessoa pagou por essas ações
+  primary key (user_id, acao)
+);
+
+-- Palpite: a ação vai estar mais cara ou mais barata daqui a pouco?
+create table public.espadilha_palpites (
+  id          uuid primary key,
+  user_id     uuid not null references public.espadilha_perfis(user_id) on delete cascade,
+  acao        text not null references public.espadilha_acoes(id),
+  direcao     text not null check (direcao in ('sobe', 'desce')),
+  valor       numeric not null check (valor >= 1),
+  preco_antes numeric not null,
+  vence_em    timestamptz not null,
+  preco_final numeric, -- vazio até o prazo chegar
+  retorno     numeric, -- vazio até ser pago
+  criado_em   timestamptz not null default clock_timestamp()
+);
+create index espadilha_palpites_do_usuario on public.espadilha_palpites (user_id, criado_em desc);
+create index espadilha_palpites_abertos on public.espadilha_palpites (vence_em) where preco_final is null;
+
+-- Contagens de cada pessoa, usadas pelas conquistas. O histórico de apostas só guarda 200, por isso contamos à parte.
+create table public.espadilha_contagens (
+  user_id uuid not null references public.espadilha_perfis(user_id) on delete cascade,
+  chave   text not null,
+  valor   numeric not null default 0,
+  primary key (user_id, chave)
+);
+
+create table public.espadilha_conquistas (
+  id     text primary key,
+  ordem  integer not null,
+  grupo  text not null check (grupo in ('salao', 'jogos', 'online', 'banco')),
+  nome   text not null,
+  texto  text not null,
+  chave  text not null, -- qual contagem ela olha
+  meta   numeric not null,
+  xp     integer not null,
+  contos numeric not null
+);
+insert into public.espadilha_conquistas (id, ordem, grupo, nome, texto, chave, meta, xp, contos) values
+  ('primeira',   1,  'salao',  'Primeira mão',        'Termine uma rodada de qualquer jogo',     'rodadas',            1,    20,  10),
+  ('fregues',    2,  'salao',  'Freguês',             'Termine 50 rodadas',                      'rodadas',            50,   60,  40),
+  ('da-casa',    3,  'salao',  'Já é da casa',        'Termine 250 rodadas',                     'rodadas',            250,  150, 120),
+  ('lenda',      4,  'salao',  'Lenda do salão',      'Termine 1.000 rodadas',                   'rodadas',            1000, 400, 500),
+  ('embalado',   5,  'salao',  'Embalado',            'Ganhe 3 rodadas seguidas',                'melhor-sequencia',   3,    40,  30),
+  ('maos-fogo',  6,  'salao',  'Mãos de fogo',        'Ganhe 6 rodadas seguidas',                'melhor-sequencia',   6,    120, 150),
+  ('tres-dias',  7,  'salao',  'Volte sempre',        'Pegue o presente 3 dias seguidos',        'dias',               3,    40,  30),
+  ('mes-cheio',  8,  'salao',  'Mês cheio',           'Pegue o presente 30 dias seguidos',       'dias',               30,   300, 400),
+  ('nivel-5',    9,  'salao',  'Subiu de turma',      'Chegue ao nível 5',                       'nivel',              5,    0,   80),
+  ('nivel-15',   10, 'salao',  'Virou zap',           'Chegue ao nível 15',                      'nivel',              15,   0,   400),
+  ('faxina',     11, 'jogos',  'Campo limpo',         'Ganhe 10 rodadas de Mines',               'vitorias-mines',      10,  60,  40),
+  ('piloto',     12, 'jogos',  'Piloto de papel',     'Ganhe 10 voos no Aviãozinho',             'vitorias-aviaozinho', 10,  60,  40),
+  ('vinte-um',   13, 'jogos',  'Conta de cabeça',     'Ganhe 10 rodadas de Blackjack',           'vitorias-blackjack',  10,  60,  40),
+  ('blefe',      14, 'jogos',  'Cara de paisagem',    'Ganhe 10 mãos de Poker',                  'vitorias-poker',      10,  80,  60),
+  ('truqueiro',  15, 'jogos',  'Truqueiro',           'Ganhe 5 partidas de Truco',               'vitorias-truco',      5,   80,  60),
+  ('zapeiro',    16, 'jogos',  'Dono do zap',         'Ganhe 25 partidas de Truco',              'vitorias-truco',      25,  250, 250),
+  ('mesa-cheia', 17, 'online', 'Mesa de amigos',      'Termine uma rodada em uma mesa online',   'rodadas-online',      1,   40,  30),
+  ('rei-online', 18, 'online', 'Ninguém me segura',   'Ganhe 15 rodadas em mesas online',        'vitorias-online',     15,  200, 200),
+  ('cambio',     19, 'banco',  'Conta aberta',        'Troque fichas por contos',                'trocas',              1,   20,  10),
+  ('cofre',      20, 'banco',  'Pé-de-meia',          'Tenha 300 contos no cofre',               'guardado',            300, 60,  40),
+  ('cofre-cheio',21, 'banco',  'Cofre cheio',         'Tenha 5.000 contos no cofre',             'guardado',            5000, 250, 400),
+  ('acionista',  22, 'banco',  'Acionista',           'Compre sua primeira ação',                'compras-de-acoes',    1,   20,  10),
+  ('faro',       23, 'banco',  'Faro de mercado',     'Venda ações com lucro 5 vezes',           'lucros',              5,   120, 120),
+  ('bola',       24, 'banco',  'Bola de cristal',     'Acerte 5 palpites no mercado',            'palpites-certos',     5,   100, 100),
+  ('vitrine',    25, 'banco',  'Cliente da loja',     'Tenha 3 itens',                           'itens',               3,   40,  30),
+  ('colecao',    26, 'banco',  'Colecionador',        'Tenha 12 itens',                          'itens',               12,  200, 250);
+
+create table public.espadilha_conquistas_pegas (
+  user_id   uuid not null references public.espadilha_perfis(user_id) on delete cascade,
+  conquista text not null references public.espadilha_conquistas(id),
+  pego_em   timestamptz not null default now(),
+  primary key (user_id, conquista)
+);
+
+-- ---------- Itens novos da loja ----------
+-- Retrato, moldura e cadeira aparecem nas mesas, e nas mesas online todo mundo vê.
+alter table public.espadilha_itens
+  add column moeda     text not null default 'fichas' check (moeda in ('fichas', 'contos')),
+  add column conquista text references public.espadilha_conquistas(id), -- ganha o item quem pegar esta conquista
+  drop constraint espadilha_itens_tipo_check,
+  drop constraint espadilha_itens_check,
+  add constraint espadilha_itens_tipo_check check (tipo in ('verso', 'mesa', 'aviao', 'retrato', 'moldura', 'cadeira')),
+  -- A recarga grátis vai até 1.000 fichas. Acima disso, só dá para comprar jogando ou voltando todo dia.
+  -- Os contos não precisam dessa regra, porque a recarga não vira conto.
+  add constraint espadilha_itens_check check (
+    preco = 0 or preco > 1000 or (moeda = 'contos' and preco > 0)
+    or (preco is null and (dia is not null or etapa is not null or nivel is not null or conquista is not null))
+  );
+
+insert into public.espadilha_itens (id, tipo, nome, preco, moeda, conquista) values
+  ('retrato-caio',       'retrato', 'Caio',                0,    'contos', null),
+  ('retrato-bia',        'retrato', 'Bia',                 0,    'contos', null),
+  ('retrato-davi',       'retrato', 'Davi',                0,    'contos', null),
+  ('retrato-lia',        'retrato', 'Lia',                 0,    'contos', null),
+  ('retrato-rosa',       'retrato', 'Rosa',                0,    'contos', null),
+  ('retrato-gato',       'retrato', 'Gato de boteco',      120,  'contos', null),
+  ('retrato-dj',         'retrato', 'DJ da laje',          220,  'contos', null),
+  ('retrato-cangaceiro', 'retrato', 'Cangaceiro',          400,  'contos', null),
+  ('retrato-astronauta', 'retrato', 'Astronauta',          800,  'contos', null),
+  ('retrato-onca',       'retrato', 'Onça-pintada',        1500, 'contos', null),
+  ('retrato-rainha',     'retrato', 'Rainha de copas',     2500, 'contos', null),
+  ('retrato-robo',       'retrato', 'Robô da casa',        null, 'contos', 'colecao'),
+  ('moldura-simples',    'moldura', 'Aro de latão',        0,    'contos', null),
+  ('moldura-corda',      'moldura', 'Corda de rede',       80,   'contos', null),
+  ('moldura-louro',      'moldura', 'Ramo de louro',       200,  'contos', null),
+  ('moldura-neon',       'moldura', 'Letreiro de neon',    450,  'contos', null),
+  ('moldura-fogo',       'moldura', 'Fogo de São João',    900,  'contos', null),
+  ('moldura-coroa',      'moldura', 'Coroa de ouro',       3000, 'contos', null),
+  ('moldura-zap',        'moldura', 'Moldura do zap',      null, 'contos', 'zapeiro'),
+  ('cadeira-classica',   'cadeira', 'Couro da casa',       0,    'contos', null),
+  ('cadeira-palhinha',   'cadeira', 'Palhinha',            150,  'contos', null),
+  ('cadeira-praia',      'cadeira', 'Cadeira de praia',    300,  'contos', null),
+  ('cadeira-gamer',      'cadeira', 'Cadeira gamer',       700,  'contos', null),
+  ('cadeira-trono',      'cadeira', 'Trono',               2000, 'contos', null);
+
+-- Sem nenhuma regra de acesso, a RLS bloqueia tudo que vem do site. Só as funções abaixo mexem aqui.
+alter table public.espadilha_extrato          enable row level security;
+alter table public.espadilha_acoes            enable row level security;
+alter table public.espadilha_precos           enable row level security;
+alter table public.espadilha_posicoes         enable row level security;
+alter table public.espadilha_palpites         enable row level security;
+alter table public.espadilha_contagens        enable row level security;
+alter table public.espadilha_conquistas       enable row level security;
+alter table public.espadilha_conquistas_pegas enable row level security;
+revoke all on public.espadilha_extrato, public.espadilha_acoes, public.espadilha_precos, public.espadilha_posicoes,
+  public.espadilha_palpites, public.espadilha_contagens, public.espadilha_conquistas, public.espadilha_conquistas_pegas
+  from anon, authenticated;
+
+-- ---------- Contagens ----------
+create function public.espadilha_contar(p_user uuid, p_chave text, p_quanto numeric default 1) returns void
+language sql set search_path = ''
+as $$
+  insert into public.espadilha_contagens as c (user_id, chave, valor) values (p_user, p_chave, p_quanto)
+  on conflict (user_id, chave) do update set valor = c.valor + excluded.valor;
+$$;
+
+-- Guarda só o maior valor já visto.
+create function public.espadilha_recorde(p_user uuid, p_chave text, p_valor numeric) returns void
+language sql set search_path = ''
+as $$
+  insert into public.espadilha_contagens as c (user_id, chave, valor) values (p_user, p_chave, p_valor)
+  on conflict (user_id, chave) do update set valor = greatest(c.valor, excluded.valor);
+$$;
+
+-- Roda sozinho quando uma aposta é encerrada, junto com o gatilho do XP (passe.sql).
+create function public.espadilha_contar_aposta() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  seguidas numeric;
+begin
+  perform public.espadilha_contar(new.user_id, 'rodadas');
+  if new.online then perform public.espadilha_contar(new.user_id, 'rodadas-online'); end if;
+
+  if new.retorno > new.apostado then
+    perform public.espadilha_contar(new.user_id, 'vitorias-' || new.jogo);
+    if new.online then perform public.espadilha_contar(new.user_id, 'vitorias-online'); end if;
+    perform public.espadilha_contar(new.user_id, 'sequencia');
+    select valor into seguidas from public.espadilha_contagens where user_id = new.user_id and chave = 'sequencia';
+    perform public.espadilha_recorde(new.user_id, 'melhor-sequencia', seguidas);
+  elsif new.retorno < new.apostado then -- empate não quebra a sequência
+    update public.espadilha_contagens set valor = 0 where user_id = new.user_id and chave = 'sequencia';
+  end if;
+  return new;
+end $$;
+
+create trigger espadilha_contar_ao_inserir after insert on public.espadilha_apostas
+  for each row when (new.situacao = 'encerrada') execute function public.espadilha_contar_aposta();
+create trigger espadilha_contar_ao_encerrar after update on public.espadilha_apostas
+  for each row when (old.situacao = 'aberta' and new.situacao = 'encerrada') execute function public.espadilha_contar_aposta();
+
+-- Quem perde a sequência de dias não perde a conquista.
+create function public.espadilha_contar_dias() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform public.espadilha_recorde(new.user_id, 'dias', new.dias_seguidos);
+  return new;
+end $$;
+create trigger espadilha_contar_dias after update of dias_seguidos on public.espadilha_perfis
+  for each row when (new.dias_seguidos > 0) execute function public.espadilha_contar_dias();
+
+-- Quem já jogava começa com o que está no histórico, em vez de começar do zero.
+insert into public.espadilha_contagens (user_id, chave, valor)
+  select user_id, 'rodadas', count(*) from public.espadilha_apostas where situacao = 'encerrada' group by user_id
+  union all
+  select user_id, 'rodadas-online', count(*) from public.espadilha_apostas where situacao = 'encerrada' and online group by user_id
+  union all
+  select user_id, 'vitorias-' || jogo, count(*) from public.espadilha_apostas where situacao = 'encerrada' and retorno > apostado group by user_id, jogo
+  union all
+  select user_id, 'vitorias-online', count(*) from public.espadilha_apostas where situacao = 'encerrada' and retorno > apostado and online group by user_id
+  union all
+  select user_id, 'dias', dias_seguidos from public.espadilha_perfis where dias_seguidos > 0;
+
+-- ---------- Conquistas ----------
+-- Quanto a pessoa já andou em cada conquista e se já pegou o prêmio.
+create function public.espadilha_progresso(p_user uuid) returns table (id text, valor numeric, pega boolean)
+language sql stable set search_path = ''
+as $$
+  select c.id,
+    case c.chave
+      when 'nivel' then (select public.espadilha_nivel(f.xp) from public.espadilha_perfis f where f.user_id = p_user)
+      when 'itens' then ( -- os que já vêm com a conta não contam
+        select count(*) from public.espadilha_compras x join public.espadilha_itens i on i.id = x.item
+        where x.user_id = p_user and i.preco is distinct from 0
+      )
+      else coalesce((select n.valor from public.espadilha_contagens n where n.user_id = p_user and n.chave = c.chave), 0)
+    end,
+    exists (select 1 from public.espadilha_conquistas_pegas g where g.user_id = p_user and g.conquista = c.id)
+  from public.espadilha_conquistas c;
+$$;
+
+create function public.espadilha_conquistas_prontas(p_user uuid) returns integer
+language sql stable set search_path = ''
+as $$
+  select count(*)::integer from public.espadilha_progresso(p_user) p
+  join public.espadilha_conquistas c on c.id = p.id where p.valor >= c.meta and not p.pega;
+$$;
+
+create function public.espadilha_conquistas() returns jsonb
+language sql stable security definer set search_path = ''
+as $$
+  select jsonb_agg(jsonb_build_object(
+    'id', c.id, 'grupo', c.grupo, 'nome', c.nome, 'texto', c.texto, 'meta', c.meta, 'xp', c.xp, 'contos', c.contos,
+    'valor', least(p.valor, c.meta), 'pega', p.pega,
+    'item', (select jsonb_build_object('id', i.id, 'tipo', i.tipo, 'nome', i.nome) from public.espadilha_itens i where i.conquista = c.id)
+  ) order by c.ordem)
+  from public.espadilha_conquistas c join public.espadilha_progresso(auth.uid()) p on p.id = c.id;
+$$;
+
+-- Entrega o prêmio de uma conquista. Sem id, entrega todas as que estão prontas. Repetir o pedido não dá nada a mais.
+create function public.espadilha_pegar_conquista(p_conquista text default null) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  eu uuid := auth.uid();
+  mes date := public.espadilha_mes();
+  novas text[];
+  ganho_xp integer;
+  ganho_contos numeric;
+begin
+  perform 1 from public.espadilha_perfis where user_id = eu for update;
+  if not found then raise exception 'Entre na sua conta para jogar.'; end if;
+
+  select array_agg(c.id), sum(c.xp), sum(c.contos) into novas, ganho_xp, ganho_contos
+  from public.espadilha_conquistas c join public.espadilha_progresso(eu) p on p.id = c.id
+  where p.valor >= c.meta and not p.pega and (p_conquista is null or c.id = p_conquista);
+
+  if novas is not null then
+    insert into public.espadilha_conquistas_pegas (user_id, conquista) select eu, unnest(novas);
+    update public.espadilha_perfis set
+      dinheiro = least(dinheiro + ganho_contos, 999999999999),
+      xp = xp + ganho_xp,
+      passe_xp = case when passe_mes = mes then passe_xp else 0 end + ganho_xp,
+      passe_pego = case when passe_mes = mes then passe_pego else 0 end,
+      passe_mes = mes
+    where user_id = eu;
+    insert into public.espadilha_compras (user_id, item)
+      select eu, id from public.espadilha_itens where conquista = any(novas)
+      on conflict do nothing;
+    perform public.espadilha_anotar(null, eu, case when cardinality(novas) = 1
+      then 'Conquista: ' || (select nome from public.espadilha_conquistas where id = novas[1])
+      else cardinality(novas) || ' conquistas' end, ganho_contos);
+  end if;
+  return public.espadilha_carteira();
+end $$;
+
+-- ---------- Loja ----------
+-- Todos os itens, dizendo quais a pessoa já tem.
+create or replace function public.espadilha_loja() returns jsonb
+language sql stable security definer set search_path = ''
+as $$
+  select jsonb_agg(jsonb_build_object(
+    'id', i.id, 'tipo', i.tipo, 'nome', i.nome, 'preco', i.preco, 'moeda', i.moeda, 'dia', i.dia, 'etapa', i.etapa, 'nivel', i.nivel,
+    'conquista', (select q.nome from public.espadilha_conquistas q where q.id = i.conquista),
+    'tem', i.preco is not distinct from 0 or c.item is not null
+  ) order by i.preco nulls last, i.dia, i.etapa, i.nivel, i.id)
+  from public.espadilha_itens i
+  left join public.espadilha_compras c on c.item = i.id and c.user_id = auth.uid();
+$$;
+
+-- Põe em uso um item que a pessoa já tem e tira o outro do mesmo tipo.
+create or replace function public.espadilha_usar(p_item text) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  eu uuid := auth.uid();
+  escolhido public.espadilha_itens;
+begin
+  select * into escolhido from public.espadilha_itens where id = p_item;
+  if escolhido.id is null then raise exception 'Este item não existe.'; end if;
+  if escolhido.preco = 0 then -- os que vêm com a conta entram na lista quando são escolhidos
+    insert into public.espadilha_compras (user_id, item) values (eu, p_item) on conflict do nothing;
+  end if;
+  if not exists (select 1 from public.espadilha_compras where user_id = eu and item = p_item) then
+    raise exception 'Você ainda não tem este item.';
+  end if;
+
+  update public.espadilha_compras c set em_uso = (c.item = p_item)
+    from public.espadilha_itens i
+    where i.id = c.item and i.tipo = escolhido.tipo and c.user_id = eu;
+  return public.espadilha_carteira();
+end $$;
+
+-- Compra com fichas ou contos e já põe em uso. Repetir o pedido não cobra de novo.
+create or replace function public.espadilha_comprar(p_item text) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  eu uuid := auth.uid();
+  perfil public.espadilha_perfis;
+  escolhido public.espadilha_itens;
+begin
+  select * into perfil from public.espadilha_perfis where user_id = eu for update;
+  if perfil.user_id is null then raise exception 'Entre na sua conta para jogar.'; end if;
+  select * into escolhido from public.espadilha_itens where id = p_item;
+
+  if escolhido.preco > 0 and not exists (select 1 from public.espadilha_compras where user_id = eu and item = p_item) then
+    if escolhido.moeda = 'contos' then
+      if escolhido.preco > perfil.dinheiro then raise exception 'Você não tem contos suficientes na mão para este item.'; end if;
+      update public.espadilha_perfis set dinheiro = dinheiro - escolhido.preco where user_id = eu;
+      perform public.espadilha_anotar(null, eu, 'Loja: ' || escolhido.nome, -escolhido.preco);
+    else
+      if escolhido.preco > perfil.saldo then raise exception 'Você não tem fichas suficientes para este item.'; end if;
+      update public.espadilha_perfis set saldo = saldo - escolhido.preco where user_id = eu;
+    end if;
+    insert into public.espadilha_compras (user_id, item) values (eu, p_item);
+  end if;
+  return public.espadilha_usar(p_item); -- recusa item que não existe ou que não se vende
+end $$;
+
+-- Retrato, moldura e cadeira de cada lugar da mesa online em que a pessoa está.
+create function public.espadilha_rostos() returns jsonb
+language sql stable security definer set search_path = ''
+as $$
+  select coalesce(jsonb_object_agg(p->>'lugar', (
+    select coalesce(jsonb_object_agg(i.tipo, i.id), '{}'::jsonb)
+    from public.espadilha_compras c join public.espadilha_itens i on i.id = c.item
+    where c.user_id = (p->>'id')::uuid and c.em_uso and i.tipo in ('retrato', 'moldura', 'cadeira')
+  )), '{}'::jsonb)
+  from public.espadilha_lugares l join public.espadilha_mesas m on m.id = l.mesa_id
+  cross join jsonb_array_elements(m.estado->'pessoas') p
+  where l.user_id = auth.uid();
+$$;
+
+-- ---------- Banco: contas de apoio ----------
+-- Anota no extrato e guarda só os últimos 60 movimentos.
+create function public.espadilha_anotar(p_id uuid, p_user uuid, p_texto text, p_valor numeric) returns void
+language plpgsql set search_path = ''
+as $$
+begin
+  insert into public.espadilha_extrato (id, user_id, texto, valor) values (coalesce(p_id, gen_random_uuid()), p_user, p_texto, p_valor);
+  delete from public.espadilha_extrato where user_id = p_user and id in (
+    select id from public.espadilha_extrato where user_id = p_user order by data desc offset 60
+  );
+end $$;
+
+-- O cofre rende 1% ao dia, no máximo 200 contos por dia, para ninguém ficar rico só esperando.
+create function public.espadilha_rendimento(p_guardado numeric) returns numeric
+language sql immutable set search_path = ''
+as $$ select least(round(p_guardado * 0.01, 2), 200) $$;
+
+-- Horário de agora, arredondado para trás de 5 em 5 minutos.
+create function public.espadilha_pregao() returns timestamptz
+language sql volatile set search_path = ''
+as $$ select to_timestamp(floor(extract(epoch from clock_timestamp()) / 300) * 300) $$;
+
+-- Anda com os preços até agora. Não precisa de tarefa agendada: quem abre o banco faz o mercado andar,
+-- e o sorteio acontece nesta hora, dentro do servidor. Ninguém consegue saber o próximo preço antes.
+create function public.espadilha_mover_precos() returns void
+language plpgsql set search_path = ''
+as $$
+declare
+  passo constant interval := '5 minutes';
+  agora timestamptz := public.espadilha_pregao();
+  ultimo timestamptz;
+  acao record;
+  momento timestamptz;
+  novo double precision;
+begin
+  select max(p.momento) into ultimo from public.espadilha_precos p;
+  if ultimo >= agora then return; end if;
+
+  perform pg_advisory_xact_lock(hashtext('espadilha_precos')); -- um de cada vez
+  select max(p.momento) into ultimo from public.espadilha_precos p; -- outra pessoa pode ter andado enquanto esperávamos
+  if ultimo >= agora then return; end if;
+  -- Ficou muito tempo parado: refaz só o último dia, que é o que aparece no gráfico.
+  ultimo := greatest(coalesce(ultimo, '-infinity'), agora - interval '1 day');
+
+  for acao in select * from public.espadilha_acoes loop
+    novo := acao.preco;
+    momento := ultimo + passo;
+    while momento <= agora loop
+      -- Sorteio com distribuição normal, mais um empurrãozinho de volta para o preço de base.
+      novo := novo * exp(acao.agito * sqrt(-2 * ln(1 - random())) * cos(2 * pi() * random()) + 0.002 * ln(acao.base / novo));
+      novo := least(greatest(novo, acao.base / 8), acao.base * 8);
+      insert into public.espadilha_precos (acao, momento, preco) values (acao.id, momento, round(novo::numeric, 2));
+      momento := momento + passo;
+    end loop;
+    update public.espadilha_acoes set preco = round(novo::numeric, 2) where id = acao.id;
+  end loop;
+
+  -- Fecha os palpites que venceram. Quem apostou recebe quando abrir o banco.
+  update public.espadilha_palpites p set preco_final = (
+    select x.preco from public.espadilha_precos x where x.acao = p.acao and x.momento >= p.vence_em order by x.momento limit 1
+  ) where p.preco_final is null and p.vence_em <= agora;
+  delete from public.espadilha_precos p where p.momento < agora - interval '25 hours';
+end $$;
+
+-- Todo pedido do banco começa por aqui: anda com o mercado, trava a conta, rende o cofre e paga os palpites vencidos.
+create function public.espadilha_abrir_banco() returns public.espadilha_perfis
+language plpgsql set search_path = ''
+as $$
+declare
+  eu uuid := auth.uid();
+  hoje date := public.espadilha_hoje();
+  perfil public.espadilha_perfis;
+  rendeu numeric := 0;
+  volta numeric;
+  p record;
+begin
+  perform public.espadilha_mover_precos(); -- sempre antes de travar a conta, para dois pedidos não travarem um ao outro
+  select * into perfil from public.espadilha_perfis where user_id = eu for update;
+  if perfil.user_id is null then raise exception 'Entre na sua conta para jogar.'; end if;
+
+  if perfil.guardado > 0 and perfil.guardado_em < hoje then
+    for i in 1 .. least(hoje - perfil.guardado_em, 365) loop
+      rendeu := rendeu + public.espadilha_rendimento(perfil.guardado + rendeu);
+    end loop;
+    perfil.guardado := perfil.guardado + rendeu;
+    perform public.espadilha_recorde(eu, 'guardado', perfil.guardado);
+    if rendeu > 0 then perform public.espadilha_anotar(null, eu, 'O cofre rendeu (ficou no cofre)', rendeu); end if;
+  end if;
+  perfil.guardado_em := hoje;
+
+  for p in select * from public.espadilha_palpites where user_id = eu and preco_final is not null and retorno is null order by criado_em loop
+    volta := case
+      when p.preco_final = p.preco_antes then p.valor
+      when (p.preco_final > p.preco_antes) = (p.direcao = 'sobe') then round(p.valor * 1.9, 2)
+      else 0
+    end;
+    update public.espadilha_palpites set retorno = volta where id = p.id;
+    if volta > p.valor then perform public.espadilha_contar(eu, 'palpites-certos'); end if;
+    if volta > 0 then
+      perfil.dinheiro := perfil.dinheiro + volta;
+      perform public.espadilha_anotar(null, eu, 'Palpite em ' || p.acao || case when volta = p.valor then ': empatou' else ': acertou' end, volta);
+    end if;
+  end loop;
+
+  update public.espadilha_perfis set guardado = perfil.guardado, guardado_em = perfil.guardado_em, dinheiro = perfil.dinheiro where user_id = eu;
+  return perfil;
+end $$;
+
+-- Reconhece um pedido repetido.
+create function public.espadilha_ja_feito(p_id uuid) returns boolean
+language sql stable set search_path = ''
+as $$ select exists (select 1 from public.espadilha_extrato where id = p_id and user_id = auth.uid()) $$;
+
+-- Tudo que a página do banco mostra. Usada só pelas funções abaixo, depois de abrir o banco.
+create function public.espadilha_ver_banco() returns jsonb
+language sql volatile set search_path = ''
+as $$
+  select jsonb_build_object(
+    'saldo', f.saldo, 'dinheiro', f.dinheiro, 'guardado', f.guardado,
+    'rende', public.espadilha_rendimento(f.guardado),
+    'proximo', extract(epoch from public.espadilha_pregao() + interval '5 minutes' - clock_timestamp())::integer, -- segundos até o preço mudar
+    'conquistas', public.espadilha_conquistas_prontas(f.user_id),
+    'acoes', (
+      select jsonb_agg(jsonb_build_object(
+        'id', a.id, 'nome', a.nome, 'frase', a.frase, 'preco', a.preco,
+        'quantidade', coalesce(o.quantidade, 0), 'custo', coalesce(o.custo, 0),
+        'serie', ( -- as últimas 24 horas, de 15 em 15 minutos, e o preço de agora
+          select jsonb_agg(x.preco order by x.momento) from public.espadilha_precos x
+          where x.acao = a.id and x.momento >= public.espadilha_pregao() - interval '1 day'
+            and (extract(epoch from public.espadilha_pregao() - x.momento)::integer % 900) = 0
+        )
+      ) order by a.agito)
+      from public.espadilha_acoes a left join public.espadilha_posicoes o on o.acao = a.id and o.user_id = f.user_id
+    ),
+    'palpites', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'acao', p.acao, 'direcao', p.direcao, 'valor', p.valor, 'antes', p.preco_antes, 'final', p.preco_final, 'retorno', p.retorno,
+        'falta', greatest(extract(epoch from p.vence_em - clock_timestamp())::integer, 0)
+      ) order by p.criado_em desc)
+      from (select * from public.espadilha_palpites where user_id = f.user_id order by criado_em desc limit 8) p
+    ), '[]'::jsonb),
+    'extrato', coalesce((
+      select jsonb_agg(jsonb_build_object('texto', e.texto, 'valor', e.valor, 'data', e.data) order by e.data desc)
+      from (select * from public.espadilha_extrato where user_id = f.user_id order by data desc limit 30) e
+    ), '[]'::jsonb)
+  )
+  from public.espadilha_perfis f where f.user_id = auth.uid();
+$$;
+
+-- ---------- Banco: funções que o site chama ----------
+create function public.espadilha_banco() returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform public.espadilha_abrir_banco();
+  return public.espadilha_ver_banco();
+end $$;
+
+-- Câmbio: 10 fichas valem 1 conto, na ida e na volta. p_fichas positivo vende fichas; negativo compra de volta.
+-- Só sai o que passar de 1.000 fichas. A recarga grátis vai até esse valor: sem isso, ela viraria contos sem fim.
+create function public.espadilha_trocar(p_id uuid, p_fichas integer) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  perfil public.espadilha_perfis := public.espadilha_abrir_banco();
+  contos numeric := round(p_fichas / 10.0, 2);
+begin
+  if public.espadilha_ja_feito(p_id) then return public.espadilha_ver_banco(); end if;
+  if p_fichas is null or p_fichas = 0 or p_fichas % 10 <> 0 then raise exception 'Troque de 10 em 10 fichas.'; end if;
+  if p_fichas > 0 and perfil.saldo - p_fichas < 1000 then raise exception 'Só dá para trocar o que passar de 1.000 fichas.'; end if;
+  if -contos > perfil.dinheiro then raise exception 'Você não tem contos suficientes na mão.'; end if;
+  if perfil.saldo - p_fichas > 999999999999 then raise exception 'Seu saldo de fichas já está no máximo.'; end if;
+
+  update public.espadilha_perfis set saldo = saldo - p_fichas, dinheiro = dinheiro + contos where user_id = perfil.user_id;
+  perform public.espadilha_anotar(p_id, perfil.user_id, case when p_fichas > 0 then 'Trocou fichas por contos' else 'Trocou contos por fichas' end, contos);
+  if p_fichas > 0 then perform public.espadilha_contar(perfil.user_id, 'trocas'); end if;
+  return public.espadilha_ver_banco();
+end $$;
+
+-- Cofre: p_valor positivo guarda, negativo tira.
+create function public.espadilha_guardar(p_id uuid, p_valor numeric) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  perfil public.espadilha_perfis := public.espadilha_abrir_banco();
+  valor numeric := round(p_valor, 2);
+begin
+  if public.espadilha_ja_feito(p_id) then return public.espadilha_ver_banco(); end if;
+  if valor is null or valor = 0 then raise exception 'Digite um valor em contos.'; end if;
+  if valor > perfil.dinheiro then raise exception 'Você não tem contos suficientes na mão.'; end if;
+  if -valor > perfil.guardado then raise exception 'Não tem tudo isso no cofre.'; end if;
+
+  update public.espadilha_perfis set dinheiro = dinheiro - valor, guardado = guardado + valor where user_id = perfil.user_id;
+  perform public.espadilha_anotar(p_id, perfil.user_id, case when valor > 0 then 'Guardou no cofre' else 'Tirou do cofre' end, -valor);
+  perform public.espadilha_recorde(perfil.user_id, 'guardado', perfil.guardado + valor);
+  return public.espadilha_ver_banco();
+end $$;
+
+-- Mercado: p_quantidade positiva compra, negativa vende. Na venda, a corretora fica com 1%.
+create function public.espadilha_negociar(p_id uuid, p_acao text, p_quantidade integer) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  perfil public.espadilha_perfis := public.espadilha_abrir_banco();
+  empresa public.espadilha_acoes;
+  posicao public.espadilha_posicoes;
+  total numeric;
+  custo_vendido numeric;
+begin
+  if public.espadilha_ja_feito(p_id) then return public.espadilha_ver_banco(); end if;
+  select * into empresa from public.espadilha_acoes where id = p_acao;
+  if empresa.id is null then raise exception 'Esta ação não existe.'; end if;
+  if p_quantidade is null or p_quantidade = 0 then raise exception 'Escolha pelo menos 1 ação.'; end if;
+  select * into posicao from public.espadilha_posicoes o where o.user_id = perfil.user_id and o.acao = p_acao;
+
+  if p_quantidade > 0 then
+    total := round(empresa.preco * p_quantidade, 2);
+    if total > perfil.dinheiro then raise exception 'Você não tem contos suficientes na mão.'; end if;
+    if coalesce(posicao.quantidade, 0)::bigint + p_quantidade > 100000 then raise exception 'O limite é 100.000 ações de cada empresa.'; end if;
+    insert into public.espadilha_posicoes as o (user_id, acao, quantidade, custo) values (perfil.user_id, p_acao, p_quantidade, total)
+      on conflict (user_id, acao) do update set quantidade = o.quantidade + excluded.quantidade, custo = o.custo + excluded.custo;
+    update public.espadilha_perfis set dinheiro = dinheiro - total where user_id = perfil.user_id;
+    perform public.espadilha_anotar(p_id, perfil.user_id, 'Comprou ' || p_quantidade || ' ' || p_acao, -total);
+    perform public.espadilha_contar(perfil.user_id, 'compras-de-acoes');
+  else
+    if -p_quantidade > coalesce(posicao.quantidade, 0) then raise exception 'Você não tem tantas ações desta empresa.'; end if;
+    total := round(empresa.preco * -p_quantidade * 0.99, 2);
+    custo_vendido := round(posicao.custo * -p_quantidade / posicao.quantidade, 2);
+    if -p_quantidade = posicao.quantidade then
+      delete from public.espadilha_posicoes o where o.user_id = perfil.user_id and o.acao = p_acao;
+    else
+      update public.espadilha_posicoes o set quantidade = o.quantidade + p_quantidade, custo = o.custo - custo_vendido
+        where o.user_id = perfil.user_id and o.acao = p_acao;
+    end if;
+    update public.espadilha_perfis set dinheiro = least(dinheiro + total, 999999999999) where user_id = perfil.user_id;
+    perform public.espadilha_anotar(p_id, perfil.user_id, 'Vendeu ' || -p_quantidade || ' ' || p_acao, total);
+    if total > custo_vendido then perform public.espadilha_contar(perfil.user_id, 'lucros'); end if;
+  end if;
+  return public.espadilha_ver_banco();
+end $$;
+
+-- Palpite: acertou, recebe 1,9 vez o valor; preço igual devolve. Vale o segundo preço depois deste, de 5 a 10 minutos.
+create function public.espadilha_palpitar(p_id uuid, p_acao text, p_direcao text, p_valor numeric) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  perfil public.espadilha_perfis := public.espadilha_abrir_banco();
+  empresa public.espadilha_acoes;
+  valor numeric := round(p_valor, 2);
+begin
+  if public.espadilha_ja_feito(p_id) then return public.espadilha_ver_banco(); end if;
+  select * into empresa from public.espadilha_acoes where id = p_acao;
+  if empresa.id is null then raise exception 'Esta ação não existe.'; end if;
+  if p_direcao is null or p_direcao not in ('sobe', 'desce') then raise exception 'Escolha se o preço sobe ou desce.'; end if;
+  if valor is null or valor < 1 or valor > 500 then raise exception 'O palpite vai de 1 a 500 contos.'; end if;
+  if valor > perfil.dinheiro then raise exception 'Você não tem contos suficientes na mão.'; end if;
+  if (select count(*) from public.espadilha_palpites where user_id = perfil.user_id and retorno is null) >= 5 then
+    raise exception 'Você já tem 5 palpites abertos. Espere um deles fechar.';
+  end if;
+
+  insert into public.espadilha_palpites (id, user_id, acao, direcao, valor, preco_antes, vence_em)
+    values (p_id, perfil.user_id, p_acao, p_direcao, valor, empresa.preco, public.espadilha_pregao() + interval '10 minutes');
+  update public.espadilha_perfis set dinheiro = dinheiro - valor where user_id = perfil.user_id;
+  perform public.espadilha_anotar(p_id, perfil.user_id, 'Palpite: ' || p_acao || ' ' || p_direcao, -valor);
+  delete from public.espadilha_palpites where user_id = perfil.user_id and retorno is not null and id in (
+    select id from public.espadilha_palpites where user_id = perfil.user_id order by criado_em desc offset 30
+  );
+  return public.espadilha_ver_banco();
+end $$;
+
+-- ---------- Quem pode chamar ----------
+revoke execute on function public.espadilha_contar(uuid, text, numeric), public.espadilha_recorde(uuid, text, numeric),
+  public.espadilha_contar_aposta(), public.espadilha_contar_dias(), public.espadilha_progresso(uuid), public.espadilha_conquistas_prontas(uuid),
+  public.espadilha_anotar(uuid, uuid, text, numeric), public.espadilha_rendimento(numeric), public.espadilha_pregao(),
+  public.espadilha_mover_precos(), public.espadilha_abrir_banco(), public.espadilha_ja_feito(uuid), public.espadilha_ver_banco()
+  from public, anon, authenticated;
+revoke execute on function public.espadilha_loja(), public.espadilha_usar(text), public.espadilha_comprar(text), public.espadilha_rostos(),
+  public.espadilha_conquistas(), public.espadilha_pegar_conquista(text), public.espadilha_banco(), public.espadilha_trocar(uuid, integer),
+  public.espadilha_guardar(uuid, numeric), public.espadilha_negociar(uuid, text, integer), public.espadilha_palpitar(uuid, text, text, numeric)
+  from public, anon;
+grant execute on function public.espadilha_loja(), public.espadilha_usar(text), public.espadilha_comprar(text), public.espadilha_rostos(),
+  public.espadilha_conquistas(), public.espadilha_pegar_conquista(text), public.espadilha_banco(), public.espadilha_trocar(uuid, integer),
+  public.espadilha_guardar(uuid, numeric), public.espadilha_negociar(uuid, text, integer), public.espadilha_palpitar(uuid, text, text, numeric)
+  to authenticated;

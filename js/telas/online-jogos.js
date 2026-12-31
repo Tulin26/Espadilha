@@ -12,6 +12,17 @@ const RESULTADOS = { blackjack: 'Blackjack!', vitoria: 'Ganhou', empate: 'Empato
 const vaga = () => criar('div', { classe: 'vaga' });
 const juntar = (...classes) => classes.filter(Boolean).join(' ');
 let maoNaTela = null;
+let rostos = {}; // retrato, moldura e cadeira de quem está em cada lugar
+
+/** online.js busca os rostos quando alguém senta ou sai. */
+export const guardarRostos = (novos) => { rostos = novos ?? {}; };
+
+/** Quem está sentado na posição i da partida. O servidor manda o nome, e o lugar vem da lista de pessoas. */
+function quemEsta(visao, i) {
+  const { nome, robo } = visao.partida.participantes[i];
+  const lugar = robo ? i : visao.pessoas.find((pessoa) => pessoa.nome === nome)?.lugar ?? i;
+  return { lugar, robo, eu: i === visao.partida.eu, visual: rostos[lugar] };
+}
 
 /** Texto que identifica a mão. Não usa o objeto da carta direto, porque o banco pode devolver os campos dela em outra ordem. */
 function chaveDaMao(jogo, p) {
@@ -54,7 +65,7 @@ function fileira(indices, desenhar) {
 function lugarNaEspera(visao, lugar) {
   const pessoa = visao.pessoas.find((x) => x.lugar === lugar);
   return criar('div', { classe: 'assento' },
-    cadeira(pessoa?.nome, { lugar }),
+    cadeira(pessoa?.nome, { lugar, eu: pessoa?.eu, visual: rostos[lugar] }),
     criar('div', { classe: 'mao' }),
     criar('span', { classe: 'assento-nome', texto: pessoa ? (pessoa.eu ? 'Você' : pessoa.nome) : 'Livre' }),
     criar('span', { classe: 'assento-acao', texto: pessoa ? (pessoa.pronto ? 'Pronto' : 'Olhando') : visao.robos ? 'ou robô' : '' }));
@@ -75,12 +86,12 @@ const seloDeRobo = (p, i) => p.participantes[i].robo && criar('span', { classe: 
 const sinal = (p, i) => sinalDaVez(i === p.eu ? 'Sua vez' : 'Jogando');
 
 /** Do outro lado da mesa: a pessoa de frente, com as cartas e os textos embaixo. */
-const deFrente = (p, i, cartas, ...textos) => [
-  sinal(p, i), cadeira(p.participantes[i].nome, { lugar: i, robo: p.participantes[i].robo }), seloDeRobo(p, i), cartas, ...textos,
+const deFrente = (visao, p, i, cartas, ...textos) => [
+  sinal(p, i), cadeira(p.participantes[i].nome, quemEsta(visao, i)), seloDeRobo(p, i), cartas, ...textos,
 ];
 /** Do lado de cá: as cartas na mesa e a cadeira de costas, com os textos no encosto. */
-const deCostas = (p, i, cartas, ...textos) => [
-  sinal(p, i), cartas, encosto(p.participantes[i].nome, { lugar: i, robo: p.participantes[i].robo }, ...textos, seloDeRobo(p, i)),
+const deCostas = (visao, p, i, cartas, ...textos) => [
+  sinal(p, i), cartas, encosto(p.participantes[i].nome, quemEsta(visao, i), ...textos, seloDeRobo(p, i)),
 ];
 
 // ---------- Poker ----------
@@ -94,7 +105,7 @@ function palcoDoPoker(visao, p) {
     }
     const depois = (p.ganhos || (i === p.eu && p.cartasDaMesa.length >= 3)) && 'so-depois'; // só aparece quando as cartas chegarem
     const cartas = jogador.cartas ?? [null, null];
-    return criar('div', { classe: juntar('assento', naVez(visao, p, i) && 'na-vez', jogador.desistiu && 'desistiu', p.ganhos?.[i] > 0 && 'venceu') }, ...(i === p.eu ? deCostas : deFrente)(p, i,
+    return criar('div', { classe: juntar('assento', naVez(visao, p, i) && 'na-vez', jogador.desistiu && 'desistiu', p.ganhos?.[i] > 0 && 'venceu') }, ...(i === p.eu ? deCostas : deFrente)(visao, p, i,
       criar('div', { classe: 'mao' }, ...cartas.map((carta, c) => criarCarta(carta, { lugar: `${i}-${c}`, ordem: p.ganhos && i !== p.eu ? 9 : c }))),
       nomeDe(p, i, p.botao === i && criar('span', { classe: 'dealer', texto: 'D', title: 'Dá as cartas nesta mão' })),
       criar('span', { classe: juntar('assento-pilha', p.ganhos && 'so-depois'), texto: jogador.pilha === 0 && !p.ganhos ? 'Apostou tudo' : emFichas(jogador.pilha) }),
@@ -117,7 +128,7 @@ function palcoDoBlackjack(visao, p) {
   const total = (cartas) => { const { total: soma } = somarMao(cartas); return soma > 21 ? `${soma}, passou` : soma; };
   const assento = (i) => {
     const mao = p.maos[i];
-    return criar('div', { classe: juntar('assento', naVez(visao, p, i) && 'na-vez', ['vitoria', 'blackjack'].includes(mao.resultado) && 'venceu'), style: `--curva: ${meio ? ((i - meio) / 2) ** 2 : 0}` }, ...deCostas(p, i,
+    return criar('div', { classe: juntar('assento', naVez(visao, p, i) && 'na-vez', ['vitoria', 'blackjack'].includes(mao.resultado) && 'venceu'), style: `--curva: ${meio ? ((i - meio) / 2) ** 2 : 0}` }, ...deCostas(visao, p, i,
       criar('div', { classe: 'mao' }, ...mao.cartas.map((carta, c) => criarCarta(carta, { lugar: `${i}-${c}`, ordem: c * 2 }))),
       nomeDe(p, i),
       criar('span', { classe: juntar('assento-pilha', !chegou(`${i}-${mao.cartas.length - 1}`) && 'so-depois'), texto: total(mao.cartas) }),
@@ -144,7 +155,7 @@ function palcoDoTruco(visao, p) {
   const cartas = mostrarVaza ? vaza.cartas : p.cartasDaMesa;
 
   const fala = (i) => p.fala?.quem === i && criar('span', { classe: 'fala', role: 'status', texto: p.fala.texto });
-  const assento = (i) => criar('div', { classe: juntar('assento', `time-${timeDe(i) === meuTime ? 'nosso' : 'deles'}`, naVez(visao, p, i) && 'na-vez') }, ...deFrente(p, i,
+  const assento = (i) => criar('div', { classe: juntar('assento', `time-${timeDe(i) === meuTime ? 'nosso' : 'deles'}`, naVez(visao, p, i) && 'na-vez') }, ...deFrente(visao, p, i,
     criar('div', { classe: 'mao' }, ...p.cartas[i].map((carta, c) => criarCarta(carta, { lugar: `${i}-${c}`, ordem: c }))),
     nomeDe(p, i),
     fala(i) || criar('span', { classe: 'assento-acao', texto: total === 4 && p.eu !== -1 && timeDe(i) === meuTime ? 'Sua dupla' : '' })));
@@ -173,7 +184,7 @@ function palcoDoTruco(visao, p) {
     criar('div', { classe: `mesa-truco de-${total}` }, ...p.participantes.map((_, i) => naMesa(i)), vira),
     criar('div', { classe: 'vazas', role: 'img', 'aria-label': `${p.vazas.length} vazas jogadas` }, ...[0, 1, 2].map((i) => criar('i', { classe: classeDaVaza(p.vazas[i]?.vencedor) }))),
     p.eu !== -1 && criar('div', { classe: juntar('minhas', naVez(visao, p, p.eu) && 'na-vez') }, sinal(p, p.eu), fala(p.eu),
-      criar('div', { classe: 'mao', id: 'minhas-cartas' }), encosto('Você', { lugar: p.eu }, nomeDe(p, p.eu))),
+      criar('div', { classe: 'mao', id: 'minhas-cartas' }), encosto('Você', { eu: true }, nomeDe(p, p.eu))),
   ].filter(Boolean);
 }
 

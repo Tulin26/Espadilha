@@ -31,7 +31,7 @@
 }
 
 /* ---------- Painel de aposta ---------- */
-.painel { grid-area: painel; align-self: start; display: grid; gap: 14px; padding: 20px; border-radius: var(--raio); background: var(--noite-clara); }
+.painel { grid-area: painel; align-self: start; display: grid; gap: 14px; padding: 20px; border-radius: var(--raio); background: var(--cartao); box-shadow: var(--fio); }
 .painel label, .painel .rotulo { display: block; margin-bottom: 6px; font-weight: 600; }
 .painel input[type='number'], .painel select {
   width: 100%;
@@ -49,9 +49,10 @@
 .painel input:disabled, .painel select:disabled { opacity: .55; }
 .aposta-linha { display: grid; grid-template-columns: 1fr 48px 48px; gap: 6px; }
 .aposta-atalhos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
-.atalho { min-height: 40px; padding: 0 6px; border: 0; border-radius: 10px; background: #ffffff17; font-weight: 700; white-space: nowrap; }
+.atalho { min-height: 40px; padding: 0 6px; border: 0; border-radius: 11px; background: linear-gradient(#434aa3, #30367f); box-shadow: inset 0 1px 0 #ffffff33, 0 2.5px 0 #141747; font-weight: 700; white-space: nowrap; transition: transform .1s, box-shadow .1s; }
+.atalho:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 1px 0 #ffffff33; }
 [data-pote] { font-size: .88rem; }
-.atalho:hover:not(:disabled) { background: #ffffff2e; }
+.atalho:hover:not(:disabled) { filter: brightness(1.18); }
 .atalho:disabled { opacity: .45; }
 .painel .linha-rotulo { display: flex; justify-content: space-between; }
 .linha-rotulo output { font-weight: 800; }
@@ -124,7 +125,7 @@
 .voo-numero strong { font-size: clamp(4rem, 10vw, 7rem); font-weight: 800; line-height: 1; letter-spacing: -.03em; }
 .voo-numero .perdeu { color: #ffb3a5; }
 .voos { position: absolute; top: 16px; left: 16px; right: 16px; z-index: 2; display: flex; gap: 6px; overflow: hidden; }
-.voos li { flex: none; padding: 3px 10px; border-radius: 99px; background: #11154acc; font-size: .88rem; font-weight: 700; }
+.voos li { flex: none; padding: 3px 10px; border-radius: 99px; background: #0d0f30cc; font-size: .88rem; font-weight: 700; }
 .voos .alto { background: var(--gema); color: var(--noite); }
 
 /* ---------- Crupiê ---------- */
@@ -151,12 +152,13 @@
   --mesa-raio: 170px;
   --mesa-base: 44px;
   --lado: 26px;
-  --cadeira: #a8321f;
-  --madeira: #6b3a17;
+  --cadeira: #9c2a1c;
+  --madeira: #5e3014;
   isolation: isolate;
   padding: var(--topo) var(--lado) 14px;
-  background: radial-gradient(ellipse 70% 62% at 50% 48%, #4a55c266, #4a55c200), repeating-linear-gradient(90deg, #0000 0 70px, #0b0e3a66 70px 72px), #1c2269;
-  box-shadow: inset 0 0 0 2px #ffffff14;
+  /* Salão: tapete vinho, com a luz do lustre caindo no meio da mesa. */
+  background: radial-gradient(ellipse 75% 70% at 50% 36%, #ffb35c3d, #ffb35c00), radial-gradient(ellipse at 50% 50%, #0000 45%, #0007), var(--estampa), var(--vinho);
+  box-shadow: inset 0 0 0 2px #ffd98a2e;
 }
 .palco:is(.palco-poker, .palco-truco, .palco-blackjack)::before {
   content: '';
@@ -165,34 +167,38 @@
   z-index: -1;
   border-radius: var(--mesa-raio);
   background: var(--mesa-desenho), var(--mesa-cor);
-  box-shadow: inset 0 0 0 5px var(--mesa-borda), inset 0 0 0 7px #ffffff2b, 0 0 0 11px #7a3f12, 0 0 0 13px #c46a2b, 0 22px 0 6px #0b0e3a99, 0 30px 40px #000a;
+  /* Beirada: fio de latão por dentro, couro escuro e madeira por fora. */
+  box-shadow: inset 0 0 0 3px #e0ac4a, inset 0 0 0 5px #0004, inset 0 14px 26px #0006, 0 0 0 2px #7a4a12, 0 0 0 11px #2c1611, 0 0 0 12.5px #6e4526, 0 0 0 15px #a8652e, 0 22px 0 8px #14041299, 0 32px 44px #000b;
 }
 .assento, .minhas, .oponente, .lado { position: relative; }
-.cadeira { z-index: -2; width: var(--cad); margin-bottom: calc(var(--cad) * -.2); }
-.cadeira svg, .cabeca svg { display: block; width: 100%; height: auto; }
-.assento > .cadeira { position: relative; }
-.oponente > .cadeira { position: relative; }
+/* ---------- Cadeira do lado de cá ---------- */
 .encosto {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0 8px;
-  min-width: 132px;
+  min-width: 158px;
   max-width: 100%;
-  min-height: 42px;
-  padding: 3px 14px 5px;
+  min-height: 46px;
+  padding: 3px 16px 5px 58px;
   border: 4px solid var(--madeira);
-  border-radius: 24px 24px 10px 10px;
-  background: var(--cadeira);
-  box-shadow: 0 8px 14px #0007;
+  border-radius: 24px 24px 12px 12px;
+  background: radial-gradient(circle at 50% -40%, #ffffff40, #fff0 70%), var(--cadeira);
+  box-shadow: inset 0 0 0 1.5px #ffd98a80, 0 8px 14px #0007;
   line-height: 1.25;
 }
+.encosto > .rosto { position: absolute; left: -14px; bottom: -11px; width: 64px; } /* quase não passa do encosto, para não cobrir as cartas */
+/* Do lado de cá, o encosto tem as cores da cadeira escolhida. */
+.encosto.cadeira-palhinha { --cadeira: #a9793a; --madeira: #6b3f1a; }
+.encosto.cadeira-praia { --cadeira: repeating-linear-gradient(90deg, #c4301b 0 14px, #1580ad 14px 28px); --madeira: #c0c8e0; }
+.encosto.cadeira-gamer { --cadeira: #1c1f4d; --madeira: #20e3b2; }
+.encosto.cadeira-trono { --cadeira: #5a1a8a; --madeira: #e0a21a; }
 .voce .encosto { min-height: 56px; } /* cabe a segunda linha sem a mesa mudar de tamanho */
 .encosto .assento-acao { width: 100%; }
 .encosto .assento-acao:empty { display: none; }
-.cabeca { display: none; }
-.selo-robo { position: absolute; top: calc(var(--cad) * .1); left: calc(50% + var(--cad) * .3); }
+.selo-robo { position: absolute; top: calc(var(--cad) * .06); left: calc(50% + var(--cad) * .3); z-index: 1; }
 
 /* Vez de jogar: cadeira dourada e uma placa apontando para ela. Enquanto as cartas andam, espera. */
 .sinal-vez {
@@ -220,8 +226,9 @@
 @keyframes apontar-lado { from { transform: translateX(-4px); } to { transform: translateX(3px); } }
 .palco:not(.dando) .na-vez > .sinal-vez, .banca-joga > .sinal-vez, .dando .abrindo > .sinal-vez { display: block; }
 .palco:not(.dando) .na-vez { --cadeira: var(--gema); --madeira: #fff3da; }
-.palco:not(.dando) .na-vez > .cadeira { filter: drop-shadow(0 0 12px #ffc226cc); }
-.palco:not(.dando) .na-vez > .encosto { color: var(--noite); text-shadow: none; box-shadow: 0 0 22px #ffc226b3; }
+.palco:not(.dando) .na-vez > .cadeira > .cadeira-fundo { filter: drop-shadow(0 0 10px #ffc226cc); }
+.palco:not(.dando) .na-vez .rosto { box-shadow: 0 0 0 4px var(--gema), 0 0 24px 6px #ffc226b3; }
+.palco:not(.dando) .na-vez > .encosto { --cadeira: linear-gradient(#ffe07a, #f7a80d); --madeira: #fff3da; color: #2a1500; text-shadow: none; box-shadow: 0 0 22px #ffc226b3; }
 .palco:not(.dando) .na-vez > .encosto .assento-acao { color: inherit; }
 .lado > .crupie ~ *, .lado > .crupie { z-index: 1; }
 
@@ -229,12 +236,12 @@
 .mao { display: flex; justify-content: center; min-height: calc(var(--largura-carta, 84px) * 1.4); }
 .mao .carta + .carta { margin-left: 6px; }
 .mao:has(.carta:nth-child(5)) .carta + .carta { margin-left: calc(var(--largura-carta, 84px) * -.4); } /* com cinco ou mais, uma cobre a outra */
-.placa { display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px; border-radius: 99px; background: #11154ab3; font-weight: 700; }
+.placa { display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px; border-radius: 99px; background: #0d0f30b3; font-weight: 700; }
 
 .palco-blackjack { --largura-carta: clamp(74px, min(9vw, 14vh), 118px); --crupie: clamp(112px, 21vh, 180px); align-content: space-between; gap: 8px; }
 .palco.palco-blackjack { --topo: 20px; --mesa-topo: calc(var(--topo) + var(--crupie) * .62); --mesa-raio: 46px 46px 50% 50% / 46px 46px 62% 62%; }
 .lado { display: grid; justify-items: center; gap: 10px; }
-.crupie + .placa { position: relative; background: #11154a; }
+.crupie + .placa { position: relative; background: #0d0f30; }
 .lado .crupie + .placa { margin-top: calc(var(--crupie) * -.16 - 6px); } /* a placa fica no balcão dele */
 
 /* ---------- Poker ---------- */
@@ -243,7 +250,7 @@
 .assento { display: grid; justify-items: center; align-content: start; gap: 3px; min-width: 0; text-align: center; }
 .assento.venceu .mao .carta { outline: 3px solid var(--gema); outline-offset: 1px; }
 .assento.desistiu .mao { opacity: .3; }
-.assento.desistiu .cadeira { opacity: .45; }
+.assento.desistiu :is(.cadeira-fundo, .rosto) { opacity: .4; }
 .adversarios .mao { --largura-carta: clamp(38px, min(4.6vw, 6.4vh), 58px); }
 .assento-nome { font-weight: 700; line-height: 1.2; }
 .assento-pilha { font-size: .92rem; line-height: 1.2; }
@@ -303,6 +310,7 @@
 .mesa-truco figcaption { font-size: .9rem; font-weight: 600; text-align: center; }
 .mesa-truco .venceu .carta { outline: 4px solid var(--gema); outline-offset: 2px; }
 .minhas .mao { gap: 10px; }
+.minhas > .encosto { margin-top: 9px; } /* o retrato fica abaixo das cartas */
 .minhas .mao .carta + .carta { margin-left: 0; }
 .minhas button.carta { transition: transform .15s; }
 .minhas button.carta:not(:disabled):hover { transform: translateY(-10px); }
@@ -370,12 +378,12 @@
 .palco-blackjack .adversarios { align-items: end; }
 .palco-blackjack .assento { margin-bottom: calc(var(--curva) * 46px); }
 .palco-blackjack .assento > .sinal-vez { top: -26px; }
-.palco-blackjack .assento .encosto { position: relative; gap: 0 6px; width: 100%; max-width: 150px; min-width: 0; min-height: 52px; margin-top: 24px; padding: 3px 4px 4px; }
-.palco-blackjack .assento .cabeca { display: block; position: absolute; bottom: 100%; left: calc(50% - 38px); z-index: -1; width: 76px; }
-.palco-blackjack .assento .selo-robo { top: -23px; left: calc(50% + 24px); }
+.palco-blackjack .assento .encosto { position: relative; gap: 0 6px; width: 100%; max-width: 150px; min-width: 0; min-height: 52px; margin-top: 40px; padding: 10px 4px 4px; }
+.palco-blackjack .assento .encosto > .rosto { bottom: calc(100% - 12px); left: calc(50% - 29px); width: 58px; }
+.palco-blackjack .assento .selo-robo { top: -44px; left: calc(50% + 20px); }
 .palco-blackjack .assento .assento-nome { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palco-blackjack .assento .assento-acao { width: auto; min-height: 0; }
-.selo-robo { padding: 0 6px; border-radius: 5px; background: #11154a; font-size: .72rem; font-weight: 600; line-height: 1.5; white-space: nowrap; }
+.selo-robo { padding: 0 6px; border-radius: 5px; background: #0d0f30; font-size: .72rem; font-weight: 600; line-height: 1.5; white-space: nowrap; }
 .palco-vazio { align-content: start; gap: 24px; }
 .palco-vazio .crupie { order: 1; }
 .palco-truco .adversarios .mao { --largura-carta: clamp(30px, 3.4vw, 42px); }

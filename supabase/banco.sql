@@ -1,4 +1,4 @@
--- Banco do Espadilha no Supabase. Ordem dos arquivos: banco, mesas, loja, passe e carteira.
+-- Banco do Espadilha no Supabase. Ordem dos arquivos: banco, mesas, loja, passe, economia e carteira.
 -- Fica no mesmo projeto do Canto do Cupim, por isso tudo aqui começa com "espadilha_".
 -- O login usa a tabela auth.users, que é do próprio Supabase. A senha nunca passa por estas tabelas.
 

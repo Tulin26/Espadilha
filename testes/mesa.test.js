@@ -32,7 +32,7 @@ function montar(opcoes, nomes = ['ana', 'bia']) {
 }
 
 /** Jogada qualquer, mas válida, feita só com o que a pessoa enxerga. */
-function jogadaQualquer(v) {
+function jogadaQualquer(v, saldo = Infinity) {
   const sorte = Math.random();
   const p = v.partida;
   if (v.jogo === 'poker') {
@@ -40,7 +40,7 @@ function jogadaQualquer(v) {
     if (sorte < 0.35 && p.opcoes.podeAumentar) return { tipo: 'aumentar', valor: sorte < 0.15 ? p.opcoes.aumentoMaximo : p.opcoes.aumentoMinimo };
     return { tipo: p.opcoes.podePassar ? 'passar' : 'pagar' };
   }
-  if (v.jogo === 'blackjack') return { tipo: sorte < 0.2 && p.podeDobrar ? 'dobrar' : sorte < 0.6 ? 'pedir' : 'parar' };
+  if (v.jogo === 'blackjack') return { tipo: sorte < 0.2 && p.podeDobrar && saldo >= v.aposta ? 'dobrar' : sorte < 0.6 ? 'pedir' : 'parar' };
   if (p.esperandoOnze !== null) return { tipo: 'onze', joga: sorte < 0.7 };
   if (p.pedido) return { tipo: 'responder', resposta: sorte < 0.2 && p.seguinte ? 'aumentar' : sorte < 0.7 ? 'aceitar' : 'correr' };
   return p.podePedir && sorte < 0.15 ? { tipo: 'pedir' } : { tipo: 'carta', indice: 0 };
@@ -61,7 +61,7 @@ for (const [jogo, lugares, aposta, robos] of [
         }
       }
       const daVez = ['ana', 'bia'].find((nome) => visaoDe(mesa, nome).partida?.minhaVez);
-      if (daVez) jogar(mesa, ctx, daVez, jogadaQualquer(visaoDe(mesa, daVez)));
+      if (daVez) jogar(mesa, ctx, daVez, jogadaQualquer(visaoDe(mesa, daVez), ctx.saldos[daVez]));
       else { ctx.agora = mesa.prazo ?? ctx.agora; andar(mesa, ctx); }
       salvar();
       if (antes === 'jogando' && mesa.fase === 'espera') {

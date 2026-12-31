@@ -180,7 +180,7 @@ function desenhar() {
   if (!estado) {
     achar('#adversarios').replaceChildren(...ROBOS.map((nome) => criar('div', { classe: 'assento' },
       cadeira(nome, { robo: true }), criar('div', { classe: 'mao' }), criar('span', { classe: 'assento-nome', texto: nome }))));
-    achar('#voce').replaceChildren(criar('div', { classe: 'assento' }, criar('div', { classe: 'mao' }), encosto('Você', {}, criar('span', { classe: 'assento-nome', texto: 'Você' }))));
+    achar('#voce').replaceChildren(criar('div', { classe: 'assento' }, criar('div', { classe: 'mao' }), encosto('Você', { eu: true }, criar('span', { classe: 'assento-nome', texto: 'Você' }))));
     achar('#mesa').replaceChildren(...vagas(5));
     return;
   }
@@ -216,7 +216,7 @@ function assento(i) {
   ];
   return criar('div', { classe: classes.filter(Boolean).join(' ') },
     sinalDaVez(i === EU ? 'Sua vez' : 'Jogando'),
-    ...(i === EU ? [cartas, encosto(jogador.nome, {}, ...textos)] : [cadeira(jogador.nome, { robo: true }), cartas, ...textos]));
+    ...(i === EU ? [cartas, encosto(jogador.nome, { eu: true }, ...textos)] : [cadeira(jogador.nome, { robo: true }), cartas, ...textos]));
 }
 
 function desenharAcoes() {

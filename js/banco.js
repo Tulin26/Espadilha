@@ -1,4 +1,4 @@
-// Banco de fichas: conversa com as funções do Supabase que estão em supabase/ (banco.sql, loja.sql, passe.sql e carteira.sql).
+// Banco de fichas: conversa com as funções do Supabase que estão em supabase/ (banco.sql, loja.sql, passe.sql, economia.sql e carteira.sql).
 //
 // Quem decide o saldo é sempre o banco. A página guarda uma cópia da carteira para desenhar a tela.
 import { abrirAposta, aumentarAposta, criarCarteira, encerrarAposta } from './regras/carteira.js';
@@ -71,6 +71,28 @@ export const pegarNivel = () => naFila(async () => guardar(await chamar('espadil
 export const lerPasse = () => chamar('espadilha_passe');
 /** Entrega todas as etapas já alcançadas. O banco não entrega a mesma duas vezes. */
 export const pegarPasse = () => naFila(async () => guardar(await chamar('espadilha_pegar_passe')));
+
+/** Conquistas, com o quanto a pessoa já andou em cada uma. */
+export const lerConquistas = () => chamar('espadilha_conquistas');
+/** Entrega o prêmio de uma conquista ou, sem id, de todas as que estão prontas. */
+export const pegarConquista = (id = null) => naFila(async () => guardar(await chamar('espadilha_pegar_conquista', { p_conquista: id })));
+
+// ---------- Banco: câmbio, cofre e mercado ----------
+// Toda resposta traz o banco inteiro: contos, cofre, ações, palpites e extrato.
+// Cada pedido leva um id. Se a internet cair e ele for repetido, o banco reconhece e não faz de novo.
+const noBanco = (funcao, dados) => naFila(async () => {
+  const banco = await chamar(funcao, dados && { p_id: crypto.randomUUID(), ...dados });
+  guardar({ saldo: banco.saldo, dinheiro: banco.dinheiro, conquistas: banco.conquistas });
+  return banco;
+});
+export const abrirBanco = () => noBanco('espadilha_banco');
+/** Positivo troca fichas por contos; negativo troca contos por fichas. */
+export const trocarFichas = (quantas) => noBanco('espadilha_trocar', { p_fichas: quantas });
+/** Positivo guarda no cofre; negativo tira. */
+export const guardarNoCofre = (contos) => noBanco('espadilha_guardar', { p_valor: contos });
+/** Positivo compra ações; negativo vende. */
+export const negociar = (acao, quantidade) => noBanco('espadilha_negociar', { p_acao: acao, p_quantidade: quantidade });
+export const palpitar = (acao, direcao, valor) => noBanco('espadilha_palpitar', { p_acao: acao, p_direcao: direcao, p_valor: valor });
 
 function guardar(nova) {
   carteira = { ...carteira, ...nova }; // as apostas só mudam saldo e histórico; o resto continua

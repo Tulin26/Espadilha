@@ -100,64 +100,9 @@ begin
   return public.espadilha_carteira();
 end $$;
 
--- ---------- Loja ----------
--- Todos os itens, dizendo quais a pessoa já tem.
-create function public.espadilha_loja() returns jsonb
-language sql stable security definer set search_path = ''
-as $$
-  select jsonb_agg(jsonb_build_object(
-    'id', i.id, 'tipo', i.tipo, 'nome', i.nome, 'preco', i.preco, 'dia', i.dia, 'etapa', i.etapa, 'nivel', i.nivel,
-    'tem', i.preco is not distinct from 0 or c.item is not null
-  ) order by i.preco nulls last, i.dia, i.etapa, i.nivel)
-  from public.espadilha_itens i
-  left join public.espadilha_compras c on c.item = i.id and c.user_id = auth.uid();
-$$;
+-- As funções da loja (listar, comprar e usar) ficam em economia.sql, porque ela aceita fichas e contos.
 
--- Põe em uso um item que a pessoa já tem e tira o outro do mesmo tipo.
-create function public.espadilha_usar(p_item text) returns jsonb
-language plpgsql security definer set search_path = ''
-as $$
-declare
-  eu uuid := auth.uid();
-  escolhido public.espadilha_itens;
-begin
-  select * into escolhido from public.espadilha_itens where id = p_item;
-  if escolhido.id is null then raise exception 'Este item não existe.'; end if;
-  if escolhido.preco is distinct from 0
-    and not exists (select 1 from public.espadilha_compras where user_id = eu and item = p_item)
-  then raise exception 'Você ainda não tem este item.'; end if;
-
-  -- O clássico não fica em espadilha_compras: basta tirar os outros de uso.
-  update public.espadilha_compras c set em_uso = (c.item = p_item)
-    from public.espadilha_itens i
-    where i.id = c.item and i.tipo = escolhido.tipo and c.user_id = eu;
-  return public.espadilha_carteira();
-end $$;
-
--- Compra com fichas e já põe em uso. Repetir o pedido não cobra de novo.
-create function public.espadilha_comprar(p_item text) returns jsonb
-language plpgsql security definer set search_path = ''
-as $$
-declare
-  eu uuid := auth.uid();
-  atual numeric;
-  escolhido public.espadilha_itens;
-begin
-  select saldo into atual from public.espadilha_perfis where user_id = eu for update;
-  if atual is null then raise exception 'Entre na sua conta para jogar.'; end if;
-  select * into escolhido from public.espadilha_itens where id = p_item;
-
-  if escolhido.preco > 0 and not exists (select 1 from public.espadilha_compras where user_id = eu and item = p_item) then
-    if escolhido.preco > atual then raise exception 'Você não tem fichas suficientes para este item.'; end if;
-    update public.espadilha_perfis set saldo = saldo - escolhido.preco where user_id = eu;
-    insert into public.espadilha_compras (user_id, item) values (eu, p_item);
-  end if;
-  return public.espadilha_usar(p_item); -- recusa item que não existe ou que só vem no presente do dia
-end $$;
-
--- Só quem entrou na conta pode chamar as funções. As duas de apoio são usadas só pelas outras.
+-- Só quem entrou na conta pode chamar a função do presente. As duas de apoio são usadas só pelas outras.
 revoke execute on function public.espadilha_hoje(), public.espadilha_valor_do_dia(integer) from public, anon, authenticated;
-revoke execute on function public.espadilha_pegar_presente(), public.espadilha_loja(),
-  public.espadilha_usar(text), public.espadilha_comprar(text) from public, anon;
-grant execute on function public.espadilha_pegar_presente(), public.espadilha_loja(),
-  public.espadilha_usar(text), public.espadilha_comprar(text) to authenticated;
+revoke execute on function public.espadilha_pegar_presente() from public, anon;
+grant execute on function public.espadilha_pegar_presente() to authenticated;

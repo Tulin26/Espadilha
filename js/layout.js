@@ -1,25 +1,34 @@
 // Partes que se repetem em todas as páginas: menu lateral, topo, menu do celular e rodapé.
 import { gravar, ler } from './armazenamento.js';
 import { carregarCarteira } from './banco.js';
+import { meuVisual } from './cadeiras.js';
 import { sair, usuarioAtual } from './contas.js';
 import { JOGOS, LOGO } from './desenhos.js';
-import { cartaDoNivel, mostrarXpGanho, subirDeNivel } from './festa.js';
+import { avisarConquista, cartaDoNivel, mostrarXpGanho, subirDeNivel } from './festa.js';
 import { icone } from './icones.js';
 import './instalar.js'; // deixa o site pronto para virar aplicativo
 import { montarPresente } from './presente.js';
+import { rosto } from './retratos.js';
 import { achar, avisar, contarAte, criar, fichas } from './util.js';
 
-/** Liga os itens da loja: as classes vão para o <body>, e css/itens.css faz o resto. */
+// Páginas irmãs: aparecem como abas no alto uma da outra.
+const ABAS = [
+  { 'carteira': 'Fichas', 'banco': 'Banco' },
+  { 'passe': 'Nível e passe', 'conquistas': 'Conquistas' },
+];
+
+/** Liga os itens da loja: as classes vão para o <body>, e css/itens.css faz o resto. Retrato, moldura e cadeira são desenhados na hora. */
 function vestir(visual) {
-  document.body.className = Object.values(visual).join(' ');
+  document.body.className = ['verso', 'mesa', 'aviao'].map((tipo) => visual[tipo]).filter(Boolean).join(' ');
   gravar('visual', visual); // na próxima página, o visual aparece antes de o banco responder
 }
 vestir(ler('visual', {}));
 
 let nivelAntes = null;
+let prontasAntes = null;
 
 /** Atualiza o nível no topo, comemora quando ele sobe e marca o link do passe se há prêmio para pegar. */
-function mostrarNivel({ nivel, passe }) {
+function mostrarNivel({ nivel, passe, conquistas = 0 }) {
   if (nivel.xp !== nivelAntes?.xp) {
     const lugar = achar('.nivel-topo');
     lugar.setAttribute('aria-label', `Nível ${nivel.numero}, ${fichas(nivel.xp - nivel.de)} de ${fichas(nivel.ate - nivel.de)} XP`);
@@ -30,7 +39,23 @@ function mostrarNivel({ nivel, passe }) {
   }
   nivelAntes = nivel;
   const temPremio = passe.etapa > passe.pego || nivel.fichas > 0;
-  for (const atalho of document.querySelectorAll('nav a[href="passe.html"], .nivel-topo')) atalho.classList.toggle('tem-novidade', temPremio);
+  for (const atalho of document.querySelectorAll('nav a[href="passe.html"], .nivel-topo')) {
+    // No menu do celular, "Prêmios" vale para o passe e para as conquistas.
+    atalho.classList.toggle('tem-novidade', temPremio || (conquistas > 0 && atalho.closest('.celular') !== null));
+  }
+  for (const atalho of document.querySelectorAll('a[href="conquistas.html"]:not(.conquista-pronta)')) atalho.classList.toggle('tem-novidade', conquistas > 0);
+  if (prontasAntes !== null && conquistas > prontasAntes && document.body.dataset.pagina !== 'conquistas') avisarConquista();
+  prontasAntes = conquistas;
+}
+
+/** O retrato no topo. Só redesenha quando a pessoa troca alguma coisa. */
+function mostrarRosto() {
+  const lugar = achar('.meu-rosto');
+  const visual = meuVisual();
+  const chave = JSON.stringify([visual.retrato, visual.moldura, visual.foto]);
+  if (!lugar || lugar.dataset.chave === chave) return;
+  lugar.dataset.chave = chave;
+  lugar.replaceChildren(rosto(visual));
 }
 
 /**
@@ -43,6 +68,10 @@ export async function montarPagina({ exigeLogin = false } = {}) {
   let usuario = null;
   try {
     usuario = await usuarioAtual();
+    if (usuario && ler('dono') !== usuario.email) { // outra conta neste aparelho não vê a foto da anterior
+      gravar('foto', null);
+      gravar('dono', usuario.email);
+    }
   } catch (erro) {
     avisar(erro.message);
     if (exigeLogin) return null;
@@ -56,7 +85,9 @@ export async function montarPagina({ exigeLogin = false } = {}) {
   window.addEventListener('carteira', (evento) => {
     vestir(evento.detail.visual);
     mostrarNivel(evento.detail);
+    mostrarRosto();
   });
+  window.addEventListener('rosto', mostrarRosto); // trocou a foto (js/telas/loja.js)
 
   document.body.prepend(
     criar('a', { classe: 'pular', href: '#conteudo', texto: 'Ir para o conteúdo' }),
@@ -65,6 +96,9 @@ export async function montarPagina({ exigeLogin = false } = {}) {
   );
   document.body.append(rodape(), menuDoCelular(pagina, usuario));
   if (!usuario) return null;
+  mostrarRosto();
+  const irmas = ABAS.find((grupo) => pagina in grupo);
+  if (irmas) achar('main').prepend(criar('nav', { classe: 'abas', 'aria-label': 'Páginas parecidas' }, ...Object.entries(irmas).map(([id, nome]) => link(`${id}.html`, nome, pagina === id, ''))));
 
   try {
     const carteira = carregarCarteira();
@@ -102,7 +136,9 @@ function menuLateral(pagina, usuario) {
   if (usuario) {
     navegacao.append(
       link('carteira.html', `${icone('carteira')}Carteira`, pagina === 'carteira'),
+      link('banco.html', `${icone('banco')}Banco`, pagina === 'banco'),
       link('passe.html', `${icone('passe')}Nível e passe`, pagina === 'passe'),
+      link('conquistas.html', `${icone('conquistas')}Conquistas`, pagina === 'conquistas'),
       link('loja.html', `${icone('loja')}Loja`, pagina === 'loja'),
       criar('button', { classe: 'menu-item', type: 'button', html: `${icone('sair')}Sair`, onclick: sairDaConta }),
     );
@@ -136,7 +172,8 @@ function topo(pagina, usuario) {
   window.addEventListener('carteira', (evento) => contarAte(valor, evento.detail.saldo));
 
   barra.append(
-    criar('span', { classe: 'ola', texto: `Oi, ${usuario.nome.split(' ')[0]}` }),
+    criar('a', { classe: 'meu-lugar-topo', href: 'loja.html#seu-lugar', 'aria-label': 'Trocar retrato, moldura e cadeira' },
+      criar('span', { classe: 'meu-rosto' }), criar('span', { classe: 'ola', texto: usuario.nome.split(' ')[0] })),
     criar('a', { classe: 'nivel-topo', href: 'passe.html' }),
     montarPresente(pagina),
     criar('a', { classe: 'saldo', href: 'carteira.html', 'aria-label': 'Abrir carteira' },
@@ -150,18 +187,18 @@ function menuDoCelular(pagina, usuario) {
   const menu = criar('nav', { classe: 'celular', 'aria-label': 'Menu do celular' });
   if (usuario) { // cabem cinco: para o início, o caminho é o logo no topo
     menu.append(
-      link('index.html#jogos', 'Jogos', emJogo || pagina === 'inicio', ''),
-      link('online.html', 'Online', pagina === 'online', ''),
-      link('passe.html', 'Passe', pagina === 'passe', ''),
-      link('loja.html', 'Loja', pagina === 'loja', ''),
-      link('carteira.html', 'Carteira', pagina === 'carteira', ''),
+      link('index.html#jogos', `${icone('inicio')}Jogos`, emJogo || pagina === 'inicio', ''),
+      link('online.html', `${icone('online')}Online`, pagina === 'online', ''),
+      link('banco.html', `${icone('banco')}Banco`, pagina === 'banco' || pagina === 'carteira', ''), // a carteira fica na aba ao lado
+      link('loja.html', `${icone('loja')}Loja`, pagina === 'loja', ''),
+      link('passe.html', `${icone('passe')}Prêmios`, pagina === 'passe' || pagina === 'conquistas', ''), // com as conquistas na aba ao lado
     );
   } else {
     menu.append(
-      link('index.html', 'Início', pagina === 'inicio', ''),
-      link('index.html#jogos', 'Jogos', emJogo, ''),
-      link('online.html', 'Online', pagina === 'online', ''),
-      link('entrar.html', 'Entrar', pagina === 'entrar' || pagina === 'cadastro', ''),
+      link('index.html', `${icone('inicio')}Início`, pagina === 'inicio', ''),
+      link('index.html#jogos', `${icone('poker')}Jogos`, emJogo, ''),
+      link('online.html', `${icone('online')}Online`, pagina === 'online', ''),
+      link('entrar.html', `${icone('entrar')}Entrar`, pagina === 'entrar' || pagina === 'cadastro', ''),
     );
   }
   return menu;
@@ -171,11 +208,12 @@ function rodape() {
   return criar('footer', { classe: 'rodape', html: `
     <span class="maiores">18+</span>
     <p><strong>Isto é um simulador de estudo.</strong> As fichas são fictícias, não valem dinheiro e não podem ser compradas,
-    sacadas ou trocadas por prêmios. Na loja, elas só mudam o visual dos jogos. O site não tem ligação com nenhuma casa de apostas.
+    sacadas ou trocadas por prêmios. Os contos do banco e as ações do mercado também são de mentira, e na loja tudo só muda o visual. O site não tem ligação com nenhuma casa de apostas.
     Se o jogo virou problema para você ou alguém próximo, procure o CAPS da sua cidade ou ligue 188 (CVV).</p>` });
 }
 
 export async function sairDaConta() {
+  gravar('foto', null); // a foto é de quem estava usando, e outra pessoa pode entrar neste aparelho
   await sair();
   location.href = 'index.html';
 }

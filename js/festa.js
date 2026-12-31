@@ -1,12 +1,13 @@
 // Comemorações: a faixa de quem sobe de nível e a janela que revela o que a pessoa ganhou.
 // O desenho e as animações ficam em css/festa.css. Aqui só montamos os elementos.
 import { pegarNivel, usarItem } from './banco.js';
-import { amostraDoItem, fichasEmpilhadas, naipe } from './desenhos.js';
+import { MACO_DE_CONTOS, amostraDoItem, fichasEmpilhadas, naipe } from './desenhos.js';
+import { icone } from './icones.js';
 import { patenteDoNivel } from './regras/nivel.js';
 import { achar, avisar, contarAte, criar, fichas } from './util.js';
 
 const TEMPO_DA_FAIXA = 8000;
-const NOME_DO_TIPO = { verso: 'Verso de carta', mesa: 'Toalha de mesa', aviao: 'Avião' };
+const NOME_DO_TIPO = { verso: 'Verso de carta', mesa: 'Toalha de mesa', aviao: 'Avião', retrato: 'Retrato', moldura: 'Moldura', cadeira: 'Cadeira' };
 
 /** Carta com o número do nível. A cor e o naipe mudam com a patente. */
 export function cartaDoNivel(numero) {
@@ -89,15 +90,24 @@ export function mostrarXpGanho(lugar, quanto) {
   setTimeout(() => etiqueta.remove(), 1800);
 }
 
+/** Recado no canto quando uma conquista fica pronta. Leva para a página onde se pega o prêmio. */
+export function avisarConquista() {
+  achar('.conquista-pronta')?.remove();
+  const recado = criar('a', { classe: 'conquista-pronta', href: 'conquistas.html', role: 'status', html: icone('conquistas') },
+    criar('span', {}, criar('strong', { texto: 'Conquista completa!' }), criar('small', { texto: 'Toque para pegar o prêmio' })));
+  document.body.append(recado);
+  setTimeout(() => recado.remove(), 7000);
+}
+
 /** Janela que conta as fichas e vira uma carta para cada item ganho. */
-export function mostrarPremios({ titulo, total = 0, itens = [] }) {
+export function mostrarPremios({ titulo, total = 0, moeda = 'fichas', xp = 0, itens = [] }) {
   const valor = criar('strong', { texto: '0' });
   const erro = criar('p', { classe: 'erro', role: 'alert' });
   const janela = criar('dialog', { classe: 'janela premio', 'aria-labelledby': 'premio-titulo' },
     papelPicado(itens.length ? 44 : 24),
     criar('h2', { id: 'premio-titulo', texto: titulo }),
-    total > 0 && criar('p', { classe: 'premio-fichas', 'aria-label': `Você ganhou ${fichas(total)} fichas` },
-      criar('span', { html: fichasEmpilhadas(Math.min(15, 4 + Math.round(total / 500))) }), valor, criar('small', { texto: 'fichas' })),
+    total > 0 && criar('p', { classe: 'premio-fichas', 'aria-label': `Você ganhou ${fichas(total)} ${moeda}` },
+      criar('span', { html: moeda === 'contos' ? MACO_DE_CONTOS : fichasEmpilhadas(Math.min(15, 4 + Math.round(total / 500))) }), valor, criar('small', { texto: xp ? `${moeda} e ${fichas(xp)} XP` : moeda })),
     itens.length > 0 && criar('ul', { classe: 'premio-itens' }, ...itens.map((item, i) => cartaRevelada(item, i, erro))),
     itens.length > 0 && criar('p', { classe: 'premio-regra', texto: 'Itens ganhos ficam guardados na loja. Dá para trocar quando quiser.' }),
     erro,

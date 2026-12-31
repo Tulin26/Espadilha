@@ -1,6 +1,6 @@
 // Ícones pequenos do menu, um para cada jogo ou função. Todos usam um quadro de 48x48.
 // Cada um tem forma e cor próprias, para dar para achar o item sem precisar ler.
-import { CAMINHO_DO_NAIPE, estrela } from './desenhos.js';
+import { CAMINHO_DO_NAIPE, estrela } from './tracos.js';
 
 const DESENHOS = {
   // ---------- Jogos ----------
@@ -64,6 +64,14 @@ const DESENHOS = {
     <path fill="#4a5af0" d="M13 28h9v15h-9ZM26 28h9v8h-9Z"/>
     <path fill="#ff9dbb" d="M7 6h34l4 14a5.25 5.25 0 0 1-10.5 0 5.25 5.25 0 0 1-10.5 0 5.25 5.25 0 0 1-10.5 0A5.25 5.25 0 0 1 3 20Z"/>
     <path fill="var(--tomate)" d="M7 6h8.5l-2 14A5.25 5.25 0 0 1 3 20ZM24 6h8.5l2 14A5.25 5.25 0 0 1 24 20Z"/>`,
+  // Banco com colunas
+  banco: `
+    <path fill="var(--menta)" d="M24 4 45 16v5H3v-5Z"/><path fill="#8cf0cf" d="M24 4 3 16v2L24 8Z"/>
+    <path fill="var(--creme)" d="M8 23h7v14H8ZM20.5 23h7v14h-7ZM33 23h7v14h-7Z"/><path fill="var(--menta)" d="M4 37h40v7H4Z"/><circle cx="24" cy="14.5" r="3.2" fill="var(--gema)"/>`,
+  // Medalha com fita
+  conquistas: `
+    <path fill="var(--tomate)" d="M12 3h10l6 17h-9Z"/><path fill="#8fb8ff" d="M36 3H26l-6 17h9Z"/>
+    <circle cx="24" cy="31" r="14" fill="#dd9300"/><circle cx="24" cy="30" r="13" fill="var(--gema)"/><polygon points="${estrela(24, 30, 5, 8.5, 3.8)}" fill="var(--creme)"/>`,
   // Porta com a seta para fora
   sair: `
     <path fill="#8fb8ff" d="M9 5h17a3 3 0 0 1 3 3v32a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z"/>

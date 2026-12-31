@@ -1,0 +1,106 @@
+/* Página do banco: o patrimônio no alto, os balcões (câmbio e cofre) e o mercado. O verde é o do dinheiro da casa. */
+.banco { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 24px; width: 100%; max-width: 1180px; margin-inline: auto; padding: clamp(16px, 3vw, 36px); }
+.banco h2 { font-size: 1.7rem; }
+#recado:empty { display: none; }
+#recado { color: var(--gema); font-weight: 700; }
+
+/* ---------- Patrimônio: uma nota de dinheiro ---------- */
+.patrimonio {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  gap: 18px 32px;
+  padding: clamp(20px, 3.4vw, 36px);
+  border-radius: 20px;
+  background: var(--estampa), radial-gradient(120% 160% at 10% 0%, #27b98a, #0f7256 45%, #07402f);
+  box-shadow: inset 0 0 0 5px #0a4d39, inset 0 0 0 7px #fff3da66, 0 12px 26px #0005;
+}
+.patrimonio h1 { font: 700 1.1rem/1.3 var(--letra); }
+.patrimonio-total strong { display: block; font: 400 clamp(2.8rem, 8vw, 4.8rem)/1.05 var(--titulo); overflow-wrap: anywhere; }
+.patrimonio dl { display: grid; gap: 8px; }
+.patrimonio dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 16px; border-radius: 12px; background: #042a1e99; }
+.patrimonio dd { margin: 0; font-size: 1.25rem; font-weight: 800; }
+.mentira { grid-column: 1 / -1; font-size: .92rem; }
+
+/* ---------- Balcões ---------- */
+.balcoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.balcao { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: clamp(16px, 2.4vw, 24px); border-radius: var(--raio); background: var(--cartao); box-shadow: var(--fio); }
+.balcao > p { color: var(--texto-suave); }
+.balcao label, .negociar label { font-weight: 600; }
+.balcao > .botao, .balcao > .dois { margin-top: auto; }
+.lados { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 13px; background: var(--noite); }
+.lados button { min-height: 42px; padding: 4px 8px; border: 0; border-radius: 10px; background: none; color: var(--texto-suave); font-weight: 700; }
+.lados button[aria-pressed='true'] { background: linear-gradient(#4b52ad, #333a8c); color: var(--creme); box-shadow: inset 0 1px 0 #ffffff33, 0 2px 6px #0005; }
+.campo-valor { display: flex; gap: 8px; }
+.campo-valor input { flex: 1; width: 0; min-width: 0; min-height: 48px; padding: 8px 14px; border: 2px solid #ffffff2e; border-radius: 12px; background: var(--noite); font-size: 1.1rem; font-weight: 800; appearance: textfield; }
+.campo-valor input::-webkit-inner-spin-button { appearance: none; }
+.campo-valor .atalho, .valores .atalho { min-width: 52px; min-height: 48px; padding: 0 12px; }
+.atalho { border: 0; border-radius: 11px; background: linear-gradient(#434aa3, #30367f); box-shadow: inset 0 1px 0 #ffffff33, 0 2.5px 0 #141747; font-weight: 700; }
+.atalho:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 1px 0 #ffffff33; }
+.atalho:disabled { opacity: .45; }
+.conta { min-height: 1.5em; font-weight: 700; }
+.balcao > .conta { color: var(--creme); }
+.dois { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.balcao > .rende { display: flex; align-items: center; gap: 14px; margin-block: 2px; padding: 8px 14px; border-radius: 13px; background: #0a4d3980; color: var(--creme); }
+.rende svg { display: block; width: 74px; }
+.rende strong { display: block; font-size: 1.3rem; line-height: 1.2; }
+
+/* ---------- Mercado ---------- */
+.mercado-topo { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 24px; margin-bottom: 14px; }
+.mercado-topo p { color: var(--texto-suave); }
+.relogio strong { color: var(--creme); font-variant-numeric: tabular-nums; }
+.acoes-lista { display: grid; gap: 8px; }
+.acoes-lista > li { border-radius: 15px; background: var(--cartao); box-shadow: var(--fio); }
+.acao-linha { display: grid; grid-template-columns: 74px minmax(0, 1fr) clamp(64px, 18vw, 180px) 104px; align-items: center; gap: 14px; width: 100%; padding: 11px 16px 11px 11px; border: 0; border-radius: 15px; background: none; text-align: left; }
+.acao-linha:hover { background: #ffffff0d; }
+.sigla { display: grid; place-items: center; min-height: 46px; border-radius: 10px; background: var(--creme); color: var(--noite); font-size: 1.02rem; font-weight: 800; letter-spacing: .02em; }
+.acao-nome strong, .acao-nome small, .acao-preco strong, .mudanca { display: block; }
+.acao-nome small { color: var(--texto-suave); font-size: .9rem; }
+.risco svg { display: block; width: 100%; height: 38px; overflow: visible; }
+.risco path { fill: none; stroke: var(--gema); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.risco svg { max-width: 180px; }
+.acao-preco { text-align: right; }
+.acao-preco strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.mudanca { font-size: .92rem; font-weight: 700; }
+.letra-miuda { margin-top: 12px; color: var(--texto-suave); font-size: .92rem; max-width: 80ch; }
+
+.acao-detalhes { display: grid; gap: 18px; padding: 6px 16px 20px; }
+.acao-detalhes figure { margin: 0; }
+.grafico { position: relative; height: 170px; padding-block: 6px; touch-action: pan-y; cursor: crosshair; }
+.grafico svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.grafico path { fill: none; vector-effect: non-scaling-stroke; }
+.grafico .grade { stroke: #ffffff1a; stroke-width: 1; }
+.grafico .linha { stroke: var(--gema); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.grafico .area { fill: #ffc2261f; }
+.maximo, .minimo { position: absolute; left: 0; padding: 0 7px; border-radius: 6px; background: #181b4ccc; color: var(--texto-suave); font-size: .84rem; font-weight: 600; pointer-events: none; }
+.maximo { top: 8px; } .minimo { bottom: 8px; }
+.mira { position: absolute; inset-block: 6px; width: 1px; background: #ffffff80; pointer-events: none; }
+.mira::after { content: ''; position: absolute; top: var(--y); left: -5px; width: 11px; height: 11px; margin-top: -5px; border: 2px solid #1c1f55; border-radius: 50%; background: var(--gema); }
+.dica { position: absolute; top: -20px; padding: 2px 10px; border-radius: 8px; background: var(--creme); color: var(--noite); font-size: .88rem; font-weight: 700; white-space: nowrap; translate: -50% 0; pointer-events: none; }
+figcaption { display: flex; justify-content: space-between; color: var(--texto-suave); font-size: .86rem; }
+.acao-lados { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px 26px; }
+.negociar, .palpitar { display: grid; align-content: start; gap: 10px; }
+.negociar .dois .botao { display: grid; gap: 0; min-height: 56px; padding: 6px 8px; line-height: 1.2; }
+.dois small { font-size: .84rem; font-weight: 700; }
+.dois small:empty { display: none; }
+.palpitar { padding-left: 26px; border-left: 1px solid #ffffff1f; }
+.valores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.valores .atalho { min-width: 0; padding: 0; }
+.valores .atalho[aria-pressed='true'] { background: var(--creme); color: var(--noite); box-shadow: 0 2.5px 0 #9b8c66; }
+
+/* ---------- Palpites e extrato ---------- */
+.linhas { display: grid; align-content: start; max-height: 340px; overflow-y: auto; scrollbar-width: thin; }
+.linhas li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 6px 9px 0; border-bottom: 1px solid #ffffff17; font-weight: 600; }
+.linhas li:last-child { border: 0; }
+.linhas small { display: block; color: var(--texto-suave); font-weight: 400; }
+.linhas strong { flex: none; max-width: 48%; text-align: right; }
+.linhas .vazio { font-weight: 400; }
+
+@media (max-width: 760px) {
+  .patrimonio, .balcoes, .acao-lados { grid-template-columns: minmax(0, 1fr); }
+  .acao-linha { grid-template-columns: 58px minmax(0, 1fr) 54px 84px; gap: 10px; padding: 10px; }
+  .sigla { font-size: .92rem; }
+  .acao-nome small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acao-detalhes { padding-inline: 12px; }
+  .palpitar { padding: 16px 0 0; border: 0; border-top: 1px solid #ffffff1f; }
+}

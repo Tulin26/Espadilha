@@ -6,6 +6,8 @@ const formatoMultiplicador = new Intl.NumberFormat('pt-BR', { minimumFractionDig
 export const fichas = (valor) => formatoFichas.format(valor);
 /** Quantidade com o nome certo: "1 ficha" ou "50 fichas". */
 export const emFichas = (valor) => `${fichas(valor)} ${valor === 1 ? 'ficha' : 'fichas'}`;
+/** Dinheiro de mentira do banco: "1 conto" ou "50 contos". */
+export const emContos = (valor) => `${fichas(valor)} ${valor === 1 ? 'conto' : 'contos'}`;
 export const vezes = (valor) => `${formatoMultiplicador.format(valor)}x`;
 
 /** Resultado com sinal: +50 ou −20. */

@@ -1,0 +1,27 @@
+/* Página das conquistas: quatro grupos, com as prontas em ouro. */
+.conquistas { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 26px; width: 100%; max-width: 1180px; margin-inline: auto; padding: clamp(16px, 3vw, 36px); }
+.conquistas header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 24px; }
+.conquistas h1 { margin-bottom: 8px; font-size: clamp(2.2rem, 4vw, 3rem); }
+.conquistas header p { color: var(--texto-suave); }
+.grupos { display: grid; gap: 34px; }
+.grupos h2 { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 1.6rem; }
+.grupos ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.grupos li { display: grid; grid-template-columns: 76px minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 10px 14px; padding: 14px; border-radius: var(--raio); background: var(--cartao); box-shadow: var(--fio); }
+.grupos h3 { font: 700 1.1rem/1.25 var(--letra); }
+.conquista-texto p { color: var(--texto-suave); font-size: .95rem; line-height: 1.35; }
+.conquista-texto .conquista-premio { margin-top: 4px; color: var(--gema); font-weight: 700; }
+.medalha, .grupos .amostra { align-self: center; width: 76px; height: 76px; min-height: 0; border-radius: 50%; }
+.medalha { display: grid; place-items: center; background: #ffffff12; filter: grayscale(1); opacity: .55; }
+.medalha .icone { width: 50px; height: 50px; }
+.grupos .amostra { background: none; overflow: visible; }
+.grupos .amostra .rosto { width: 74px; }
+.grupos li > .botao, .andamento { grid-column: 1 / -1; }
+.andamento { display: flex; align-items: center; gap: 12px; }
+.andamento progress { flex: 1; height: 10px; border: 0; border-radius: 99px; overflow: hidden; background: #0d0f3099; appearance: none; }
+.andamento progress::-webkit-progress-bar { background: #0d0f3099; }
+.andamento progress::-webkit-progress-value { border-radius: 99px; background: var(--gema); }
+.andamento progress::-moz-progress-bar { border-radius: 99px; background: var(--gema); }
+.andamento small { font-weight: 700; color: var(--texto-suave); }
+.pronta .medalha, .pega .medalha { background: #ffc2262e; filter: none; opacity: 1; }
+.grupos .pronta { box-shadow: 0 0 0 3px var(--gema), 0 8px 26px #ffc22633; }
+.grupos .pega .andamento small { color: #63e6bd; }

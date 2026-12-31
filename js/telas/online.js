@@ -5,11 +5,11 @@ import { entregar } from '../crupie.js';
 import { JOGOS } from '../desenhos.js';
 import { icone } from '../icones.js';
 import { montarPagina } from '../layout.js';
-import { lerMesasAbertas, lerMinhaMesa, pedirNaMesa } from '../mesas.js';
+import { lerMesasAbertas, lerMinhaMesa, lerRostos, pedirNaMesa } from '../mesas.js';
 import { achar, avisar, criar, emFichas, enquadrarMesa, esperar } from '../util.js';
 import { OPCOES } from '../regras/mesa.js';
 import { patenteDoNivel } from '../regras/nivel.js';
-import { desenharAcoes, desenharMinhasCartas, desenharPalco, textoDaMesa } from './online-jogos.js';
+import { desenharAcoes, desenharMinhasCartas, desenharPalco, guardarRostos, textoDaMesa } from './online-jogos.js';
 
 const INTERVALO_DA_MESA = 1200; // de quanto em quanto tempo pergunta se algo mudou
 const INTERVALO_DO_SAGUAO = 4000;
@@ -21,6 +21,7 @@ let jogoEscolhido = Object.hasOwn(OPCOES, parametros.get('jogo') ?? '') ? parame
 
 let visao = null; // o que o servidor deixa esta pessoa ver; null quando está no saguão
 let niveis = {}; // nível da pessoa de cada lugar
+let sentados = ''; // quem estava na mesa da última vez que buscamos os rostos
 let codigo = null;
 let versao = null;
 let diferenca = 0; // relógio do servidor menos o deste aparelho
@@ -137,6 +138,20 @@ function receber(resposta) {
   if (!faseAntes) scrollTo(0, 0); // acabou de sentar
   if (faseAntes !== visao.fase || visao.jogo === 'poker') carregarCarteira().catch(() => {});
   desenharMesa();
+  buscarRostos();
+}
+
+/** Busca o retrato, a moldura e a cadeira de todos, só quando muda quem está sentado. */
+async function buscarRostos() {
+  const agoraSentados = `${codigo} ${visao.pessoas.map((p) => `${p.lugar}-${p.nome}`).join(' ')}`;
+  if (agoraSentados === sentados) return;
+  sentados = agoraSentados;
+  try {
+    guardarRostos(await lerRostos());
+    if (visao) desenharMesa();
+  } catch (erro) {
+    console.error(erro); // sem os rostos, cada lugar fica com um retrato padrão
+  }
 }
 
 /** O nível vem do banco a cada pergunta, mesmo quando a mesa não mudou. */

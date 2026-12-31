@@ -26,7 +26,7 @@ function iniciar() {
   achar('.palco').append(crupie());
   achar('.oponente').prepend(sinalDaVez('Jogando'), cadeira('Seu Nonato', { robo: true }));
   achar('.minhas').prepend(sinalDaVez('Sua vez'));
-  achar('.minhas').append(encosto('Você', {}, criar('span', { classe: 'assento-nome', texto: 'Você' })));
+  achar('.minhas').append(encosto('Você', { eu: true }, criar('span', { classe: 'assento-nome', texto: 'Você' })));
 
   achar('#comecar').addEventListener('click', async () => {
     const valor = painel.lerValor();

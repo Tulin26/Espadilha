@@ -1,7 +1,7 @@
 -- Carteira do Espadilha. Rode por último: junta o que os outros arquivos criaram.
--- Devolve em um pedido só tudo que as páginas mostram: saldo, histórico, presente do dia, visual em uso, nível e passe.
+-- Devolve em um pedido só tudo que as páginas mostram: saldo, histórico, presente do dia, visual em uso, nível, passe, contos e conquistas.
 -- No primeiro acesso, cria a carteira com 1.000 fichas.
-create function public.espadilha_carteira() returns jsonb
+create or replace function public.espadilha_carteira() returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -31,6 +31,8 @@ begin
 
   return jsonb_build_object(
     'saldo', perfil.saldo,
+    'dinheiro', perfil.dinheiro,                              -- contos na mão (economia.sql)
+    'conquistas', public.espadilha_conquistas_prontas(eu),    -- quantas esperam para ser pegas
     'historico', coalesce((
       select jsonb_agg(to_jsonb(a) - 'user_id' order by a.data desc)
       from (select * from public.espadilha_apostas where user_id = eu order by data desc limit 200) a

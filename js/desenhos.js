@@ -1,5 +1,7 @@
 // Lista dos jogos e todos os desenhos do site, feitos em SVG para este projeto.
 import { nomeDaCarta } from './regras/baralho.js';
+import { desenhoDaCadeira, rosto } from './retratos.js';
+import { CAMINHO_DO_NAIPE, estrela } from './tracos.js';
 import { criar } from './util.js';
 
 export const JOGOS = [
@@ -9,13 +11,6 @@ export const JOGOS = [
   { id: 'poker', nome: 'Poker', letra: 'P', frase: "Texas Hold'em contra o computador ou online, com até seis na mesa." },
   { id: 'truco', nome: 'Truco', letra: 'T', frase: 'Truco paulista até 12, um contra um ou em duplas nas mesas online.' },
 ];
-
-export const CAMINHO_DO_NAIPE = {
-  ouros: 'M50 4 88 50 50 96 12 50Z',
-  copas: 'M50 92C18 66 6 50 6 32 6 17 17 8 29 8c9 0 17 5 21 14C54 13 62 8 71 8c12 0 23 9 23 24 0 18-12 34-44 60Z',
-  espadas: 'M50 5C64 26 92 42 92 63c0 13-9 21-20 21-7 0-13-3-17-8 1 8 4 14 9 19H36c5-5 8-11 9-19-4 5-10 8-17 8C17 84 8 76 8 63 8 42 36 26 50 5Z',
-  paus: 'M50 5c12 0 21 9 21 21 0 6-3 12-7 16 3-1 6-2 9-2 12 0 21 9 21 21s-9 21-21 21c-7 0-14-4-18-10 1 9 4 17 9 23H36c5-6 8-14 9-23-4 6-11 10-18 10C15 82 6 73 6 61s9-21 21-21c3 0 6 1 9 2-4-4-7-10-7-16C29 14 38 5 50 5Z',
-};
 
 export function naipe(nome, classe = '') {
   return `<svg class="naipe naipe-${nome} ${classe}" viewBox="0 0 100 100" aria-hidden="true"><path d="${CAMINHO_DO_NAIPE[nome]}"/></svg>`;
@@ -53,15 +48,6 @@ export const LOGO = `
     <circle cx="32" cy="35" r="4.5" fill="var(--gema)"/>
   </svg>`;
 
-/** Pontos de uma estrela, para explosões e brilhos. */
-export function estrela(cx, cy, pontas, fora, dentro) {
-  return Array.from({ length: pontas * 2 }, (_, i) => {
-    const raio = i % 2 === 0 ? fora : dentro;
-    const angulo = (Math.PI * i) / pontas - Math.PI / 2;
-    return `${(cx + raio * Math.cos(angulo)).toFixed(1)},${(cy + raio * Math.sin(angulo)).toFixed(1)}`;
-  }).join(' ');
-}
-
 export const GEMA = `
   <svg viewBox="0 0 60 60" aria-hidden="true">
     <path fill="var(--menta)" d="M16 10h28l12 15-26 29L4 25Z"/>
@@ -85,6 +71,17 @@ export const PRESENTE = `
     <rect x="5" y="17" width="50" height="13" rx="4" fill="#ff7a63"/>
     <path fill="var(--creme)" d="M25 17h10v37H25Z"/>
     <path d="M30 17C24 3 9 5 13 13c2 4 10 4 17 4 7 0 15 0 17-4 4-8-11-10-17 4Z" fill="none" stroke="var(--creme)" stroke-width="4.5" stroke-linejoin="round"/>
+  </svg>`;
+
+/** Maço de notas do banco, com o naipe de espadas da casa. */
+export const MACO_DE_CONTOS = `
+  <svg viewBox="0 0 120 84" aria-hidden="true">
+    <g transform="rotate(-6 60 42)">
+      <path fill="#0b5e44" d="M12 26h96v44H12Z"/><path fill="#fff3da" d="M12 58h96v3H12ZM12 64h96v2H12Z"/>
+      <rect x="10" y="12" width="100" height="46" rx="5" fill="#2cc295"/><rect x="16" y="18" width="88" height="34" rx="3" fill="none" stroke="#fff3da" stroke-width="2" stroke-dasharray="5 3"/>
+      <circle cx="60" cy="35" r="15" fill="#fff3da"/><path transform="translate(50 24.5) scale(.2)" fill="#0b5e44" d="${CAMINHO_DO_NAIPE.espadas}"/>
+      <path fill="#ffc226" d="M80 12h13v58H80Z"/><path fill="#0002" d="M88 12h5v58h-5Z"/>
+    </g>
   </svg>`;
 
 // ---------- Estampas do avião ----------
@@ -132,10 +129,19 @@ export const AVIAO = `
     ${ESTAMPAS_DO_AVIAO}
   </g>`;
 
-/** Amostras dos itens, usadas na loja e no passe. A cor vem da classe com o id do item (css/itens.css). */
+/** Amostras dos itens, usadas na loja, no passe e nos prêmios. A cor vem da classe com o id do item (css/itens.css). */
 const VERSO = '<div class="carta carta-verso"></div>';
 const AMOSTRAS = { verso: VERSO + VERSO, mesa: VERSO + VERSO, aviao: `<svg viewBox="-60 -38 125 85">${AVIAO}</svg>` };
-export const amostraDoItem = ({ id, tipo }) => criar('div', { classe: `amostra amostra-${tipo} ${id}`, 'aria-hidden': 'true', html: AMOSTRAS[tipo] });
+export function amostraDoItem({ id, tipo }) {
+  const caixa = criar('div', { classe: `amostra amostra-${tipo}`, 'aria-hidden': 'true' });
+  if (tipo === 'retrato' || tipo === 'moldura') caixa.append(rosto({ [tipo]: id }));
+  else if (tipo === 'cadeira') caixa.innerHTML = desenhoDaCadeira(id);
+  else {
+    caixa.classList.add(id);
+    caixa.innerHTML = AMOSTRAS[tipo];
+  }
+  return caixa;
+}
 
 const casa = (x, y, conteudo = '', cor = '#ffffff22') =>
   `<rect x="${x}" y="${y}" width="50" height="50" rx="11" fill="${cor}"/>${conteudo}`;

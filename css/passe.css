@@ -5,8 +5,8 @@
 .passe-apoio { margin: 6px 0 14px; color: var(--texto-suave); }
 
 /* ---------- Nível ---------- */
-.nivel { border-radius: var(--raio); overflow: hidden; background: var(--noite-clara); }
-.nivel-agora { display: flex; align-items: center; gap: clamp(16px, 3vw, 34px); padding: clamp(18px, 3vw, 30px); background: var(--estampa), var(--azul); }
+.nivel { border-radius: var(--raio); overflow: hidden; background: var(--cartao); box-shadow: var(--fio); }
+.nivel-agora { display: flex; align-items: center; gap: clamp(16px, 3vw, 34px); padding: clamp(18px, 3vw, 30px); background: var(--estampa), var(--palco-azul); }
 .nivel-agora > div:last-child { flex: 1; min-width: 0; }
 .nivel-agora .carta-nivel { --n: clamp(84px, 13vw, 128px); transform: rotate(-5deg); }
 .nivel-agora h2 { font-size: clamp(1.6rem, 4vw, 2.5rem); }

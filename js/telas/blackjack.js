@@ -18,7 +18,7 @@ function iniciar() {
   const palco = achar('.palco');
   achar('#lado-banca').prepend(sinalDaVez('Vez da banca'), crupie());
   achar('#meu-lugar').prepend(sinalDaVez('Sua vez'));
-  achar('#meu-lugar').append(encosto('Você', {},
+  achar('#meu-lugar').append(encosto('Você', { eu: true },
     criar('span', { classe: 'assento-nome', texto: 'Você' }), criar('span', { classe: 'assento-pilha', id: 'total-jogador' })));
 
   achar('#dar').addEventListener('click', comecar);

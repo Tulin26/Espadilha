@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Banco | Espadilha</title>
+  <meta name="description" content="Troque fichas por contos, guarde no cofre rendendo e invista em ações inventadas. Tudo com dinheiro de mentira.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0d0f30">
+  <link rel="icon" href="img/espadilha.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/app/icone-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/itens.css">
+  <link rel="stylesheet" href="css/festa.css">
+  <link rel="stylesheet" href="css/banco.css">
+</head>
+<body data-pagina="banco">
+  <main id="conteudo" class="banco">
+    <section class="patrimonio">
+      <div class="patrimonio-total">
+        <h1>Banco da Espadilha</h1>
+        <p><strong id="total">…</strong> contos ao todo</p>
+      </div>
+      <dl>
+        <div><dt>Na mão</dt><dd id="na-mao">…</dd></div>
+        <div><dt>No cofre</dt><dd id="no-cofre">…</dd></div>
+        <div><dt>Em ações</dt><dd id="em-acoes">…</dd></div>
+      </dl>
+      <p class="mentira">Conto é dinheiro de mentira: não se compra, não se saca e só vale aqui dentro.</p>
+    </section>
+    <p id="recado" role="status"></p>
+
+    <div class="balcoes">
+      <form class="balcao" id="cambio">
+        <h2>Câmbio</h2>
+        <p>10 fichas valem 1 conto. Na ida, só dá para trocar o que passar de 1.000 fichas.</p>
+        <div class="lados" role="group" aria-label="O que trocar">
+          <button type="button" data-lado="ida" aria-pressed="true">Fichas em contos</button>
+          <button type="button" data-lado="volta" aria-pressed="false">Contos em fichas</button>
+        </div>
+        <label for="cambio-valor" id="cambio-rotulo">Quantas fichas</label>
+        <div class="campo-valor"><input id="cambio-valor" type="number" inputmode="numeric" min="0" step="10" required><button class="atalho" type="button" id="cambio-tudo">Tudo</button></div>
+        <p class="conta" id="cambio-conta" role="status"></p>
+        <button class="botao botao-largo" id="cambio-ir">Trocar</button>
+      </form>
+
+      <form class="balcao" id="cofre">
+        <h2>Cofre</h2>
+        <p>Rende 1% por dia, até 200 contos por dia. O que está aqui não vai para as apostas.</p>
+        <p class="rende"><span id="cofre-desenho" aria-hidden="true"></span><span>Amanhã entram <strong id="rende">…</strong></span></p>
+        <label for="cofre-valor">Quantos contos</label>
+        <div class="campo-valor"><input id="cofre-valor" type="number" inputmode="decimal" min="0" step="0.01" required><button class="atalho" type="button" id="cofre-tudo">Tudo</button></div>
+        <div class="dois">
+          <button class="botao botao-menta" value="guardar">Guardar</button>
+          <button class="botao botao-claro" value="tirar">Tirar</button>
+        </div>
+      </form>
+    </div>
+
+    <section class="mercado">
+      <div class="mercado-topo">
+        <div>
+          <h2>Mercado</h2>
+          <p>Seis empresas inventadas. Compre na baixa, venda na alta ou dê um palpite.</p>
+        </div>
+        <p class="relogio">Preços novos em <strong id="relogio">–</strong></p>
+      </div>
+      <ul class="acoes-lista" id="acoes"></ul>
+      <p class="letra-miuda">Os preços são sorteados pelo nosso servidor a cada 5 minutos e valem para todo mundo. A variação compara com 24 horas atrás. Na venda, a corretora fica com 1%.</p>
+    </section>
+
+    <div class="balcoes">
+      <section class="balcao">
+        <h2>Seus palpites</h2>
+        <ul class="linhas" id="palpites"></ul>
+      </section>
+      <section class="balcao">
+        <h2>Extrato</h2>
+        <ul class="linhas" id="extrato"></ul>
+      </section>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+  <script type="module" src="js/telas/banco.js"></script>
+</body>
+</html>

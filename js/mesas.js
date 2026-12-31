@@ -15,6 +15,9 @@ export const lerMinhaMesa = (versao) => consultar('espadilha_minha_mesa', { p_ve
 /** Mesas públicas com lugar livre. */
 export const lerMesasAbertas = (jogo) => consultar('espadilha_mesas_abertas', { p_jogo: jogo });
 
+/** Retrato, moldura e cadeira de quem está em cada lugar da minha mesa. */
+export const lerRostos = () => consultar('espadilha_rostos');
+
 async function consultar(funcao, dados) {
   const { data, error } = await conectar().rpc(funcao, dados);
   if (error) throw new Error(SEM_CONEXAO);
