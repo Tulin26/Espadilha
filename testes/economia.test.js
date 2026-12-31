@@ -39,9 +39,9 @@ test('os números da tela são os mesmos do banco', () => {
 });
 
 test('todo item novo do banco tem desenho, e todo desenho está no banco', () => {
-  const desenhos = readFileSync(new URL('../js/retratos.js', import.meta.url), 'utf8');
-  const doBanco = [...sql.matchAll(/^ {2}\('((?:retrato|moldura|cadeira)-[a-z]+)'/gm)].map((achado) => achado[1]);
-  const desenhados = [...desenhos.matchAll(/^ {2}'((?:retrato|moldura|cadeira)-[a-z]+)':/gm)].map((achado) => achado[1]);
+  const desenhos = ['retratos', 'acessorios'].map((nome) => readFileSync(new URL(`../js/${nome}.js`, import.meta.url), 'utf8')).join('\n');
+  const doBanco = [...sql.matchAll(/^ {2}\('((?:retrato|moldura|cadeira|cabeca|rosto|pescoco)-[a-z]+)'/gm)].map((achado) => achado[1]);
+  const desenhados = [...desenhos.matchAll(/^ {2}'((?:retrato|moldura|cadeira|cabeca|rosto|pescoco)-[a-z]+)': (?!\{)/gm)].map((achado) => achado[1]);
   assert.deepEqual(desenhados.sort(), doBanco.sort());
   assert.ok(doBanco.length > 20);
 });

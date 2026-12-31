@@ -1,4 +1,6 @@
 // Lista dos jogos e todos os desenhos do site, feitos em SVG para este projeto.
+import { LUGARES_DO_CORPO } from './acessorios.js';
+import { meuVisual } from './cadeiras.js';
 import { nomeDaCarta } from './regras/baralho.js';
 import { desenhoDaCadeira, rosto } from './retratos.js';
 import { CAMINHO_DO_NAIPE, estrela } from './tracos.js';
@@ -135,6 +137,7 @@ const AMOSTRAS = { verso: VERSO + VERSO, mesa: VERSO + VERSO, aviao: `<svg viewB
 export function amostraDoItem({ id, tipo }) {
   const caixa = criar('div', { classe: `amostra amostra-${tipo}`, 'aria-hidden': 'true' });
   if (tipo === 'retrato' || tipo === 'moldura') caixa.append(rosto({ [tipo]: id }));
+  else if (LUGARES_DO_CORPO.some((lugar) => lugar.tipo === tipo)) caixa.append(rosto({ retrato: meuVisual().retrato, [tipo]: id })); // prova no retrato da pessoa
   else if (tipo === 'cadeira') caixa.innerHTML = desenhoDaCadeira(id);
   else {
     caixa.classList.add(id);

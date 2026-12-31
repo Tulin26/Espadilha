@@ -1,13 +1,13 @@
 // As cadeiras em volta da mesa e quem está sentado nelas.
 // Do outro lado da mesa aparece a cadeira de frente, com o retrato na beirada. Do lado de cá, o encosto com o nome e o retrato.
 // O sinal da vez já nasce em toda cadeira: o CSS só mostra o de quem tem a classe "na-vez".
-// Os desenhos ficam em js/retratos.js.
+// Os desenhos ficam em js/retratos.js e js/acessorios.js.
 import { ler } from './armazenamento.js';
 import { lerCarteira } from './banco.js';
 import { desenhoDaCadeira, retratoDoLugar, rosto } from './retratos.js';
 import { criar } from './util.js';
 
-/** Retrato, moldura, cadeira e foto de quem está usando o site. */
+/** Retrato, moldura, cadeira, acessórios e foto de quem está usando o site. */
 export const meuVisual = () => ({ ...(lerCarteira().visual ?? ler('visual', {})), foto: ler('foto') });
 
 /** O que mostrar em um lugar: eu, um robô da casa ou outra pessoa, com o que ela escolheu (ou um retrato pelo lugar). */
@@ -22,6 +22,11 @@ export function cadeira(nome, quem = {}) {
   const visual = nome ? visualDe(nome, quem) : {};
   const caixa = criar('div', { classe: `cadeira ${nome ? '' : 'livre'}`, 'aria-hidden': 'true', html: desenhoDaCadeira(visual.cadeira) });
   if (nome) caixa.append(rosto(visual));
+  if (visual.foto && !quem.eu) { // tocar na foto de outra pessoa abre a janela para ver e denunciar (js/telas/online.js)
+    caixa.removeAttribute('aria-hidden');
+    caixa.append(criar('button', { classe: 'ver-foto', type: 'button', 'aria-label': `Foto de ${nome}: ver ou denunciar`,
+      onclick: () => window.dispatchEvent(new CustomEvent('ver-foto', { detail: { nome, lugar: quem.lugar, visual } })) }));
+  }
   return caixa;
 }
 

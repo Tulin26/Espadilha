@@ -70,7 +70,7 @@ body:not([class*='aviao-']) .estampa-classico,
 .amostra-aviao { background: radial-gradient(circle at 50% 45%, #5a69ff, #2536d600 70%), var(--azul); }
 .amostra-aviao svg { width: 84%; }
 /* Retrato, moldura e cadeira: iguais aos da mesa. */
-.amostra:is(.amostra-retrato, .amostra-moldura) { background: radial-gradient(circle at 50% 40%, #5a4bb8, #0000 72%), #14163f; }
+.amostra:is(.amostra-retrato, .amostra-moldura, .amostra-cabeca, .amostra-rosto, .amostra-pescoco) { background: radial-gradient(circle at 50% 40%, #5a4bb8, #0000 72%), #14163f; }
 .amostra-cadeira { --cadeira: #9c2a1c; --madeira: #5e3014; align-items: end; background: radial-gradient(circle at 50% 30%, #ffb35c4d, #0000 70%), var(--estampa), var(--vinho); }
 .amostra .rosto { width: min(76%, 112px); }
 .amostra .cadeira-fundo { width: min(70%, 116px); margin-top: 12px; }

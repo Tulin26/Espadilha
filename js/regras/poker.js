@@ -94,14 +94,28 @@ export function agir(estadoAtual, acao) {
   return passarAVez(estado, estado.vez);
 }
 
-/** Tira da mão quem saiu da mesa, mesmo fora da vez. */
+/**
+ * Tira da mão quem saiu da mesa, mesmo fora da vez.
+ * A parte da aposta que ninguém pagou volta para ele, e quem ficou não precisa mais cobri-la.
+ */
 export function abandonar(estadoAtual, indice) {
-  if (estadoAtual.vez === null) return estadoAtual;
-  if (estadoAtual.vez === indice) return agir(estadoAtual, { tipo: 'desistir' });
+  if (estadoAtual.vez === null || estadoAtual.jogadores[indice].saiu) return estadoAtual;
   const estado = structuredClone(estadoAtual);
-  estado.jogadores[indice].desistiu = true;
-  const sobraram = estado.jogadores.filter((j) => !j.desistiu).length;
-  return sobraram === 1 ? finalizar(estado) : estado;
+  const jogador = estado.jogadores[indice];
+  jogador.saiu = true;
+  const dosOutros = Math.max(...estado.jogadores.filter((j) => j !== jogador).map((j) => j.naRodada));
+  const coberto = Math.max(dosOutros, estado.fase === FASES[0] ? estado.blind : 0); // o blind continua valendo
+  const excesso = jogador.naRodada - coberto;
+  if (excesso > 0) {
+    jogador.naRodada -= excesso;
+    jogador.total -= excesso;
+    jogador.pilha += excesso;
+    estado.maiorAposta = coberto;
+  }
+  if (estado.vez === indice) return agir(estado, { tipo: 'desistir' });
+  jogador.desistiu = true;
+  // Procura de novo a partir de quem está na vez: talvez ele não tenha mais contra quem apostar.
+  return passarAVez(estado, estado.vez - 1 + estado.jogadores.length);
 }
 
 function colocarFichas(jogador, valor) {
@@ -150,21 +164,24 @@ function proximaFase(estado) {
 /**
  * Separa o pote principal dos potes paralelos.
  * Quem entrou com menos fichas só disputa a parte que conseguiu cobrir.
+ * Se quem apostou mais que todos saiu da mão, as fichas dele ficam no último pote: nenhuma some.
  */
 export function separarPotes(jogadores) {
   const niveis = [...new Set(jogadores.filter((j) => !j.desistiu).map((j) => j.total))].sort((a, b) => a - b);
   let anterior = 0;
-  return niveis.map((nivel) => {
-    const valor = jogadores.reduce((soma, j) => soma + Math.min(j.total, nivel) - Math.min(j.total, anterior), 0);
+  return niveis.map((nivel, i) => {
+    const teto = i === niveis.length - 1 ? Infinity : nivel;
+    const valor = jogadores.reduce((soma, j) => soma + Math.min(j.total, teto) - Math.min(j.total, anterior), 0);
     const disputam = jogadores.flatMap((j, i) => (!j.desistiu && j.total >= nivel ? [i] : []));
     anterior = nivel;
     return { valor, disputam };
   }).filter((pote) => pote.valor > 0);
 }
 
-/** Devolve a parte da maior aposta que ninguém pagou. */
+/** Devolve a parte da maior aposta que ninguém pagou. Quem já saiu da mesa não recebe: fica no pote. */
 function devolverExcesso(jogadores) {
   const [maior, segundo] = [...jogadores].sort((a, b) => b.total - a.total);
+  if (maior.saiu) return;
   const excesso = maior.total - segundo.total;
   maior.total -= excesso;
   maior.pilha += excesso;
@@ -180,11 +197,15 @@ function finalizar(estado) {
   if (mostrar) for (const i of naMao) maos[i] = avaliarMao([...jogadores[i].cartas, ...mesa]);
 
   const ganhos = jogadores.map(() => 0);
-  for (const pote of separarPotes(jogadores)) {
-    const vencedores = mostrar ? melhoresMaos(pote.disputam, maos) : pote.disputam;
-    const parte = Math.floor(pote.valor / vencedores.length);
-    const sobra = pote.valor - parte * vencedores.length; // fichas que não dividem por igual
-    vencedores.forEach((i, ordem) => {
+  const potes = separarPotes(jogadores).map(({ valor, disputam }) => (
+    { valor, vencedores: mostrar ? melhoresMaos(disputam, maos) : disputam }
+  ));
+  // As fichas que não dividem por igual vão para quem fala primeiro depois do botão, como manda a regra.
+  const distancia = (i) => (i - estado.botao - 1 + jogadores.length) % jogadores.length;
+  for (const { valor, vencedores } of potes) {
+    const parte = Math.floor(valor / vencedores.length);
+    const sobra = valor - parte * vencedores.length;
+    [...vencedores].sort((a, b) => distancia(a) - distancia(b)).forEach((i, ordem) => {
       ganhos[i] += parte + (ordem < sobra ? 1 : 0);
     });
   }
@@ -192,7 +213,7 @@ function finalizar(estado) {
 
   estado.fase = 'fim';
   estado.vez = null;
-  estado.resultado = { mostrar, maos, ganhos };
+  estado.resultado = { mostrar, maos, ganhos, potes }; // potes: do principal (todos disputam) aos paralelos
   return estado;
 }
 

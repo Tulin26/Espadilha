@@ -77,14 +77,16 @@ export function sair(mesa, ctx, id) {
   }
 
   const participante = mesa.partida.participantes[i];
-  if (participante.apostaId) quitar(ctx, participante, participante.apostado, 0);
-  participante.id = null;
+  let perdido = participante.apostado;
   if (mesa.jogo === 'poker') {
     mesa.partida.estado = abandonar(mesa.partida.estado, i);
     mesa.partida.acoes[i] = 'Saiu da mesa';
+    perdido = mesa.partida.estado.jogadores[i].total; // sem a parte da aposta que ninguém pagou
   } else {
     participante.nome = ROBOS[pessoa.lugar];
   }
+  if (participante.apostaId) quitar(ctx, participante, perdido, 0);
+  participante.id = null;
   depoisDaJogada(mesa, ctx);
 }
 
@@ -311,6 +313,9 @@ function encerrar(mesa, ctx) {
       retorno = timeDe(i) === estado.vencedor ? mesa.aposta * 2 : 0;
     }
     if (apostado > 0) quitar(ctx, participante, apostado, retorno);
+    // Todos largaram a mão e o pote ficou com quem ainda não tinha posto nada. O banco só registra apostas
+    // a partir de 1 ficha, então ela entra e volta junto com o pote: o lucro é o mesmo.
+    else if (retorno > 0 && ctx.saldos[participante.id] >= 1) quitar(ctx, participante, 1, retorno + 1);
     participante.lucro = retorno - apostado;
   });
 
@@ -392,8 +397,10 @@ function verPoker(estado, eu) {
     vez: estado.vez,
     opcoes: estado.vez !== null && estado.vez === eu ? acoesPossiveis(estado) : null,
     ganhos: resultado?.ganhos ?? null,
+    potes: resultado?.potes ?? null,
     jogadores: estado.jogadores.map((j, i) => ({
       pilha: j.pilha,
+      total: j.total,
       desistiu: j.desistiu,
       cartas: i === eu || (resultado?.mostrar && !j.desistiu) ? j.cartas : null,
       mao: resultado?.maos[i]?.nome ?? null,

@@ -1,5 +1,6 @@
 // Retratos, molduras e cadeiras. Cada desenho tem o mesmo nome do item da loja (supabase/economia.sql).
 // O retrato é redondo e fica dentro da moldura. A foto da própria pessoa, se ela escolher uma, entra no lugar do desenho.
+import { vestirRetrato } from './acessorios.js';
 import { CAMINHO_DO_NAIPE, criarSVG, estrela } from './tracos.js';
 import { criar } from './util.js';
 
@@ -37,10 +38,13 @@ const BRINCOS = '<g fill="none" stroke="var(--gema)" stroke-width="2"><circle cx
 const BIGODE = '<path fill="#f1ece0" d="M50 53c-4-2-10-1-12 5 6 1 10 0 12-2 2 2 6 3 12 2-2-6-8-7-12-5Z"/>';
 const BARBA = '<path fill="#1d1411" d="M34 45c-1 14 6 23 16 23s17-9 16-23c-1 5-4 7-8 8-4-2-12-2-16 0-4-1-7-3-8-8Z"/><path fill="#a33b32" d="M44 58c3 4 9 4 12 0-4 1-8 1-12 0Z"/>';
 
-/** Pessoa do peito para cima. "frente" entra por último, por cima de tudo. */
-function pessoa({ pele, cabelo, cor, roupa, extra = '', gola = '', boca = true, frente = '' }) {
+/**
+ * Pessoa do peito para cima. O chapéu entra por último, por cima de tudo.
+ * Devolve uma função: os óculos e o chapéu daqui saem quando a pessoa usa os dela (js/acessorios.js).
+ */
+function pessoa({ pele, cabelo, cor, roupa, extra = '', gola = '', boca = true, oculos = '', chapeu = '' }) {
   const [atras, naFrente] = CABELOS[cabelo]?.(cor) ?? ['', ''];
-  return `<g transform="translate(-17 -11) scale(1.34)">
+  return ({ semOculos = false, semChapeu = false } = {}) => `<g transform="translate(-17 -11) scale(1.34)">
     ${atras}
     <path fill="${roupa}" d="M14 108c0-26 12-36 28-38h16c16 2 28 12 28 38Z"/>
     <path fill="#0002" d="M58 70c16 2 28 12 28 38H62c4-12 2-28-4-38Z"/>${gola}
@@ -55,7 +59,7 @@ function pessoa({ pele, cabelo, cor, roupa, extra = '', gola = '', boca = true, 
     <g fill="#2b1a14"><circle cx="43.3" cy="46.2" r="2"/><circle cx="57.3" cy="46.2" r="2"/></g>
     <g fill="#fff"><circle cx="42.6" cy="45.4" r=".7"/><circle cx="56.6" cy="45.4" r=".7"/></g>
     <path fill="none" stroke="#2b1a14" stroke-width="1.7" stroke-linecap="round" d="M39.5 41.2c2-1.6 4.5-1.7 6.5-.7M54 40.5c2-1 4.5-.9 6.5.7"/>
-    ${extra}${naFrente}${frente}
+    ${extra}${semOculos ? '' : oculos}${naFrente}${semChapeu ? '' : chapeu}
   </g>`;
 }
 
@@ -63,15 +67,15 @@ const GOLA_V = '<path fill="#fffaf0" d="m41 70 9 13 9-13 3 2-12 19-12-19Z"/>';
 const pintas = (lista, cor) => lista.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${cor}" stroke-width="2.6" stroke-dasharray="${r * 1.7} ${r * 0.7}"/>`).join('');
 
 // ---------- Retratos ----------
-// [cor clara do fundo, cor escura do fundo, desenho]
+// [cor clara do fundo, cor escura do fundo, desenho]. O desenho é um texto ou, nas pessoas, a função de pessoa().
 const RETRATOS = {
   'retrato-caio': ['#7fb2ff', '#2346b8', pessoa({ pele: '#d49a6a', cabelo: 'topete', cor: '#3b2115', roupa: '#f4472e', gola: GOLA_V })],
   'retrato-bia': ['#ffb3c7', '#c23a6b', pessoa({ pele: '#f0c39c', cabelo: 'longo', cor: '#8a3d20', roupa: '#2cc295' })],
-  'retrato-davi': ['#ffd98a', '#c9731a', pessoa({ pele: '#7d4a2c', cabelo: 'curto', cor: '#1d1411', roupa: '#fff3da', extra: OCULOS })],
+  'retrato-davi': ['#ffd98a', '#c9731a', pessoa({ pele: '#7d4a2c', cabelo: 'curto', cor: '#1d1411', roupa: '#fff3da', oculos: OCULOS })],
   'retrato-lia': ['#9ff0d3', '#0f7d5c', pessoa({ pele: '#8a5232', cabelo: 'cacheado', cor: '#22130e', roupa: '#ffc226', extra: BRINCOS })],
-  'retrato-rosa': ['#d7c2ff', '#5b3bb0', pessoa({ pele: '#e3a77b', cabelo: 'coque', cor: '#b9b6c9', roupa: '#8d2f6b', extra: OCULOS })],
+  'retrato-rosa': ['#d7c2ff', '#5b3bb0', pessoa({ pele: '#e3a77b', cabelo: 'coque', cor: '#b9b6c9', roupa: '#8d2f6b', oculos: OCULOS })],
   'retrato-gato': ['#ffd98a', '#a8431a', `
-    <path fill="#e0792c" d="M12 104c0-18 14-28 38-28s38 10 38 28Z"/><path fill="#fff3da" d="M36 104c0-14 6-22 14-22s14 8 14 22Z"/>
+    <path fill="#e0792c" d="M12 104c0-18 14-28 38-28s38 10 38 28v30H12Z"/><path fill="#fff3da" d="M36 104c0-14 6-22 14-22s14 8 14 22v30H36Z"/>
     <path fill="#e0792c" d="M18 14c8 2 14 6 18 11 9-3 19-3 28 0 4-5 10-9 18-11 3 14 3 24 1 33 2 20-11 35-33 35S15 67 17 47c-2-9-2-19 1-33Z"/>
     <path fill="#ffb3c7" d="M23 21c5 2 8 5 10 8l-8 8c-2-5-3-10-2-16ZM77 21c-5 2-8 5-10 8l8 8c2-5 3-10 2-16Z"/>
     <path fill="#b1541a" d="M47 24h6l-1 15h-4ZM36 26l5-1 2 11-4 1ZM64 26l-5-1-2 11 4 1ZM17 52l12 2v4l-11-1ZM83 52l-12 2v4l11-1Z"/>
@@ -79,33 +83,33 @@ const RETRATOS = {
     <ellipse cx="35" cy="49" rx="7" ry="7.5" fill="#c9f28a"/><ellipse cx="65" cy="49" rx="7" ry="7.5" fill="#c9f28a"/><ellipse cx="35.5" cy="49" rx="2.6" ry="6.6" fill="#1d1411"/><ellipse cx="65.5" cy="49" rx="2.6" ry="6.6" fill="#1d1411"/>
     <path fill="#d9566e" d="M45 61h10l-5 6Z"/><path fill="none" stroke="#5e2c1a" stroke-width="2" stroke-linecap="round" d="M50 67c-1 5-7 6-10 3M50 67c1 5 7 6 10 3M30 65l-17-3M30 70l-16 3M70 65l17-3M70 70l16 3"/>
     <path fill="#f4472e" d="M30 84c12 5 28 5 40 0l1 7c-13 5-29 5-42 0Z"/><circle cx="50" cy="92" r="5" fill="#ffc226"/>`],
-  'retrato-dj': ['#ff8ad1', '#4b1a8a', pessoa({ pele: '#b9774a', cabelo: 'curto', cor: '#1d1411', roupa: '#1b1d4d', gola: '<path fill="none" stroke="#ffc226" stroke-width="3" d="M38 72c3 12 21 12 24 0"/>', frente: `
-    <path fill="#0d0e24" d="M35 41h30v5c0 5-3 7-7 7s-6-2-7-6h-2c-1 4-3 6-7 6s-7-2-7-7Z"/><path fill="#7fe9ff" opacity=".75" d="m38 43 6 0-5 7c-1-1-2-4-1-7ZM53 43h6l-5 6c-1-2-1-4-1-6Z"/>
+  'retrato-dj': ['#ff8ad1', '#4b1a8a', pessoa({ pele: '#b9774a', cabelo: 'curto', cor: '#1d1411', roupa: '#1b1d4d', gola: '<path fill="none" stroke="#ffc226" stroke-width="3" d="M38 72c3 12 21 12 24 0"/>', oculos: `
+    <path fill="#0d0e24" d="M35 41h30v5c0 5-3 7-7 7s-6-2-7-6h-2c-1 4-3 6-7 6s-7-2-7-7Z"/><path fill="#7fe9ff" opacity=".75" d="m38 43 6 0-5 7c-1-1-2-4-1-7ZM53 43h6l-5 6c-1-2-1-4-1-6Z"/>`, chapeu: `
     <path fill="none" stroke="#20c9e8" stroke-width="4.5" d="M31 46c-3-22 8-31 19-31s22 9 19 31"/><rect x="26" y="40" width="9" height="17" rx="4.5" fill="#20c9e8"/><rect x="65" y="40" width="9" height="17" rx="4.5" fill="#168da6"/>` })],
-  'retrato-cangaceiro': ['#ffc98a', '#8a3a12', pessoa({ pele: '#a9683f', cabelo: 'curto', cor: '#1d1411', roupa: '#8a5a2b', extra: OCULOS + '<path fill="#1d1411" d="M50 52.5c-4-2-9-1-11 4 5 1 9 0 11-1 2 1 6 2 11 1-2-5-7-6-11-4Z"/>', gola: '<path fill="#f4472e" d="M38 69c7 7 17 7 24 0l3 7-15 14-15-14Z"/><path fill="none" stroke="#5b3413" stroke-width="5" d="m20 80 60 28M80 80l-60 28"/>', frente: `<g transform="translate(0 8)">
+  'retrato-cangaceiro': ['#ffc98a', '#8a3a12', pessoa({ pele: '#a9683f', cabelo: 'curto', cor: '#1d1411', roupa: '#8a5a2b', oculos: OCULOS, extra: '<path fill="#1d1411" d="M50 52.5c-4-2-9-1-11 4 5 1 9 0 11-1 2 1 6 2 11 1-2-5-7-6-11-4Z"/>', gola: '<path fill="#f4472e" d="M38 69c7 7 17 7 24 0l3 7-15 14-15-14Z"/><path fill="none" stroke="#5b3413" stroke-width="5" d="m20 80 60 28M80 80l-60 28"/>', chapeu: `<g transform="translate(0 8)">
     <path fill="#6b3a17" d="M18 34c2-20 14-29 32-29s30 9 32 29c-9-6-20-9-32-9s-23 3-32 9Z"/><path fill="#0003" d="M54 5c16 1 26 10 28 29-6-4-13-7-20-8 1-9-2-16-8-21Z"/>
     <path fill="none" stroke="#ffc226" stroke-width="1.6" stroke-dasharray="2.5 2.5" d="M22 28c8-5 17-7 28-7s20 2 28 7"/>
     <g fill="#ffc226"><polygon points="${estrela(50, 14, 5, 6, 2.6)}"/><polygon points="${estrela(33, 18, 5, 4, 1.8)}"/><polygon points="${estrela(67, 18, 5, 4, 1.8)}"/></g></g>` })],
   'retrato-astronauta': ['#5a6bff', '#0a0b26', `
     <g fill="#fff"><circle cx="12" cy="22" r="1.4"/><circle cx="86" cy="16" r="1.8"/><circle cx="92" cy="46" r="1.2"/><circle cx="7" cy="54" r="1.5"/><circle cx="24" cy="8" r="1.2"/></g>
-    <path fill="#e9ecf7" d="M8 106c0-22 16-30 42-30s42 8 42 30Z"/><path fill="#0002" d="M58 77c22 1 34 9 34 29H62c3-10 1-22-4-29Z"/><rect x="36" y="88" width="28" height="12" rx="3" fill="#2536d6"/><circle cx="43" cy="94" r="2.5" fill="#f4472e"/><circle cx="51" cy="94" r="2.5" fill="#ffc226"/>
+    <path fill="#e9ecf7" d="M8 106c0-22 16-30 42-30s42 8 42 30v30H8Z"/><path fill="#0002" d="M58 77c22 1 34 9 34 29v30H62v-30c3-10 1-22-4-29Z"/><rect x="36" y="88" width="28" height="12" rx="3" fill="#2536d6"/><circle cx="43" cy="94" r="2.5" fill="#f4472e"/><circle cx="51" cy="94" r="2.5" fill="#ffc226"/>
     <circle cx="50" cy="46" r="37" fill="#e9ecf7"/><path fill="#0002" d="M58 10a37 37 0 0 1 0 72c14-16 14-56 0-72Z"/>
-    <svg x="21" y="19" width="58" height="54" viewBox="14 12 72 68" preserveAspectRatio="xMidYMid slice">${pessoa({ pele: '#e3a77b', cabelo: 'curto', cor: '#5a2d16', roupa: '#c7ccdf' })}</svg>
+    <svg x="21" y="19" width="58" height="54" viewBox="14 12 72 68" preserveAspectRatio="xMidYMid slice">${pessoa({ pele: '#e3a77b', cabelo: 'curto', cor: '#5a2d16', roupa: '#c7ccdf' })()}</svg>
     <rect x="19" y="17" width="62" height="58" rx="27" fill="none" stroke="#c0c6e0" stroke-width="5"/><rect x="21.5" y="19.5" width="57" height="53" rx="25" fill="#7fb2ff" opacity=".2"/>
     <path fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8" d="M29 40c1-7 5-12 11-14"/><rect x="8" y="38" width="9" height="17" rx="4" fill="#f4472e"/><rect x="83" y="38" width="9" height="17" rx="4" fill="#b3230f"/>`],
   'retrato-onca': ['#a8e6a1', '#0d4a2c', `
-    <path fill="#e8a12f" d="M10 106c0-20 14-30 40-30s40 10 40 30Z"/>${pintas([[22, 94, 4], [78, 94, 4], [34, 88, 3.5], [66, 88, 3.5]], '#3a1d0c')}
+    <path fill="#e8a12f" d="M10 106c0-20 14-30 40-30s40 10 40 30v30H10Z"/>${pintas([[22, 94, 4], [78, 94, 4], [34, 88, 3.5], [66, 88, 3.5]], '#3a1d0c')}
     <circle cx="22" cy="24" r="12" fill="#e8a12f"/><circle cx="78" cy="24" r="12" fill="#e8a12f"/><circle cx="22" cy="25" r="6.5" fill="#3a1d0c"/><circle cx="78" cy="25" r="6.5" fill="#3a1d0c"/>
     <path fill="#f0b03c" d="M50 14c22 0 35 13 35 34 0 22-15 36-35 36S15 70 15 48c0-21 13-34 35-34Z"/><path fill="#0000001a" d="M58 15c17 3 27 15 27 33 0 22-15 36-35 36 16-10 20-50 8-69Z"/>
     ${pintas([[38, 24, 3.6], [62, 24, 3.6], [50, 21, 3], [26, 36, 3.6], [74, 36, 3.6], [22, 52, 3.4], [78, 52, 3.4], [28, 66, 3.2], [72, 66, 3.2], [45, 32, 2.6], [56, 32, 2.6]], '#3a1d0c')}
     <path fill="#fff3da" d="M50 56c11 0 19 6 19 14 0 9-9 14-19 14s-19-5-19-14c0-8 8-14 19-14Z"/><path fill="#fff3da" d="M28 42c4-5 11-5 15 0l-1 3H29ZM57 42c4-5 11-5 15 0l-1 3H58Z"/>
     <ellipse cx="36" cy="46" rx="6" ry="5" fill="#d4f06a"/><ellipse cx="64" cy="46" rx="6" ry="5" fill="#d4f06a"/><circle cx="36.5" cy="46" r="2.8" fill="#1d1411"/><circle cx="64.5" cy="46" r="2.8" fill="#1d1411"/><path fill="none" stroke="#3a1d0c" stroke-width="2.5" stroke-linecap="round" d="M27 41c5-5 13-4 17 3l3 13M73 41c-5-5-13-4-17 3l-3 13"/>
     <path fill="#5c2430" d="M42 58h16l-6 8h-4Z"/><path fill="none" stroke="#3a1d0c" stroke-width="2.2" stroke-linecap="round" d="M50 66v5c-2 5-9 5-12 1M50 71c2 5 9 5 12 1"/><path fill="#fff" d="m42 75 2 5 2-5ZM54 75l2 5 2-5Z"/>`],
-  'retrato-rainha': ['#ff9d8a', '#7a0f22', pessoa({ pele: '#a9683f', cabelo: 'longo', cor: '#22100c', roupa: '#c21f35', extra: BRINCOS, gola: '<path fill="#fff3da" d="M30 74c4 14 36 14 40 0l8 6c-6 20-50 20-56 0Z"/><path fill="var(--gema)" d="M46 84h8l-4 7Z"/>', frente: `<g transform="translate(7.5 12.5) scale(.85 .75)">
+  'retrato-rainha': ['#ff9d8a', '#7a0f22', pessoa({ pele: '#a9683f', cabelo: 'longo', cor: '#22100c', roupa: '#c21f35', extra: BRINCOS, gola: '<path fill="#fff3da" d="M30 74c4 14 36 14 40 0l8 6c-6 20-50 20-56 0Z"/><path fill="var(--gema)" d="M46 84h8l-4 7Z"/>', chapeu: `<g transform="translate(7.5 12.5) scale(.85 .75)">
     <path fill="#ffc226" d="M31 28 28 7l11 9 11-13 11 13 11-9-3 21c-12-5-26-5-38 0Z"/><path fill="#d98a00" d="M55 9l6 7 11-9-3 21c-3-1-7-2-10-3 1-6 0-11-4-16Z"/>
     <circle cx="28" cy="7" r="2.5" fill="#fff3da"/><circle cx="50" cy="3.5" r="2.8" fill="#fff3da"/><circle cx="72" cy="7" r="2.5" fill="#fff3da"/><path transform="translate(44.5 12) scale(.11)" fill="#c21f35" d="${CAMINHO_DO_NAIPE.copas}"/></g>` })],
   'retrato-robo': ['#9fe8ff', '#1b4f86', `
-    <path fill="#8c97c4" d="M14 106c0-18 12-26 36-26s36 8 36 26Z"/><circle cx="50" cy="93" r="6" fill="#2cc295"/><rect x="42" y="72" width="16" height="10" fill="#5a648f"/>
+    <path fill="#8c97c4" d="M14 106c0-18 12-26 36-26s36 8 36 26v30H14Z"/><circle cx="50" cy="93" r="6" fill="#2cc295"/><rect x="42" y="72" width="16" height="10" fill="#5a648f"/>
     <path d="M50 20V9" stroke="#5a648f" stroke-width="4"/><circle cx="50" cy="8" r="5.5" fill="#f4472e"/><rect x="9" y="38" width="10" height="20" rx="4" fill="#5a648f"/><rect x="81" y="38" width="10" height="20" rx="4" fill="#5a648f"/>
     <rect x="16" y="18" width="68" height="57" rx="17" fill="#c9d1f0"/><path fill="#0002" d="M62 18h5c10 0 17 7 17 17v23c0 10-7 17-17 17h-9c9-14 11-42 4-57Z"/>
     <rect x="23" y="28" width="54" height="27" rx="12" fill="#10143d"/><circle cx="38" cy="41" r="6.5" fill="#6ff0ff"/><circle cx="62" cy="41" r="6.5" fill="#6ff0ff"/><circle cx="36" cy="39" r="2" fill="#fff"/><circle cx="60" cy="39" r="2" fill="#fff"/>
@@ -114,7 +118,7 @@ const RETRATOS = {
 
 /** Os robôs que completam as mesas: cada nome tem sempre a mesma cara. */
 const ROBOS = {
-  'Dona Lurdes': ['#e3c8ff', '#5b3bb0', pessoa({ pele: '#e3a77b', cabelo: 'coque', cor: '#e4e1ef', roupa: '#8d5bc4', extra: OCULOS })],
+  'Dona Lurdes': ['#e3c8ff', '#5b3bb0', pessoa({ pele: '#e3a77b', cabelo: 'coque', cor: '#e4e1ef', roupa: '#8d5bc4', oculos: OCULOS })],
   'Seu Nonato': ['#b6f0c8', '#1c6b4e', pessoa({ pele: '#b9774a', cabelo: 'chapeu', cor: '#d9a556', roupa: '#2b8a68', extra: BIGODE, gola: GOLA_V, boca: false })],
   'Tião': ['#ffcf8a', '#b3541a', pessoa({ pele: '#7d4a2c', cabelo: 'curto', cor: '#1d1411', roupa: '#3aa0d8', extra: BARBA, boca: false })],
   'Neide': ['#ffb3c7', '#a82c5c', pessoa({ pele: '#a9683f', cabelo: 'cacheado', cor: '#3a1f16', roupa: '#fff3da', extra: BRINCOS })],
@@ -173,10 +177,13 @@ const CADEIRAS = {
 
 // ---------- Montagem ----------
 
-/** Medalhão: o retrato (ou a foto) dentro da moldura. "robo" é o nome de um robô da casa. */
-export function rosto({ retrato = PADRAO.retrato, moldura = PADRAO.moldura, foto = null, robo = null } = {}) {
+/**
+ * Medalhão: o retrato (ou a foto) dentro da moldura. "robo" é o nome de um robô da casa.
+ * Os acessórios (cabeca, rosto e pescoco) são desenhados só no retrato: na foto, ficariam fora do lugar.
+ */
+export function rosto({ retrato = PADRAO.retrato, moldura = PADRAO.moldura, foto = null, robo = null, ...acessorios } = {}) {
   const [claro, escuro, desenho] = ROBOS[robo] ?? RETRATOS[retrato] ?? RETRATOS[PADRAO.retrato];
-  const dentro = criar('div', { classe: 'retrato', style: `--claro: ${claro}; --escuro: ${escuro}`, html: foto ? undefined : criarSVG('0 0 100 100', desenho) });
+  const dentro = criar('div', { classe: 'retrato', style: `--claro: ${claro}; --escuro: ${escuro}`, html: foto ? undefined : criarSVG('0 0 100 100', vestirRetrato(typeof desenho === 'function' ? desenho : () => desenho, retrato, acessorios)) });
   if (foto) dentro.append(criar('img', { src: foto, alt: '' }));
   const caixa = criar('div', { classe: 'rosto', 'aria-hidden': 'true' }, dentro);
   caixa.insertAdjacentHTML('beforeend', criarSVG('0 0 120 120', MOLDURAS[moldura] ?? MOLDURAS[PADRAO.moldura], 'moldura'));
@@ -186,9 +193,12 @@ export function rosto({ retrato = PADRAO.retrato, moldura = PADRAO.moldura, foto
 export const desenhoDaCadeira = (id) => criarSVG('0 0 120 124', CADEIRAS[id] ?? CADEIRAS[PADRAO.cadeira], 'cadeira-fundo');
 
 // ---------- Foto da pessoa ----------
-// Fica só neste aparelho e só ela vê. Os outros jogadores veem o retrato escolhido na loja.
+// A pessoa escolhe na loja quem pode ver: só ela, neste aparelho, ou todos que estiverem na mesma mesa online.
 
-/** Recorta o meio da imagem e diminui para 200x200, para caber na memória do navegador. */
+/**
+ * Recorta o meio da imagem e diminui para 200x200, para caber na memória do navegador.
+ * A imagem é desenhada de novo, então os dados escondidos no arquivo, como o lugar onde foi tirada, não vão junto.
+ */
 export async function prepararFoto(arquivo) {
   if (!arquivo.type.startsWith('image/')) throw new Error('Escolha um arquivo de imagem.');
   let imagem;

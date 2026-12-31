@@ -4,9 +4,10 @@ import { cadeira, encosto, sinalDaVez } from '../cadeiras.js';
 import { crupie, entregar, recolher } from '../crupie.js';
 import { criarCarta } from '../desenhos.js';
 import { montarPagina } from '../layout.js';
+import { acender, botaoDasMaos, placaDaMao, semMao } from '../mao-poker.js';
 import { mostrarUltimas } from '../painel-aposta.js';
 import { decidirAcao } from '../regras/poker-bot.js';
-import { avaliarMao } from '../regras/poker-maos.js';
+import { contarResultado, maoAtual } from '../regras/poker-texto.js';
 import { acoesPossiveis, agir, iniciarMao, somarPote } from '../regras/poker.js';
 import { achar, avisarAoSair, criar, esperar, emFichas, enquadrarMesa, fichas } from '../util.js';
 
@@ -25,6 +26,7 @@ const jogando = () => estado !== null && estado.fase !== 'fim';
 
 function iniciar() {
   achar('.pote-linha').prepend(crupie());
+  achar('.pote-linha').append(botaoDasMaos());
   achar('#nova').addEventListener('click', comecar);
   achar('#desistir').addEventListener('click', () => minhaJogada({ tipo: 'desistir' }));
   achar('#pagar').addEventListener('click', () => {
@@ -147,19 +149,11 @@ async function continuar() {
 }
 
 async function encerrar() {
-  const { ganhos, maos } = estado.resultado;
+  // O que volta para a carteira: o prêmio e a parte da aposta que ninguém pagou.
   const recebido = estado.jogadores[EU].pilha - (minhaAposta.pilhaInicial - minhaAposta.total);
-  const lucro = recebido - minhaAposta.total;
-  const vencedores = estado.jogadores.flatMap((j, i) => (ganhos[i] > 0 ? [i] : []));
-  const nomeDaMao = maos[vencedores[0]] ? ` com ${maos[vencedores[0]].nome.toLowerCase()}` : '';
-  if (vencedores.includes(EU)) {
-    const texto = vencedores.length > 1 ? 'Pote dividido: você' : `Você ganhou${nomeDaMao} e`;
-    dizer(`${texto} recebeu ${emFichas(ganhos[EU])}.`, lucro >= 0 ? 'ganhou' : '');
-  } else {
-    const nomes = vencedores.map((i) => estado.jogadores[i].nome).join(' e ');
-    const perda = minhaAposta.total > recebido ? ` Você perdeu ${emFichas(minhaAposta.total - recebido)}.` : '';
-    dizer(`${nomes} ${vencedores.length > 1 ? 'dividiram o pote' : 'ganhou'}${nomeDaMao}.${perda}`, 'perdeu');
-  }
+  const { texto, classe } = contarResultado(estado, EU, fichas);
+  const devolvido = minhaAposta.total - estado.jogadores[EU].total;
+  dizer(`${texto}${devolvido > 0 ? ` As ${emFichas(devolvido)} que ninguém pagou voltaram.` : ''}`, classe);
   desenhar();
 
   if (minhaAposta.id === null) return;
@@ -186,9 +180,18 @@ function desenhar() {
   }
 
   achar('#pote').textContent = fichas(somarPote(estado));
-  achar('#mesa').replaceChildren(...estado.mesa.map((carta, i) => criarCarta(carta, { lugar: `mesa-${i}`, ordem: i })), ...vagas(5 - estado.mesa.length));
+  const naMesa = estado.mesa.map((carta, i) => criarCarta(carta, { lugar: `mesa-${i}`, ordem: i }));
+  acender(maosParaAcender(), estado.mesa, naMesa, Boolean(estado.resultado?.mostrar));
+  achar('#mesa').replaceChildren(...naMesa, ...vagas(5 - estado.mesa.length));
   achar('#adversarios').replaceChildren(...ROBOS.map((_, i) => assento(i + 1)));
   achar('#voce').replaceChildren(assento(EU));
+}
+
+/** Durante a mão, a da pessoa. No fim, a de quem ganhou o pote principal. */
+function maosParaAcender() {
+  const { resultado, jogadores } = estado;
+  if (resultado) return resultado.mostrar ? resultado.potes[0].vencedores.map((i) => resultado.maos[i]) : [];
+  return jogadores[EU].desistiu ? [] : [maoAtual([...jogadores[EU].cartas, ...estado.mesa])];
 }
 
 const vagas = (quantas) => Array.from({ length: quantas }, () => criar('div', { classe: 'vaga' }));
@@ -199,20 +202,22 @@ function assento(i) {
   const mostrar = i === EU || (fim?.mostrar && !jogador.desistiu);
   const classes = ['assento', estado.vez === i && 'na-vez', jogador.desistiu && 'desistiu', fim?.ganhos[i] > 0 && 'venceu'];
 
-  let descricao = acoes[i];
-  const depois = fim || (i === EU && estado.mesa.length >= 3) ? 'so-depois' : ''; // só aparece quando as cartas chegarem
-  if (fim?.maos[i]) descricao = fim.maos[i].nome;
-  else if (i === EU && !jogador.desistiu && estado.mesa.length >= 3) {
-    descricao = `Você tem ${avaliarMao([...jogador.cartas, ...estado.mesa]).nome.toLowerCase()}`;
-  }
-
+  const souEu = i === EU;
+  const venceu = fim?.ganhos[i] > 0;
   const nome = criar('span', { classe: 'assento-nome', texto: jogador.nome });
   if (estado.botao === i) nome.append(criar('span', { classe: 'dealer', texto: 'D', title: 'Dá as cartas nesta mão' }));
-  const cartas = criar('div', { classe: 'mao' }, ...jogador.cartas.map((carta, c) => criarCarta(carta, { oculta: !mostrar, lugar: `${i}-${c}`, ordem: mostrar && i !== EU ? 9 : c })));
+  const desenhos = jogador.cartas.map((carta, c) => criarCarta(carta, { oculta: !mostrar, lugar: `${i}-${c}`, ordem: mostrar && !souEu ? 9 : c }));
+  if (fim?.mostrar && venceu) acender([fim.maos[i]], jogador.cartas, desenhos, true);
+  else if (souEu && !fim && !jogador.desistiu) acender([maoAtual([...jogador.cartas, ...estado.mesa])], jogador.cartas, desenhos);
+  const cartas = criar('div', { classe: 'mao' }, ...desenhos);
+  if (souEu && !jogador.desistiu) cartas.append(placaDaMao(jogador.cartas, estado.mesa));
+  else if (souEu) semMao();
+
+  const pilha = venceu ? `+${emFichas(fim.ganhos[i])}` : jogador.pilha === 0 && jogando() ? 'Apostou tudo' : emFichas(jogador.pilha);
   const textos = [
     nome,
-    criar('span', { classe: `assento-pilha ${fim ? 'so-depois' : ''}`, texto: jogador.pilha === 0 && jogando() ? 'Apostou tudo' : emFichas(jogador.pilha) }),
-    criar('span', { classe: `assento-acao ${depois}`, texto: descricao }),
+    criar('span', { classe: `assento-pilha ${fim ? 'so-depois' : ''}`, texto: pilha }),
+    criar('span', { classe: `assento-acao ${fim ? 'so-depois' : ''}`, texto: fim?.maos[i]?.nome ?? acoes[i] }),
   ];
   return criar('div', { classe: classes.filter(Boolean).join(' ') },
     sinalDaVez(i === EU ? 'Sua vez' : 'Jogando'),

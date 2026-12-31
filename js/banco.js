@@ -63,6 +63,15 @@ export const pegarPresente = () => naFila(async () => guardar(await chamar('espa
 export const lerLoja = () => chamar('espadilha_loja');
 export const comprarItem = (id) => naFila(async () => guardar(await chamar('espadilha_comprar', { p_item: id })));
 export const usarItem = (id) => naFila(async () => guardar(await chamar('espadilha_usar', { p_item: id })));
+/** Tira o acessório de um lugar do corpo: 'cabeca', 'rosto' ou 'pescoco'. */
+export const tirarAcessorio = (tipo) => naFila(async () => guardar(await chamar('espadilha_tirar', { p_tipo: tipo })));
+
+/** A foto que a pessoa mostra nas mesas online, ou null. */
+export const lerMinhaFoto = () => chamar('espadilha_minha_foto');
+/** Mostra a foto para quem estiver na mesma mesa. Com null, deixa de mostrar e apaga do banco. */
+export const mostrarFoto = (foto) => chamar('espadilha_mostrar_foto', { p_foto: foto });
+/** Denuncia a foto de quem está em um lugar da mesa e devolve os rostos sem ela. */
+export const denunciarFoto = (lugar) => chamar('espadilha_denunciar_foto', { p_lugar: lugar });
 
 /** Entrega o prêmio de todos os níveis já alcançados. O banco não entrega o mesmo duas vezes. */
 export const pegarNivel = () => naFila(async () => guardar(await chamar('espadilha_pegar_nivel')));

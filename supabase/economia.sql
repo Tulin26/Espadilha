@@ -124,13 +124,14 @@ create table public.espadilha_conquistas_pegas (
 );
 
 -- ---------- Itens novos da loja ----------
--- Retrato, moldura e cadeira aparecem nas mesas, e nas mesas online todo mundo vê.
+-- Retrato, moldura, cadeira e acessórios aparecem nas mesas, e nas mesas online todo mundo vê.
+-- Os acessórios têm três lugares: cabeca, rosto e pescoco. Dá para usar um em cada, por cima de qualquer retrato.
 alter table public.espadilha_itens
   add column moeda     text not null default 'fichas' check (moeda in ('fichas', 'contos')),
   add column conquista text references public.espadilha_conquistas(id), -- ganha o item quem pegar esta conquista
   drop constraint espadilha_itens_tipo_check,
   drop constraint espadilha_itens_check,
-  add constraint espadilha_itens_tipo_check check (tipo in ('verso', 'mesa', 'aviao', 'retrato', 'moldura', 'cadeira')),
+  add constraint espadilha_itens_tipo_check check (tipo in ('verso', 'mesa', 'aviao', 'retrato', 'moldura', 'cadeira', 'cabeca', 'rosto', 'pescoco')),
   -- A recarga grátis vai até 1.000 fichas. Acima disso, só dá para comprar jogando ou voltando todo dia.
   -- Os contos não precisam dessa regra, porque a recarga não vira conto.
   add constraint espadilha_itens_check check (
@@ -162,7 +163,39 @@ insert into public.espadilha_itens (id, tipo, nome, preco, moeda, conquista) val
   ('cadeira-palhinha',   'cadeira', 'Palhinha',            150,  'contos', null),
   ('cadeira-praia',      'cadeira', 'Cadeira de praia',    300,  'contos', null),
   ('cadeira-gamer',      'cadeira', 'Cadeira gamer',       700,  'contos', null),
-  ('cadeira-trono',      'cadeira', 'Trono',               2000, 'contos', null);
+  ('cadeira-trono',      'cadeira', 'Trono',               2000, 'contos', null),
+  ('cabeca-bone',        'cabeca',  'Boné da casa',        0,    'contos', null),
+  ('cabeca-festa',       'cabeca',  'Chapéu de festa',     40,   'contos', null),
+  ('cabeca-palha',       'cabeca',  'Chapéu de palha',     90,   'contos', null),
+  ('cabeca-touca',       'cabeca',  'Gorro de lã',         110,  'contos', null),
+  ('cabeca-gatinho',     'cabeca',  'Tiara de gatinho',    140,  'contos', null),
+  ('cabeca-cartola',     'cabeca',  'Cartola',             350,  'contos', null),
+  ('rosto-redondo',      'rosto',   'Óculos redondos',     0,    'contos', null),
+  ('rosto-escuro',       'rosto',   'Óculos escuros',      120,  'contos', null),
+  ('rosto-tapaolho',     'rosto',   'Tapa-olho',           160,  'contos', null),
+  ('rosto-mascara',      'rosto',   'Máscara de carnaval', 260,  'contos', null),
+  ('rosto-juliet',       'rosto',   'Lupa espelhada',      300,  'contos', null),
+  ('pescoco-borboleta',  'pescoco', 'Gravata-borboleta',   80,   'contos', null),
+  ('pescoco-cachecol',   'pescoco', 'Cachecol',            90,   'contos', null),
+  ('pescoco-flores',     'pescoco', 'Colar de flores',     120,  'contos', null),
+  ('pescoco-corrente',   'pescoco', 'Corrente de ouro',    400,  'contos', null);
+
+-- ---------- Foto da pessoa ----------
+-- Só entra aqui a foto que a pessoa escolheu mostrar na mesa. A que é só para ela nunca sai do aparelho.
+create table public.espadilha_fotos (
+  user_id   uuid primary key references public.espadilha_perfis(user_id) on delete cascade,
+  foto      text check (length(foto) <= 60000), -- JPEG de 200x200, em texto
+  bloqueada boolean not null default false,     -- três pessoas denunciaram: não dá para mostrar outra
+  mudou_em  timestamptz not null default now()
+);
+
+-- Quem denuncia deixa de ver as fotos daquela pessoa na hora.
+create table public.espadilha_denuncias (
+  dono      uuid not null references public.espadilha_perfis(user_id) on delete cascade,
+  autor     uuid not null references public.espadilha_perfis(user_id) on delete cascade,
+  criada_em timestamptz not null default now(),
+  primary key (dono, autor)
+);
 
 -- Sem nenhuma regra de acesso, a RLS bloqueia tudo que vem do site. Só as funções abaixo mexem aqui.
 alter table public.espadilha_extrato          enable row level security;
@@ -173,6 +206,9 @@ alter table public.espadilha_palpites         enable row level security;
 alter table public.espadilha_contagens        enable row level security;
 alter table public.espadilha_conquistas       enable row level security;
 alter table public.espadilha_conquistas_pegas enable row level security;
+alter table public.espadilha_fotos            enable row level security;
+alter table public.espadilha_denuncias        enable row level security;
+revoke all on public.espadilha_fotos, public.espadilha_denuncias from anon, authenticated;
 revoke all on public.espadilha_extrato, public.espadilha_acoes, public.espadilha_precos, public.espadilha_posicoes,
   public.espadilha_palpites, public.espadilha_contagens, public.espadilha_conquistas, public.espadilha_conquistas_pegas
   from anon, authenticated;
@@ -353,6 +389,18 @@ begin
   return public.espadilha_carteira();
 end $$;
 
+-- Tira o acessório de um lugar do corpo. Os outros itens não se tiram, só se trocam.
+create function public.espadilha_tirar(p_tipo text) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if p_tipo is null or p_tipo not in ('cabeca', 'rosto', 'pescoco') then raise exception 'Este item não pode ser tirado, só trocado.'; end if;
+  update public.espadilha_compras c set em_uso = false
+    from public.espadilha_itens i
+    where i.id = c.item and i.tipo = p_tipo and c.user_id = auth.uid() and c.em_uso;
+  return public.espadilha_carteira();
+end $$;
+
 -- Compra com fichas ou contos e já põe em uso. Repetir o pedido não cobra de novo.
 create or replace function public.espadilha_comprar(p_item text) returns jsonb
 language plpgsql security definer set search_path = ''
@@ -380,19 +428,76 @@ begin
   return public.espadilha_usar(p_item); -- recusa item que não existe ou que não se vende
 end $$;
 
--- Retrato, moldura e cadeira de cada lugar da mesa online em que a pessoa está.
+-- O que cada lugar da mesa online em que a pessoa está mostra: retrato, moldura, cadeira, acessórios e a foto, se a pessoa quis mostrar.
 create function public.espadilha_rostos() returns jsonb
 language sql stable security definer set search_path = ''
 as $$
   select coalesce(jsonb_object_agg(p->>'lugar', (
     select coalesce(jsonb_object_agg(i.tipo, i.id), '{}'::jsonb)
     from public.espadilha_compras c join public.espadilha_itens i on i.id = c.item
-    where c.user_id = (p->>'id')::uuid and c.em_uso and i.tipo in ('retrato', 'moldura', 'cadeira')
-  )), '{}'::jsonb)
+    where c.user_id = (p->>'id')::uuid and c.em_uso and i.tipo not in ('verso', 'mesa', 'aviao')
+  ) || coalesce((
+    select jsonb_build_object('foto', f.foto) from public.espadilha_fotos f
+    where f.user_id = (p->>'id')::uuid and f.foto is not null
+      and not exists (select 1 from public.espadilha_denuncias d where d.dono = f.user_id and d.autor = l.user_id)
+  ), '{}'::jsonb)), '{}'::jsonb)
   from public.espadilha_lugares l join public.espadilha_mesas m on m.id = l.mesa_id
   cross join jsonb_array_elements(m.estado->'pessoas') p
   where l.user_id = auth.uid();
 $$;
+
+-- A foto que a pessoa mostra na mesa. O site busca uma vez por aparelho, quando ela entra na conta.
+create function public.espadilha_minha_foto() returns text
+language sql stable security definer set search_path = ''
+as $$ select foto from public.espadilha_fotos where user_id = auth.uid() $$;
+
+-- Passa a mostrar a foto na mesa ou, com null, deixa de mostrar e apaga do banco.
+create function public.espadilha_mostrar_foto(p_foto text) returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  eu uuid := auth.uid();
+begin
+  if not exists (select 1 from public.espadilha_perfis where user_id = eu) then raise exception 'Entre na sua conta para jogar.'; end if;
+  if p_foto is null then
+    update public.espadilha_fotos set foto = null, mudou_em = now() where user_id = eu;
+    return;
+  end if;
+  -- Só um JPEG pequeno, do jeito que o site prepara. Nada de endereço de fora nem outro tipo de arquivo.
+  if length(p_foto) > 60000 or p_foto !~ '^data:image/jpeg;base64,/9j/[A-Za-z0-9+/]+={0,2}$' then
+    raise exception 'Esta foto não serve. Escolha outra.';
+  end if;
+  if exists (select 1 from public.espadilha_fotos where user_id = eu and bloqueada) then
+    raise exception 'Suas fotos foram denunciadas por outros jogadores. Você ainda pode usar uma só para você.';
+  end if;
+  insert into public.espadilha_fotos (user_id, foto) values (eu, p_foto)
+    on conflict (user_id) do update set foto = excluded.foto, mudou_em = now();
+end $$;
+
+-- Denuncia a foto de quem está em um lugar da mesma mesa. Quem denuncia deixa de ver, e com três denúncias a foto sai para todos.
+create function public.espadilha_denunciar_foto(p_lugar integer) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  eu uuid := auth.uid();
+  dono_da_foto uuid;
+begin
+  select (p->>'id')::uuid into dono_da_foto
+    from public.espadilha_lugares l join public.espadilha_mesas m on m.id = l.mesa_id
+    cross join jsonb_array_elements(m.estado->'pessoas') p
+    where l.user_id = eu and (p->>'lugar')::integer = p_lugar;
+  if dono_da_foto is null then raise exception 'Esta pessoa já saiu da mesa.'; end if;
+  if dono_da_foto = eu then raise exception 'Esta foto é sua. Para tirar, vá até a loja.'; end if;
+
+  perform 1 from public.espadilha_fotos where user_id = dono_da_foto and foto is not null for update; -- uma denúncia por vez
+  if found then
+    insert into public.espadilha_denuncias (dono, autor) values (dono_da_foto, eu) on conflict do nothing;
+    if (select count(*) from public.espadilha_denuncias where dono = dono_da_foto) >= 3 then
+      update public.espadilha_fotos set foto = null, bloqueada = true, mudou_em = now() where user_id = dono_da_foto;
+    end if;
+  end if;
+  return public.espadilha_rostos();
+end $$;
 
 -- ---------- Banco: contas de apoio ----------
 -- Anota no extrato e guarda só os últimos 60 movimentos.
@@ -671,10 +776,12 @@ revoke execute on function public.espadilha_contar(uuid, text, numeric), public.
   public.espadilha_mover_precos(), public.espadilha_abrir_banco(), public.espadilha_ja_feito(uuid), public.espadilha_ver_banco()
   from public, anon, authenticated;
 revoke execute on function public.espadilha_loja(), public.espadilha_usar(text), public.espadilha_comprar(text), public.espadilha_rostos(),
+  public.espadilha_tirar(text), public.espadilha_minha_foto(), public.espadilha_mostrar_foto(text), public.espadilha_denunciar_foto(integer),
   public.espadilha_conquistas(), public.espadilha_pegar_conquista(text), public.espadilha_banco(), public.espadilha_trocar(uuid, integer),
   public.espadilha_guardar(uuid, numeric), public.espadilha_negociar(uuid, text, integer), public.espadilha_palpitar(uuid, text, text, numeric)
   from public, anon;
 grant execute on function public.espadilha_loja(), public.espadilha_usar(text), public.espadilha_comprar(text), public.espadilha_rostos(),
+  public.espadilha_tirar(text), public.espadilha_minha_foto(), public.espadilha_mostrar_foto(text), public.espadilha_denunciar_foto(integer),
   public.espadilha_conquistas(), public.espadilha_pegar_conquista(text), public.espadilha_banco(), public.espadilha_trocar(uuid, integer),
   public.espadilha_guardar(uuid, numeric), public.espadilha_negociar(uuid, text, integer), public.espadilha_palpitar(uuid, text, text, numeric)
   to authenticated;

@@ -3,8 +3,10 @@
 import { cadeira, encosto, sinalDaVez } from '../cadeiras.js';
 import { chegou, crupie, recolher } from '../crupie.js';
 import { criarCarta } from '../desenhos.js';
+import { acender, botaoDasMaos, placaDaMao, semMao } from '../mao-poker.js';
 import { somarMao } from '../regras/blackjack.js';
 import { avaliarMao } from '../regras/poker-maos.js';
+import { contarResultado, maoAtual } from '../regras/poker-texto.js';
 import { NOME_DO_PEDIDO, timeDe } from '../regras/truco.js';
 import { criar, emFichas, fichas } from '../util.js';
 
@@ -96,26 +98,38 @@ const deCostas = (visao, p, i, cartas, ...textos) => [
 
 // ---------- Poker ----------
 
+/** No fim, a melhor mão de quem mostrou as cartas. O servidor manda só o nome dela. */
+const maoDe = (p, i) => (p.ganhos && p.jogadores[i].mao ? avaliarMao([...p.jogadores[i].cartas, ...p.cartasDaMesa]) : null);
+
 function palcoDoPoker(visao, p) {
+  const eu = p.jogadores[p.eu];
+  const minha = eu && !eu.desistiu ? maoAtual([...eu.cartas, ...p.cartasDaMesa]) : null;
+  if (!minha) semMao();
+  const mostrou = p.jogadores.some((j) => j.mao);
+  const vencedoras = mostrou ? (p.potes?.[0].vencedores ?? p.ganhos.flatMap((g, i) => (g > 0 ? [i] : []))).map((i) => maoDe(p, i)) : [];
   const assento = (i) => {
     const jogador = p.jogadores[i];
-    let descricao = jogador.mao ?? p.acoes[i];
-    if (i === p.eu && !jogador.mao && !jogador.desistiu && p.cartasDaMesa.length >= 3) {
-      descricao = `Você tem ${avaliarMao([...jogador.cartas, ...p.cartasDaMesa]).nome.toLowerCase()}`;
-    }
-    const depois = (p.ganhos || (i === p.eu && p.cartasDaMesa.length >= 3)) && 'so-depois'; // só aparece quando as cartas chegarem
+    const venceu = p.ganhos?.[i] > 0;
     const cartas = jogador.cartas ?? [null, null];
-    return criar('div', { classe: juntar('assento', naVez(visao, p, i) && 'na-vez', jogador.desistiu && 'desistiu', p.ganhos?.[i] > 0 && 'venceu') }, ...(i === p.eu ? deCostas : deFrente)(visao, p, i,
-      criar('div', { classe: 'mao' }, ...cartas.map((carta, c) => criarCarta(carta, { lugar: `${i}-${c}`, ordem: p.ganhos && i !== p.eu ? 9 : c }))),
+    const desenhos = cartas.map((carta, c) => criarCarta(carta, { lugar: `${i}-${c}`, ordem: p.ganhos && i !== p.eu ? 9 : c }));
+    if (venceu && mostrou) acender([maoDe(p, i)], cartas, desenhos, true);
+    else if (i === p.eu && minha && !p.ganhos) acender([minha], cartas, desenhos);
+    const mao = criar('div', { classe: 'mao' }, ...desenhos);
+    if (i === p.eu && minha) mao.append(placaDaMao(cartas, p.cartasDaMesa));
+    const pilha = venceu ? `+${emFichas(p.ganhos[i])}` : jogador.pilha === 0 && !p.ganhos ? 'Apostou tudo' : emFichas(jogador.pilha);
+    return criar('div', { classe: juntar('assento', naVez(visao, p, i) && 'na-vez', jogador.desistiu && 'desistiu', venceu && 'venceu') }, ...(i === p.eu ? deCostas : deFrente)(visao, p, i,
+      mao,
       nomeDe(p, i, p.botao === i && criar('span', { classe: 'dealer', texto: 'D', title: 'Dá as cartas nesta mão' })),
-      criar('span', { classe: juntar('assento-pilha', p.ganhos && 'so-depois'), texto: jogador.pilha === 0 && !p.ganhos ? 'Apostou tudo' : emFichas(jogador.pilha) }),
-      criar('span', { classe: juntar('assento-acao', depois), texto: descricao })));
+      criar('span', { classe: juntar('assento-pilha', p.ganhos && 'so-depois'), texto: pilha }),
+      criar('span', { classe: juntar('assento-acao', p.ganhos && 'so-depois'), texto: jogador.mao ?? p.acoes[i] })));
   };
+  const naMesa = p.cartasDaMesa.map((carta, i) => criarCarta(carta, { lugar: `mesa-${i}`, ordem: i }));
+  acender(p.ganhos ? vencedoras : minha ? [minha] : [], p.cartasDaMesa, naMesa, mostrou);
   return [
     fileira(outros(p), assento),
     criar('div', { classe: 'centro' },
-      criar('div', { classe: 'pote-linha' }, crupie(), criar('span', { classe: 'placa', texto: `Pote ${fichas(p.pote)}` })),
-      criar('div', { classe: 'mesa-cartas' }, ...Array.from({ length: 5 }, (_, i) => (p.cartasDaMesa[i] ? criarCarta(p.cartasDaMesa[i], { lugar: `mesa-${i}`, ordem: i }) : vaga())))),
+      criar('div', { classe: 'pote-linha' }, crupie(), criar('span', { classe: 'placa', texto: `Pote ${fichas(p.pote)}` }), botaoDasMaos()),
+      criar('div', { classe: 'mesa-cartas' }, ...naMesa, ...Array.from({ length: 5 - naMesa.length }, vaga))),
     p.eu !== -1 && criar('div', { classe: 'voce' }, assento(p.eu)),
   ].filter(Boolean);
 }
@@ -300,23 +314,20 @@ function textoDaEspera(visao, p) {
   const eu = visao.pessoas.find((x) => x.eu);
   const contar = visao.prazo !== null;
   const lucro = p && p.eu !== -1 ? p.participantes[p.eu].lucro : null;
+  if (visao.jogo === 'poker' && p?.potes && lucro !== null && lucro !== undefined) {
+    const jogadores = p.jogadores.map((jogador, i) => ({ total: jogador.total, nome: i === p.eu ? 'Você' : p.participantes[i].nome }));
+    const maos = Object.fromEntries(p.jogadores.flatMap((_, i) => (maoDe(p, i) ? [[i, maoDe(p, i)]] : [])));
+    const { texto, classe } = contarResultado({ jogadores, resultado: { ganhos: p.ganhos, potes: p.potes, maos } }, p.eu, fichas);
+    return { texto: `${texto}${contar ? ' Próxima em' : ''}`, classe, contar };
+  }
   if (lucro !== null && lucro !== undefined) {
     const resultado = lucro > 0 ? `Você ganhou ${emFichas(lucro)}.` : lucro < 0 ? `Você perdeu ${emFichas(-lucro)}.` : 'Você não ganhou nem perdeu fichas.';
     const seguinte = contar ? ' Próxima em' : '';
-    return { texto: `${quemLevou(visao, p)}${resultado}${seguinte}`, classe: lucro > 0 ? 'ganhou' : lucro < 0 ? 'perdeu' : '', contar };
+    return { texto: `${resultado}${seguinte}`, classe: lucro > 0 ? 'ganhou' : lucro < 0 ? 'perdeu' : '', contar };
   }
   if (contar) return { texto: 'Começa em', contar };
   if (!eu.pronto) return { texto: visao.pessoas.length === 1 ? 'Chame os amigos pelo código e avise quando quiser jogar.' : 'Avise quando quiser jogar.' };
   return { texto: 'Falta gente para começar. Chame os amigos pelo código.' };
-}
-
-/** No poker, diz quem ganhou o pote e com qual mão. */
-function quemLevou(visao, p) {
-  if (visao.jogo !== 'poker' || !p.ganhos) return '';
-  const vencedores = p.ganhos.flatMap((ganho, i) => (ganho > 0 ? [i] : []));
-  if (vencedores.length !== 1 || vencedores[0] === p.eu) return '';
-  const mao = p.jogadores[vencedores[0]].mao;
-  return `${p.participantes[vencedores[0]].nome} levou o pote${mao ? ` com ${mao.toLowerCase()}` : ''}. `;
 }
 
 function textoDoFimDaMao(p, nome) {

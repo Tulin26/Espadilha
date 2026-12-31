@@ -7,7 +7,7 @@ import { patenteDoNivel } from './regras/nivel.js';
 import { achar, avisar, contarAte, criar, fichas } from './util.js';
 
 const TEMPO_DA_FAIXA = 8000;
-const NOME_DO_TIPO = { verso: 'Verso de carta', mesa: 'Toalha de mesa', aviao: 'Avião', retrato: 'Retrato', moldura: 'Moldura', cadeira: 'Cadeira' };
+const NOME_DO_TIPO = { verso: 'Verso de carta', mesa: 'Toalha de mesa', aviao: 'Avião', retrato: 'Retrato', moldura: 'Moldura', cadeira: 'Cadeira', cabeca: 'Acessório', rosto: 'Acessório', pescoco: 'Acessório' };
 
 /** Carta com o número do nível. A cor e o naipe mudam com a patente. */
 export function cartaDoNivel(numero) {

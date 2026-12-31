@@ -37,7 +37,7 @@
 .item .amostra > * { transition: transform .3s cubic-bezier(.2, .9, .3, 1.4); }
 .item:hover .amostra .carta:first-child { transform: translateX(-38px) rotate(-16deg); }
 .item:hover .amostra .carta:last-child { transform: translateX(38px) rotate(14deg); }
-.item:hover .amostra svg { transform: translate(6px, -6px) rotate(-6deg); }
+.item:hover .amostra > :is(svg, .rosto) { transform: translate(6px, -6px) rotate(-6deg); }
 .selo { position: absolute; top: 4px; left: 4px; z-index: 1; padding: 2px 11px; border-radius: 8px; background: var(--creme); color: var(--noite); font-size: .8rem; font-weight: 800; transform: rotate(-4deg); box-shadow: 0 2px 0 #0004; }
 .item > .selo { margin: 0; }
 .item > :not(.amostra) { margin-inline: 6px; }
@@ -45,6 +45,19 @@
 .item-preco { color: var(--texto-suave); font-size: .92rem; }
 .item .botao { align-self: end; margin-top: 8px; }
 .item.em-uso { box-shadow: 0 0 0 3px var(--gema); }
+
+/* ---------- Guarda-roupa ---------- */
+.provador { padding: clamp(16px, 2.6vw, 26px); border-radius: 20px; background: var(--cartao); box-shadow: var(--fio); }
+.provador > p { margin: -8px 0 14px; color: var(--gema); font-weight: 700; }
+#guarda-roupa { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; }
+#guarda-roupa h3 { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 700 1.05rem/1.3 var(--letra); }
+#guarda-roupa a { display: grid; align-items: center; min-height: 40px; color: var(--gema); font-size: .95rem; }
+.roupas { display: flex; gap: 8px; padding: 4px; margin-inline: -4px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #ffffff40 #0000; }
+.roupa { flex: none; display: grid; justify-items: center; gap: 5px; width: 92px; padding: 8px 4px; border: 0; border-radius: 14px; background: #0d0f3080; line-height: 1.15; }
+.roupa:hover { background: #0d0f30; }
+.roupa[aria-pressed=true] { background: #0d0f30; box-shadow: 0 0 0 3px var(--gema); }
+.roupa .rosto { width: 68px; }
+.roupa span { font-size: .82rem; font-weight: 600; }
 
 /* Janela de compra */
 .compra { width: min(420px, calc(100vw - 24px)); }
@@ -66,6 +79,7 @@
   .item .amostra-mesa .carta { --l: 42px; }
 }
 @media (max-width: 820px) {
+  #guarda-roupa { grid-template-columns: minmax(0, 1fr); }
   .seu-lugar { grid-template-columns: 116px minmax(0, 1fr); gap: 14px 18px; }
   .vitrine { --cad: 96px; align-self: start; }
   .seu-lugar p { font-size: .95rem; }

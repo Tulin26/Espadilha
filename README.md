@@ -33,7 +33,7 @@ npm test
 3. Escolha um jogo, defina a aposta e jogue. Cada jogo tem um botão "Como jogar".
 4. Para jogar com amigos, abra Mesas online, crie uma mesa e mande o convite ou o código de quatro letras.
 5. Na Carteira ficam o saldo, o histórico e a recarga grátis até 1.000 fichas.
-6. Volte todo dia para pegar o presente e monte seu lugar na mesa na Loja, com retratos, molduras, cadeiras, versos de carta, toalhas e aviões.
+6. Volte todo dia para pegar o presente e monte seu lugar na mesa na Loja, com retratos, acessórios, molduras, cadeiras, versos de carta, toalhas e aviões.
 7. Cada rodada dá XP: ele sobe seu nível e avança o passe do mês, que entrega fichas e itens de graça.
 8. No Banco, troque fichas por contos (dinheiro de mentira), guarde no cofre rendendo e invista em ações inventadas.
 9. Complete as Conquistas para ganhar XP, contos e itens.
@@ -93,7 +93,7 @@ Como funciona por dentro:
 3. Cada pessoa recebe só o que pode ver. O baralho e as cartas dos outros nunca saem do servidor.
 4. Os navegadores perguntam ao banco, a cada 1,2 segundo, se a mesa mudou.
 
-Cada pessoa tem 25 segundos para jogar. Quem perde a vez duas vezes seguidas sai da mesa, e quem sai no meio perde a aposta. No poker a mão é abandonada; nos outros jogos, um robô termina no lugar.
+Cada pessoa tem 25 segundos para jogar. Quem perde a vez duas vezes seguidas sai da mesa, e quem sai no meio perde a aposta. No poker a mão é abandonada, e a parte da aposta que ninguém tinha pagado volta para quem saiu; nos outros jogos, um robô termina no lugar.
 
 Um robô só joga enquanto alguém está com a mesa aberta, porque são os navegadores que avisam o servidor de que o tempo passou. O servidor confere a hora antes de aceitar.
 
@@ -101,7 +101,7 @@ Um robô só joga enquanto alguém está com a mesa aberta, porque são os naveg
 
 O presente vale 200 fichas no primeiro dia e sobe 200 a cada dia seguido: 400, 600, 800 e assim por diante. No dia 7 e no dia 30 vem também um item que não está à venda. Quem pula um dia volta ao dia 1.
 
-Os itens da loja só mudam o visual, e nenhum aumenta a chance de ganhar. Retratos, molduras e cadeiras custam contos e aparecem para todos nas mesas online. Versos, toalhas e aviões custam fichas e mudam só a tela de quem comprou. Os preços em fichas ficam acima de 1.000 fichas porque a recarga grátis vai até esse valor: sem isso, daria para comprar tudo só recarregando.
+Os itens da loja só mudam o visual, e nenhum aumenta a chance de ganhar. Retratos, acessórios, molduras e cadeiras custam contos e aparecem para todos nas mesas online. Versos, toalhas e aviões custam fichas e mudam só a tela de quem comprou. Os preços em fichas ficam acima de 1.000 fichas porque a recarga grátis vai até esse valor: sem isso, daria para comprar tudo só recarregando.
 
 Como funciona por dentro:
 
@@ -109,11 +109,23 @@ Como funciona por dentro:
 - cada compra confere o saldo e grava o item na mesma operação, e repetir o pedido não cobra nem paga duas vezes;
 - cada verso, toalha ou avião é uma classe de `css/itens.css` com variáveis de cor e estampa. As classes em uso ficam no `<body>`;
 - os desenhos dos versos e das toalhas são arquivos SVG em `img/itens/`, com o mesmo nome do item. As estampas dos aviões ficam em `js/desenhos.js`;
-- os retratos, as molduras e as cadeiras são desenhados em `js/retratos.js`.
+- os retratos, as molduras e as cadeiras são desenhados em `js/retratos.js`, e os acessórios em `js/acessorios.js`.
 
-Para criar um verso ou uma toalha, acrescente uma linha na tabela `espadilha_itens`, uma classe com o mesmo nome em `css/itens.css` e o desenho em `img/itens/`. Para um retrato, moldura ou cadeira, a linha na tabela e o desenho em `js/retratos.js` bastam.
+**Acessórios:** a pessoa pode usar um na cabeça, um no rosto e um no pescoço, sobre qualquer retrato, e trocar tudo em “Monte seu personagem”, no alto da loja. O boné e os óculos redondos são grátis. Todos são desenhados com as medidas de um rosto de pessoa, e a tabela `ENCAIXES` leva o desenho para o lugar certo no gato, na onça, no robô e no astronauta.
 
-**Foto da pessoa:** dá para usar a própria foto no lugar do retrato. Ela é recortada no aparelho, fica só no navegador (`localStorage`) e nunca é enviada: os outros veem o retrato escolhido. Assim ninguém precisa conferir foto imprópria. Ela sai ao sair da conta ou quando outra conta entra no mesmo aparelho.
+Para criar um verso ou uma toalha, acrescente uma linha na tabela `espadilha_itens`, uma classe com o mesmo nome em `css/itens.css` e o desenho em `img/itens/`. Para um retrato, moldura, cadeira ou acessório, bastam a linha na tabela e o desenho no arquivo dele.
+
+**Foto da pessoa:** dá para usar a própria foto no lugar do retrato. Ela é recortada e diminuída no aparelho, o que também apaga os dados escondidos no arquivo, como o lugar onde foi tirada. A pessoa escolhe quem vê:
+
+- **Só eu:** fica no navegador (`localStorage`) e nunca é enviada. Os outros veem o retrato;
+- **Todos na mesa:** vai para a tabela `espadilha_fotos` e aparece só para quem está na mesma mesa online. Voltar para o retrato apaga a foto do banco.
+
+Tocar na foto de alguém na mesa abre a opção de denunciar. Quem denuncia deixa de ver as fotos daquela pessoa, e com três denúncias de pessoas diferentes a foto é apagada e a pessoa não pode mostrar outra. Para liberar alguém denunciado sem motivo, rode no SQL Editor, trocando `ID`:
+
+```sql
+delete from espadilha_denuncias where dono = 'ID';
+update espadilha_fotos set bloqueada = false where user_id = 'ID';
+```
 
 ## Banco e mercado
 
@@ -173,6 +185,8 @@ js/icones.js        ícones do menu
 js/crupie.js        o dealer e a entrega das cartas
 js/cadeiras.js      as cadeiras e a placa da vez
 js/retratos.js      retratos, molduras, desenhos das cadeiras e a foto da pessoa
+js/acessorios.js    chapéus, óculos e o que vai no pescoço do retrato
+js/mao-poker.js     no poker, a placa com a sua mão, as cartas acesas e a lista de mãos
 js/tracos.js        naipes e estrela usados nos desenhos
 supabase/banco.sql  tabelas, segurança e funções da carteira
 supabase/mesas.sql  tabelas e funções das mesas online

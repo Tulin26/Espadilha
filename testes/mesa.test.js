@@ -216,3 +216,41 @@ test('atender: clique repetido vale uma vez e, se a mesa mudou, tenta de novo', 
   assert.equal(depois.partida.cartas[0].length, 2);
   assert.equal((await atender(banco, ana, { acao: 'sair' })).visao, null);
 });
+
+test('no poker só com gente, nenhuma ficha some nem aparece, mesmo com alguém largando a mesa', () => {
+  const nomes = ['ana', 'bia', 'caio', 'davi'];
+  for (let vez = 0; vez < 400; vez++) {
+    const { mesa, ctx, carteira, salvar } = montar({ jogo: 'poker', lugares: 4, aposta: 20, robos: false }, nomes);
+    for (const nome of nomes) marcarPronto(mesa, ctx, nome, true);
+    while (mesa.fase === 'jogando') {
+      if (Math.random() < 0.08 && mesa.pessoas.length > 1) sair(mesa, ctx, mesa.pessoas[Math.floor(Math.random() * mesa.pessoas.length)].id);
+      else {
+        const daVez = mesa.pessoas.find((pessoa) => visaoDe(mesa, pessoa.id).partida.minhaVez);
+        jogar(mesa, ctx, daVez.id, jogadaQualquer(visaoDe(mesa, daVez.id)));
+      }
+      salvar();
+    }
+    assert.equal(nomes.reduce((soma, nome) => soma + carteira[nome], 0), 4000);
+  }
+});
+
+test('quem aposta e larga a mesa antes de alguém pagar perde só o que os outros cobriram', () => {
+  const { mesa, ctx, carteira, salvar } = montar({ jogo: 'poker', lugares: 3, aposta: 20, robos: false }, ['ana', 'bia', 'caio']);
+  for (const nome of ['ana', 'bia', 'caio']) marcarPronto(mesa, ctx, nome, true);
+  const daVez = mesa.pessoas.find((pessoa) => visaoDe(mesa, pessoa.id).partida.minhaVez).id;
+  jogar(mesa, ctx, daVez, { tipo: 'aumentar', valor: 500 });
+  sair(mesa, ctx, daVez);
+  salvar();
+  assert.equal(carteira[daVez], 980);
+});
+
+test('quem ganha o pote sem ter posto nada também recebe', () => {
+  const nomes = ['ana', 'bia', 'caio'];
+  const { mesa, ctx, carteira, salvar } = montar({ jogo: 'poker', lugares: 3, aposta: 20, robos: false }, nomes);
+  for (const nome of nomes) marcarPronto(mesa, ctx, nome, true);
+  const daVez = mesa.pessoas.find((pessoa) => visaoDe(mesa, pessoa.id).partida.minhaVez).id; // o botão, que não pôs blind
+  for (const nome of nomes) if (nome !== daVez) sair(mesa, ctx, nome);
+  salvar();
+  assert.equal(mesa.fase, 'espera');
+  assert.equal(carteira[daVez], 1030);
+});

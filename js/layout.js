@@ -1,6 +1,6 @@
 // Partes que se repetem em todas as páginas: menu lateral, topo, menu do celular e rodapé.
 import { gravar, ler } from './armazenamento.js';
-import { carregarCarteira } from './banco.js';
+import { carregarCarteira, lerMinhaFoto } from './banco.js';
 import { meuVisual } from './cadeiras.js';
 import { sair, usuarioAtual } from './contas.js';
 import { JOGOS, LOGO } from './desenhos.js';
@@ -48,11 +48,29 @@ function mostrarNivel({ nivel, passe, conquistas = 0 }) {
   prontasAntes = conquistas;
 }
 
+function esquecerFoto() {
+  gravar('foto', null);
+  gravar('foto-na-mesa', false);
+}
+
+/** Traz para este aparelho a foto que a pessoa já mostra nas mesas. */
+async function buscarMinhaFoto() {
+  try {
+    const foto = await lerMinhaFoto();
+    if (!foto) return;
+    gravar('foto', foto);
+    gravar('foto-na-mesa', true);
+    window.dispatchEvent(new Event('rosto'));
+  } catch (erro) {
+    console.error(erro); // sem ela, aparece o retrato
+  }
+}
+
 /** O retrato no topo. Só redesenha quando a pessoa troca alguma coisa. */
 function mostrarRosto() {
   const lugar = achar('.meu-rosto');
   const visual = meuVisual();
-  const chave = JSON.stringify([visual.retrato, visual.moldura, visual.foto]);
+  const chave = JSON.stringify([visual.retrato, visual.moldura, visual.cabeca, visual.rosto, visual.pescoco, visual.foto]);
   if (!lugar || lugar.dataset.chave === chave) return;
   lugar.dataset.chave = chave;
   lugar.replaceChildren(rosto(visual));
@@ -69,8 +87,9 @@ export async function montarPagina({ exigeLogin = false } = {}) {
   try {
     usuario = await usuarioAtual();
     if (usuario && ler('dono') !== usuario.email) { // outra conta neste aparelho não vê a foto da anterior
-      gravar('foto', null);
+      esquecerFoto();
       gravar('dono', usuario.email);
+      buscarMinhaFoto();
     }
   } catch (erro) {
     avisar(erro.message);
@@ -213,7 +232,8 @@ function rodape() {
 }
 
 export async function sairDaConta() {
-  gravar('foto', null); // a foto é de quem estava usando, e outra pessoa pode entrar neste aparelho
+  esquecerFoto(); // a foto é de quem estava usando, e outra pessoa pode entrar neste aparelho
+  gravar('dono', null);
   await sair();
   location.href = 'index.html';
 }

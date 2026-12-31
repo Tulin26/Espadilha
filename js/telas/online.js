@@ -1,14 +1,15 @@
 // Mesas online: o saguão (lista e criação de mesas) e a moldura da mesa.
 // O desenho de cada jogo fica em online-jogos.js. As regras rodam no servidor (js/regras/mesa.js).
-import { carregarCarteira } from '../banco.js';
+import { carregarCarteira, denunciarFoto } from '../banco.js';
 import { entregar } from '../crupie.js';
 import { JOGOS } from '../desenhos.js';
 import { icone } from '../icones.js';
 import { montarPagina } from '../layout.js';
 import { lerMesasAbertas, lerMinhaMesa, lerRostos, pedirNaMesa } from '../mesas.js';
-import { achar, avisar, criar, emFichas, enquadrarMesa, esperar } from '../util.js';
 import { OPCOES } from '../regras/mesa.js';
 import { patenteDoNivel } from '../regras/nivel.js';
+import { rosto } from '../retratos.js';
+import { achar, avisar, criar, emFichas, enquadrarMesa, esperar } from '../util.js';
 import { desenharAcoes, desenharMinhasCartas, desenharPalco, guardarRostos, textoDaMesa } from './online-jogos.js';
 
 const INTERVALO_DA_MESA = 1200; // de quanto em quanto tempo pergunta se algo mudou
@@ -56,6 +57,7 @@ async function iniciar() {
   achar('#pronto').addEventListener('click', () => pedir({ acao: 'pronto', pronto: !euNaMesa().pronto }));
   achar('#sair-mesa').addEventListener('click', sairDaMesa);
   achar('#convidar').addEventListener('click', copiarConvite);
+  window.addEventListener('ver-foto', abrirFoto);
 
   desenharSaguao();
   setInterval(desenharTempo, 250);
@@ -141,7 +143,7 @@ function receber(resposta) {
   buscarRostos();
 }
 
-/** Busca o retrato, a moldura e a cadeira de todos, só quando muda quem está sentado. */
+/** Busca o visual e a foto de todos, só quando muda quem está sentado. */
 async function buscarRostos() {
   const agoraSentados = `${codigo} ${visao.pessoas.map((p) => `${p.lugar}-${p.nome}`).join(' ')}`;
   if (agoraSentados === sentados) return;
@@ -152,6 +154,35 @@ async function buscarRostos() {
   } catch (erro) {
     console.error(erro); // sem os rostos, cada lugar fica com um retrato padrão
   }
+}
+
+/** Foto de outra pessoa da mesa, maior, com a opção de denunciar. */
+function abrirFoto({ detail: { nome, lugar, visual } }) {
+  const erro = criar('p', { classe: 'erro', role: 'alert' });
+  const denunciar = criar('button', { classe: 'botao botao-tomate', type: 'button', texto: 'Denunciar e esconder', onclick: async () => {
+    denunciar.disabled = true;
+    try {
+      // A pessoa pode ter saído e outra sentado no lugar dela enquanto a janela estava aberta.
+      if (visao?.pessoas.find((p) => p.lugar === lugar)?.nome !== nome) throw new Error('Esta pessoa já saiu da mesa.');
+      guardarRostos(await denunciarFoto(lugar));
+      janela.close();
+      if (visao) desenharMesa();
+      avisar(`Você não vê mais as fotos de ${nome}. Obrigado por avisar.`);
+    } catch (falha) {
+      erro.textContent = falha.message;
+      denunciar.disabled = false;
+    }
+  } });
+  const janela = criar('dialog', { classe: 'janela quem-ve', 'aria-labelledby': 'foto-titulo' },
+    criar('button', { classe: 'janela-fechar', type: 'button', texto: '×', 'aria-label': 'Fechar', onclick: () => janela.close() }),
+    criar('h2', { id: 'foto-titulo', texto: nome }),
+    rosto(visual),
+    criar('p', { texto: 'A foto tem nudez, ofensa ou é de outra pessoa? Denuncie: ela some para você na hora e, com três denúncias, some para todos.' }),
+    erro,
+    criar('div', { classe: 'acoes' }, criar('button', { classe: 'botao botao-claro', type: 'button', texto: 'Voltar', onclick: () => janela.close() }), denunciar));
+  janela.addEventListener('close', () => janela.remove());
+  document.body.append(janela);
+  janela.showModal();
 }
 
 /** O nível vem do banco a cada pergunta, mesmo quando a mesa não mudou. */

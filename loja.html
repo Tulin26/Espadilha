@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Loja | Espadilha</title>
-  <meta name="description" content="Retratos, molduras, cadeiras, versos de carta, toalhas e aviões, comprados com fichas e contos de mentira.">
+  <meta name="description" content="Retratos, acessórios, molduras, cadeiras, versos de carta, toalhas e aviões, comprados com fichas e contos de mentira.">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0d0f30">
   <link rel="icon" href="img/espadilha.svg">
@@ -29,7 +29,7 @@
       <div class="vitrine" id="vitrine"></div>
       <div class="seu-lugar-texto">
         <h2>Seu lugar na mesa</h2>
-        <p>Quer aparecer com a sua foto? Ela fica só neste aparelho e só você vê. Nas mesas online, os outros veem o retrato que você escolher aqui.</p>
+        <p id="texto-foto"></p>
         <div class="seu-lugar-botoes">
           <label class="botao" for="foto">Usar minha foto</label>
           <input id="foto" type="file" accept="image/*">
@@ -41,6 +41,11 @@
         <div><dt>Contos na mão</dt><dd id="bolso-contos"></dd></div>
         <a href="banco.html">Trocar fichas por contos</a>
       </dl>
+    </section>
+    <section class="provador" aria-labelledby="provador-titulo">
+      <h2 id="provador-titulo">Monte seu personagem</h2>
+      <p id="aviso-foto" hidden>Você está usando sua foto. Os acessórios aparecem só no retrato.</p>
+      <div id="guarda-roupa"></div>
     </section>
     <nav class="corredor" id="corredor" aria-label="Prateleiras"></nav>
     <div id="prateleiras" class="loja-prateleiras"></div>
