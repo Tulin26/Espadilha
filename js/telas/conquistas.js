@@ -4,6 +4,7 @@ import { amostraDoItem } from '../desenhos.js';
 import { mostrarPremios } from '../festa.js';
 import { icone } from '../icones.js';
 import { montarPagina } from '../layout.js';
+import { montarMissoes } from '../missoes.js';
 import { achar, avisar, criar, emContos, fichas } from '../util.js';
 
 const GRUPOS = [
@@ -47,7 +48,7 @@ function cartao(conquista) {
 
 /** Pega uma ou todas e mostra a janela com a soma. */
 async function pegar(quais) {
-  for (const botao of document.querySelectorAll('.conquistas .botao')) botao.disabled = true;
+  for (const botao of document.querySelectorAll('.grupos .botao, #pegar-tudo')) botao.disabled = true;
   try {
     await pegarConquista(quais.length === 1 ? quais[0].id : null);
     const somar = (campo) => quais.reduce((soma, conquista) => soma + conquista[campo], 0);
@@ -63,6 +64,7 @@ async function pegar(quais) {
 }
 
 if (await montarPagina({ exigeLogin: true })) {
+  montarMissoes(achar('#missoes')).catch((erro) => avisar(erro.message));
   try {
     conquistas = await lerConquistas();
     achar('#pegar-tudo').addEventListener('click', () => pegar(conquistas.filter(estaPronta)));

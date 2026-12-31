@@ -4,17 +4,18 @@ import { carregarCarteira, lerMinhaFoto } from './banco.js';
 import { meuVisual } from './cadeiras.js';
 import { sair, usuarioAtual } from './contas.js';
 import { JOGOS, LOGO } from './desenhos.js';
-import { avisarConquista, cartaDoNivel, mostrarXpGanho, subirDeNivel } from './festa.js';
+import { avisarPronta, cartaDoNivel, mostrarXpGanho, subirDeNivel } from './festa.js';
 import { icone } from './icones.js';
 import './instalar.js'; // deixa o site pronto para virar aplicativo
 import { montarPresente } from './presente.js';
 import { rosto } from './retratos.js';
+import { botaoDeSom } from './som.js';
 import { achar, avisar, contarAte, criar, fichas } from './util.js';
 
 // Páginas irmãs: aparecem como abas no alto uma da outra.
 const ABAS = [
   { 'carteira': 'Fichas', 'banco': 'Banco' },
-  { 'passe': 'Nível e passe', 'conquistas': 'Conquistas' },
+  { 'passe': 'Nível e passe', 'conquistas': 'Missões e conquistas' },
 ];
 
 /** Liga os itens da loja: as classes vão para o <body>, e css/itens.css faz o resto. Retrato, moldura e cadeira são desenhados na hora. */
@@ -25,10 +26,10 @@ function vestir(visual) {
 vestir(ler('visual', {}));
 
 let nivelAntes = null;
-let prontasAntes = null;
+let prontasAntes = null; // { missoes, conquistas } que esperavam para ser pegas
 
 /** Atualiza o nível no topo, comemora quando ele sobe e marca o link do passe se há prêmio para pegar. */
-function mostrarNivel({ nivel, passe, conquistas = 0 }) {
+function mostrarNivel({ nivel, passe, conquistas = 0, missoes = 0 }) {
   if (nivel.xp !== nivelAntes?.xp) {
     const lugar = achar('.nivel-topo');
     lugar.setAttribute('aria-label', `Nível ${nivel.numero}, ${fichas(nivel.xp - nivel.de)} de ${fichas(nivel.ate - nivel.de)} XP`);
@@ -40,12 +41,15 @@ function mostrarNivel({ nivel, passe, conquistas = 0 }) {
   nivelAntes = nivel;
   const temPremio = passe.etapa > passe.pego || nivel.fichas > 0;
   for (const atalho of document.querySelectorAll('nav a[href="passe.html"], .nivel-topo')) {
-    // No menu do celular, "Prêmios" vale para o passe e para as conquistas.
-    atalho.classList.toggle('tem-novidade', temPremio || (conquistas > 0 && atalho.closest('.celular') !== null));
+    // No menu do celular, "Prêmios" vale para o passe, as missões e as conquistas.
+    atalho.classList.toggle('tem-novidade', temPremio || (conquistas + missoes > 0 && atalho.closest('.celular') !== null));
   }
-  for (const atalho of document.querySelectorAll('a[href="conquistas.html"]:not(.conquista-pronta)')) atalho.classList.toggle('tem-novidade', conquistas > 0);
-  if (prontasAntes !== null && conquistas > prontasAntes && document.body.dataset.pagina !== 'conquistas') avisarConquista();
-  prontasAntes = conquistas;
+  for (const atalho of document.querySelectorAll('a[href="conquistas.html"]:not(.conquista-pronta)')) atalho.classList.toggle('tem-novidade', conquistas + missoes > 0);
+  if (prontasAntes && document.body.dataset.pagina !== 'conquistas') {
+    if (missoes > prontasAntes.missoes) avisarPronta('Missão completa!');
+    else if (conquistas > prontasAntes.conquistas) avisarPronta('Conquista completa!');
+  }
+  prontasAntes = { missoes, conquistas };
 }
 
 function esquecerFoto() {
@@ -114,6 +118,7 @@ export async function montarPagina({ exigeLogin = false } = {}) {
     topo(pagina, usuario),
   );
   document.body.append(rodape(), menuDoCelular(pagina, usuario));
+  for (const cabeca of document.querySelectorAll('.jogo-cabeca')) cabeca.append(botaoDeSom());
   if (!usuario) return null;
   mostrarRosto();
   const irmas = ABAS.find((grupo) => pagina in grupo);
@@ -157,7 +162,7 @@ function menuLateral(pagina, usuario) {
       link('carteira.html', `${icone('carteira')}Carteira`, pagina === 'carteira'),
       link('banco.html', `${icone('banco')}Banco`, pagina === 'banco'),
       link('passe.html', `${icone('passe')}Nível e passe`, pagina === 'passe'),
-      link('conquistas.html', `${icone('conquistas')}Conquistas`, pagina === 'conquistas'),
+      link('conquistas.html', `${icone('conquistas')}Missões`, pagina === 'conquistas'),
       link('loja.html', `${icone('loja')}Loja`, pagina === 'loja'),
       criar('button', { classe: 'menu-item', type: 'button', html: `${icone('sair')}Sair`, onclick: sairDaConta }),
     );
@@ -224,11 +229,13 @@ function menuDoCelular(pagina, usuario) {
 }
 
 function rodape() {
-  return criar('footer', { classe: 'rodape', html: `
+  const pe = criar('footer', { classe: 'rodape', html: `
     <span class="maiores">18+</span>
     <p><strong>Isto é um simulador de estudo.</strong> As fichas são fictícias, não valem dinheiro e não podem ser compradas,
     sacadas ou trocadas por prêmios. Os contos do banco e as ações do mercado também são de mentira, e na loja tudo só muda o visual. O site não tem ligação com nenhuma casa de apostas.
     Se o jogo virou problema para você ou alguém próximo, procure o CAPS da sua cidade ou ligue 188 (CVV).</p>` });
+  pe.append(botaoDeSom());
+  return pe;
 }
 
 export async function sairDaConta() {

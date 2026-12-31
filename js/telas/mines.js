@@ -1,10 +1,12 @@
 // Tela do Mines. As regras ficam em js/regras/mines.js.
 import { apostar, pagar } from '../banco.js';
 import { BOMBA, GEMA } from '../desenhos.js';
+import { festejarRodada } from '../festa.js';
 import { montarPagina } from '../layout.js';
 import { montarAposta, mostrarUltimas } from '../painel-aposta.js';
 import { TOTAL_DE_CASAS, abrirCasa, chanceDaProxima, multiplicador, novaRodada, pagamento, retirar } from '../regras/mines.js';
 import { arredondar } from '../regras/carteira.js';
+import { tocar } from '../som.js';
 import { achar, avisarAoSair, criar, emFichas, enquadrarMesa, vezes } from '../util.js';
 
 let rodada = null; // null antes da primeira aposta
@@ -43,6 +45,7 @@ function iniciar() {
       salvando = false;
       desenhar();
     }
+    tocar('ficha');
     rodada = novaRodada(Number(minas.value));
     dizer('Escolha uma casa.');
     desenhar();
@@ -57,6 +60,7 @@ function iniciar() {
       return;
     }
     rodada = depois;
+    tocar('gema', { tom: 1.06 ** Math.min(rodada.abertas.length, 16) }); // cada casa segura soa mais aguda
     dizer(`Casa segura. Retirando agora, você recebe ${emFichas(premio())}.`);
     desenhar();
   }
@@ -65,6 +69,8 @@ function iniciar() {
     if (final.situacao === 'jogando') return;
     rodada = final;
     salvando = true;
+    if (final.situacao === 'explodiu') tocar('mina');
+    else festejarRodada(aposta.valor, premio());
     if (final.situacao === 'explodiu') dizer(`Era uma mina. Você perdeu ${emFichas(aposta.valor)}.`, 'perdeu');
     else dizer(`Você retirou ${emFichas(premio())} em ${vezes(pagamento(final))}.`, 'ganhou');
     desenhar();

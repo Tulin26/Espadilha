@@ -2,10 +2,12 @@
 import { gravar, ler } from '../armazenamento.js';
 import { apostar, pagar } from '../banco.js';
 import { AVIAO } from '../desenhos.js';
+import { festejarRodada } from '../festa.js';
 import { montarPagina } from '../layout.js';
 import { montarAposta, mostrarUltimas } from '../painel-aposta.js';
 import { ALVO_MINIMO, conferirVoo, erroDoAlvo, multiplicadorNoTempo, sortearPonto } from '../regras/aviaozinho.js';
 import { arredondar } from '../regras/carteira.js';
+import { tocar } from '../som.js';
 import { achar, avisarAoSair, criar, emFichas, enquadrarMesa, esperar, vezes } from '../util.js';
 
 const VOOS_GUARDADOS = 14;
@@ -49,6 +51,7 @@ function iniciar() {
     salvando = false;
     voo = { id, valor, ponto: sortearPonto(), alvo: alvo && arredondar(alvo), inicio: performance.now() };
 
+    tocar('decolou');
     botao.classList.add('botao-menta');
     dentro.classList.remove('foi-embora');
     achar('#palco').classList.add('voando');
@@ -94,6 +97,7 @@ function iniciar() {
     const premio = situacao === 'retirou' ? arredondar(valor * multiplicador) : 0;
     gravar('voos', [ponto, ...ler('voos', [])].slice(0, VOOS_GUARDADOS));
 
+    festejarRodada(valor, premio);
     achar('#numero').textContent = vezes(multiplicador);
     if (situacao === 'retirou') {
       dizer(`Você retirou ${emFichas(premio)}. O avião iria até ${vezes(ponto)}.`, 'ganhou');

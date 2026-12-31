@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Caça-níquel | Espadilha</title>
+  <meta name="description" content="Caça-níquel com fichas fictícias: junte três figuras iguais na linha.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0d0f30">
+  <link rel="icon" href="img/espadilha.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/app/icone-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/itens.css">
+  <link rel="stylesheet" href="css/festa.css">
+  <link rel="stylesheet" href="css/jogos.css">
+  <link rel="stylesheet" href="css/celular.css">
+</head>
+<body data-pagina="niquel">
+  <main id="conteudo" class="jogo">
+    <header class="jogo-cabeca">
+      <h1>Caça-níquel</h1>
+      <details class="ajuda">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Escolha a aposta e toque em Girar. A aposta vale para as cinco linhas: as três deitadas e as duas inclinadas.</li>
+          <li>Três figuras iguais numa linha multiplicam a aposta inteira. Se mais de uma linha premiar, os prêmios se somam.</li>
+          <li>O zap completa qualquer figura. Três zaps pagam 50 vezes.</li>
+          <li>As figuras são sorteadas antes de as colunas girarem, e um giro não muda a chance do próximo.</li>
+          <li>Em média, voltam 97 de cada 100 fichas apostadas.</li>
+        </ul>
+      </details>
+    </header>
+
+    <section class="painel" aria-label="Aposta">
+      <div id="aposta-espaco"></div>
+      <button class="botao botao-largo" type="button" id="principal">Girar</button>
+    </section>
+
+    <section class="palco palco-niquel" aria-label="Máquina">
+      <p class="recado" id="recado" role="status"></p>
+      <div class="maquina" id="maquina"></div>
+      <ul class="premios-do-niquel" id="premios" aria-label="Quanto paga cada figura, com três iguais"></ul>
+    </section>
+
+    <section class="ultimas-caixa"><h2>Suas últimas rodadas</h2><ul class="ultimas" id="ultimas"></ul></section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+  <script type="module" src="js/telas/niquel.js"></script>
+</body>
+</html>

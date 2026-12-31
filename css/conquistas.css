@@ -1,8 +1,8 @@
 /* Página das conquistas: quatro grupos, com as prontas em ouro. */
 .conquistas { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 26px; width: 100%; max-width: 1180px; margin-inline: auto; padding: clamp(16px, 3vw, 36px); }
-.conquistas header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 24px; }
+.conquistas-cabeca { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 24px; }
 .conquistas h1 { margin-bottom: 8px; font-size: clamp(2.2rem, 4vw, 3rem); }
-.conquistas header p { color: var(--texto-suave); }
+.conquistas-cabeca p { color: var(--texto-suave); }
 .grupos { display: grid; gap: 34px; }
 .grupos h2 { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 1.6rem; }
 .grupos ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }

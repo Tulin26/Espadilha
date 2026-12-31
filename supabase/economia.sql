@@ -12,6 +12,7 @@ alter table public.espadilha_perfis
   add column guardado_em timestamptz,                                      -- começo da hora que está correndo no cofre: ele paga 1 hora depois
   add column contado_em  timestamptz,                                      -- até que momento dessa hora o rendimento já foi contado
   add column rendido     numeric not null default 0,                       -- o que já foi contado nessa hora e ainda não caiu
+  add column cofre_nivel integer not null default 1 check (cofre_nivel between 1 and 9), -- cada nível faz mais contos renderem
   add column taxa_cofre  numeric not null default 1 check (taxa_cofre between 1 and 3), -- quanto o cofre paga, em % por hora
   add column dividendos_em timestamptz not null default date_trunc('hour', now()); -- última hora cheia em que as ações já pagaram
 
@@ -111,6 +112,7 @@ insert into public.espadilha_conquistas (id, ordem, grupo, nome, texto, chave, m
   ('vinte-um',   13, 'jogos',  'Conta de cabeça',     'Ganhe 10 rodadas de Blackjack',           'vitorias-blackjack',  10,  60,  40),
   ('blefe',      14, 'jogos',  'Cara de paisagem',    'Ganhe 10 mãos de Poker',                  'vitorias-poker',      10,  80,  60),
   ('truqueiro',  15, 'jogos',  'Truqueiro',           'Ganhe 5 partidas de Truco',               'vitorias-truco',      5,   80,  60),
+  ('girador',    27, 'jogos',  'Três iguais',         'Ganhe 10 giros no Caça-níquel',           'vitorias-niquel',     10,  40,  30),
   ('zapeiro',    16, 'jogos',  'Dono do zap',         'Ganhe 25 partidas de Truco',              'vitorias-truco',      25,  250, 250),
   ('mesa-cheia', 17, 'online', 'Mesa de amigos',      'Termine uma rodada em uma mesa online',   'rodadas-online',      1,   40,  30),
   ('rei-online', 18, 'online', 'Ninguém me segura',   'Ganhe 15 rodadas em mesas online',        'vitorias-online',     15,  200, 200),
@@ -128,6 +130,51 @@ create table public.espadilha_conquistas_pegas (
   conquista text not null references public.espadilha_conquistas(id),
   pego_em   timestamptz not null default now(),
   primary key (user_id, conquista)
+);
+
+-- ---------- Missões do dia ----------
+-- Todo dia aparecem três missões, uma de cada grupo, iguais para todo mundo. O grupo 'bonus' é o prêmio de quem completa as três.
+-- As contagens de hoje ficam à parte das outras, que somam desde o começo. "dia" diz a que dia o valor se refere.
+create table public.espadilha_contagens_do_dia (
+  user_id uuid not null references public.espadilha_perfis(user_id) on delete cascade,
+  chave   text not null,
+  dia     date not null,
+  valor   numeric not null,
+  primary key (user_id, chave)
+);
+create table public.espadilha_missoes (
+  id     text primary key,
+  grupo  text not null check (grupo in ('salao', 'jogo', 'banco', 'bonus')),
+  ordem  integer not null, -- os dias passam por esta ordem e depois recomeçam
+  texto  text not null,
+  chave  text not null, -- qual contagem ela olha
+  meta   numeric not null,
+  xp     integer not null,
+  contos numeric not null,
+  pagina text, -- para onde o botão leva
+  unique (grupo, ordem)
+);
+insert into public.espadilha_missoes (id, grupo, ordem, texto, chave, meta, xp, contos, pagina) values
+  ('salao-5',      'salao', 0, 'Termine 5 rodadas de qualquer jogo',    'rodadas',             5,  15, 15, 'index.html#jogos'),
+  ('salao-vence',  'salao', 1, 'Ganhe 3 rodadas de qualquer jogo',      'vitorias',            3,  20, 20, 'index.html#jogos'),
+  ('salao-10',     'salao', 2, 'Termine 10 rodadas de qualquer jogo',   'rodadas',             10, 25, 25, 'index.html#jogos'),
+  ('jogo-niquel',  'jogo',  0, 'Gire o Caça-níquel 10 vezes',           'rodadas-niquel',      10, 20, 20, 'niquel.html'),
+  ('jogo-truco',   'jogo',  1, 'Ganhe 1 partida de Truco',              'vitorias-truco',      1,  30, 40, 'truco.html'),
+  ('jogo-mines',   'jogo',  2, 'Ganhe 2 rodadas de Mines',              'vitorias-mines',      2,  20, 25, 'mines.html'),
+  ('jogo-poker',   'jogo',  3, 'Ganhe 2 mãos de Poker',                 'vitorias-poker',      2,  30, 35, 'poker.html'),
+  ('jogo-voo',     'jogo',  4, 'Ganhe 2 voos no Aviãozinho',            'vitorias-aviaozinho', 2,  20, 25, 'aviaozinho.html'),
+  ('jogo-21',      'jogo',  5, 'Ganhe 2 rodadas de Blackjack',          'vitorias-blackjack',  2,  20, 25, 'blackjack.html'),
+  ('banco-cofre',  'banco', 0, 'Guarde 10 contos ou mais no cofre',     'depositos',           1,  15, 20, 'banco.html#cofre'),
+  ('banco-online', 'banco', 1, 'Termine 1 rodada em uma mesa online',   'rodadas-online',      1,  25, 30, 'online.html'),
+  ('banco-acao',   'banco', 2, 'Compre ações de qualquer empresa',      'compras-de-acoes',    1,  15, 20, 'banco.html#acoes'),
+  ('banco-palpite', 'banco', 3, 'Acerte 1 palpite no mercado',           'palpites-certos',     1,  20, 25, 'banco.html#acoes'),
+  ('todas',        'bonus', 0, 'Pegue o prêmio das 3 missões de hoje',  'missoes',             3,  30, 40, null);
+
+create table public.espadilha_missoes_pegas (
+  user_id uuid not null references public.espadilha_perfis(user_id) on delete cascade,
+  dia     date not null,
+  missao  text not null references public.espadilha_missoes(id),
+  primary key (user_id, dia, missao)
 );
 
 -- ---------- Itens novos da loja ----------
@@ -213,6 +260,10 @@ alter table public.espadilha_palpites         enable row level security;
 alter table public.espadilha_contagens        enable row level security;
 alter table public.espadilha_conquistas       enable row level security;
 alter table public.espadilha_conquistas_pegas enable row level security;
+alter table public.espadilha_contagens_do_dia enable row level security;
+alter table public.espadilha_missoes          enable row level security;
+alter table public.espadilha_missoes_pegas    enable row level security;
+revoke all on public.espadilha_contagens_do_dia, public.espadilha_missoes, public.espadilha_missoes_pegas from anon, authenticated;
 alter table public.espadilha_fotos            enable row level security;
 alter table public.espadilha_denuncias        enable row level security;
 revoke all on public.espadilha_fotos, public.espadilha_denuncias from anon, authenticated;
@@ -221,11 +272,14 @@ revoke all on public.espadilha_extrato, public.espadilha_acoes, public.espadilha
   from anon, authenticated;
 
 -- ---------- Contagens ----------
+-- Soma no total de sempre e no de hoje.
 create function public.espadilha_contar(p_user uuid, p_chave text, p_quanto numeric default 1) returns void
 language sql set search_path = ''
 as $$
   insert into public.espadilha_contagens as c (user_id, chave, valor) values (p_user, p_chave, p_quanto)
   on conflict (user_id, chave) do update set valor = c.valor + excluded.valor;
+  insert into public.espadilha_contagens_do_dia as c (user_id, chave, dia, valor) values (p_user, p_chave, public.espadilha_hoje(), p_quanto)
+  on conflict (user_id, chave) do update set dia = excluded.dia, valor = excluded.valor + case when c.dia = excluded.dia then c.valor else 0 end;
 $$;
 
 -- Guarda só o maior valor já visto.
@@ -244,9 +298,11 @@ declare
   seguidas numeric;
 begin
   perform public.espadilha_contar(new.user_id, 'rodadas');
+  perform public.espadilha_contar(new.user_id, 'rodadas-' || new.jogo);
   if new.online then perform public.espadilha_contar(new.user_id, 'rodadas-online'); end if;
 
   if new.retorno > new.apostado then
+    perform public.espadilha_contar(new.user_id, 'vitorias');
     perform public.espadilha_contar(new.user_id, 'vitorias-' || new.jogo);
     if new.online then perform public.espadilha_contar(new.user_id, 'vitorias-online'); end if;
     perform public.espadilha_contar(new.user_id, 'sequencia');
@@ -355,6 +411,80 @@ begin
     perform public.espadilha_anotar(null, eu, case when cardinality(novas) = 1
       then 'Conquista: ' || (select nome from public.espadilha_conquistas where id = novas[1])
       else cardinality(novas) || ' conquistas' end, ganho_contos);
+  end if;
+  return public.espadilha_carteira();
+end $$;
+
+-- ---------- Missões ----------
+-- As missões de um dia: em cada grupo, uma por dia, na ordem da tabela.
+create function public.espadilha_missoes_de(p_dia date) returns setof public.espadilha_missoes
+language sql stable set search_path = ''
+as $$
+  select m.* from public.espadilha_missoes m
+  where m.ordem = (p_dia - date '2026-01-01') % (select count(*) from public.espadilha_missoes g where g.grupo = m.grupo);
+$$;
+
+-- Quanto a pessoa já andou hoje em cada missão e se já pegou o prêmio.
+create function public.espadilha_andamento(p_user uuid) returns table (id text, valor numeric, pega boolean)
+language sql stable set search_path = ''
+as $$
+  select m.id,
+    coalesce((select c.valor from public.espadilha_contagens_do_dia c
+      where c.user_id = p_user and c.chave = m.chave and c.dia = public.espadilha_hoje()), 0),
+    exists (select 1 from public.espadilha_missoes_pegas g where g.user_id = p_user and g.dia = public.espadilha_hoje() and g.missao = m.id)
+  from public.espadilha_missoes_de(public.espadilha_hoje()) m;
+$$;
+
+create function public.espadilha_missoes_prontas(p_user uuid) returns integer
+language sql stable set search_path = ''
+as $$
+  select count(*)::integer from public.espadilha_andamento(p_user) a
+  join public.espadilha_missoes m on m.id = a.id where a.valor >= m.meta and not a.pega;
+$$;
+
+-- As missões de hoje e quantos segundos faltam para trocarem, à meia-noite de Brasília.
+create function public.espadilha_missoes_do_dia() returns jsonb
+language sql stable security definer set search_path = ''
+as $$
+  select jsonb_build_object(
+    'acaba_em', extract(epoch from ((public.espadilha_hoje() + 1)::timestamp at time zone 'America/Sao_Paulo') - now())::integer,
+    'lista', (
+      select jsonb_agg(jsonb_build_object(
+        'id', m.id, 'grupo', m.grupo, 'texto', m.texto, 'meta', m.meta, 'xp', m.xp, 'contos', m.contos, 'pagina', m.pagina,
+        'valor', least(a.valor, m.meta), 'pega', a.pega
+      ) order by array_position(array['salao', 'jogo', 'banco', 'bonus'], m.grupo))
+      from public.espadilha_missoes m join public.espadilha_andamento(auth.uid()) a on a.id = m.id
+    )
+  );
+$$;
+
+-- Entrega o prêmio de uma missão de hoje. Repetir o pedido não dá nada a mais.
+create function public.espadilha_pegar_missao(p_missao text) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  eu uuid := auth.uid();
+  hoje date := public.espadilha_hoje();
+  mes date := public.espadilha_mes();
+  missao public.espadilha_missoes;
+begin
+  perform 1 from public.espadilha_perfis where user_id = eu for update;
+  if not found then raise exception 'Entre na sua conta para jogar.'; end if;
+
+  select m.* into missao from public.espadilha_missoes m join public.espadilha_andamento(eu) a on a.id = m.id
+    where m.id = p_missao and a.valor >= m.meta and not a.pega;
+  if missao.id is not null then
+    delete from public.espadilha_missoes_pegas where user_id = eu and dia < hoje; -- só o dia de hoje importa
+    insert into public.espadilha_missoes_pegas (user_id, dia, missao) values (eu, hoje, missao.id);
+    if missao.grupo <> 'bonus' then perform public.espadilha_contar(eu, 'missoes'); end if;
+    update public.espadilha_perfis set
+      dinheiro = least(dinheiro + missao.contos, 999999999999),
+      xp = xp + missao.xp,
+      passe_xp = case when passe_mes = mes then passe_xp else 0 end + missao.xp,
+      passe_pego = case when passe_mes = mes then passe_pego else 0 end,
+      passe_mes = mes
+    where user_id = eu;
+    perform public.espadilha_anotar(null, eu, 'Missão: ' || missao.texto, missao.contos);
   end if;
   return public.espadilha_carteira();
 end $$;
@@ -518,18 +648,35 @@ begin
   );
 end $$;
 
--- Quanto o cofre paga pelas horas que passaram. Cabe qualquer valor, mas só os primeiros 100.000 contos rendem:
--- sem esse limite, os juros sobre juros fariam o número crescer sem fim.
-create function public.espadilha_rendimento(p_guardado numeric, p_taxa numeric, p_horas numeric default 1) returns numeric
+-- Níveis do cofre. Cabe qualquer valor, mas só uma parte rende: sem esse limite, os juros sobre juros fariam o número crescer sem fim.
+-- Ampliar custa contos, e é isso que dá uso para eles.
+create function public.espadilha_limite_do_cofre(p_nivel integer) returns integer
 language sql immutable set search_path = ''
-as $$ select round(least(p_guardado, 100000) * p_taxa / 100 * p_horas, 2) $$;
+as $$ select (array[2000, 3500, 6000, 10000, 16000, 25000, 40000, 60000, 100000])[p_nivel] $$;
 
--- Quanto o cofre paga quando a hora que está correndo acabar: o que já foi contado mais o que falta, com o valor e a taxa de agora.
+-- Preço para chegar em cada nível. Vazio quando o nível não existe.
+create function public.espadilha_custo_do_cofre(p_nivel integer) returns integer
+language sql immutable set search_path = ''
+as $$ select (array[0, 1500, 3500, 7000, 14000, 28000, 50000, 90000, 150000])[p_nivel] $$;
+
+-- Quanto o cofre paga pelas horas que passaram.
+create function public.espadilha_rendimento(p_guardado numeric, p_taxa numeric, p_limite numeric, p_horas numeric default 1) returns numeric
+language sql immutable set search_path = ''
+as $$ select round(least(p_guardado, p_limite) * p_taxa / 100 * p_horas, 2) $$;
+
+-- Quanto o cofre rendeu na hora que está correndo, até um momento: o que já foi contado mais o que passou desde então.
+create function public.espadilha_rendido_ate(p_perfil public.espadilha_perfis, p_momento timestamptz) returns numeric
+language sql immutable set search_path = ''
+as $$
+  select p_perfil.rendido + public.espadilha_rendimento(p_perfil.guardado, p_perfil.taxa_cofre,
+    public.espadilha_limite_do_cofre(p_perfil.cofre_nivel), extract(epoch from p_momento - p_perfil.contado_em) / 3600)
+$$;
+
+-- Quanto o cofre paga quando a hora que está correndo acabar.
 create function public.espadilha_proximo_do_cofre(p_perfil public.espadilha_perfis) returns numeric
 language sql immutable set search_path = ''
 as $$
-  select case when p_perfil.guardado > 0 then p_perfil.rendido + public.espadilha_rendimento(p_perfil.guardado, p_perfil.taxa_cofre,
-    1 - extract(epoch from p_perfil.contado_em - p_perfil.guardado_em) / 3600) else 0 end
+  select case when p_perfil.guardado > 0 then public.espadilha_rendido_ate(p_perfil, p_perfil.guardado_em + interval '1 hour') else 0 end
 $$;
 
 -- Dividendo de uma ação em uma hora, em contos. Arredonda para baixo, mas paga pelo menos 1 centavo.
@@ -624,7 +771,7 @@ begin
     if horas > 0 then
       rendeu := public.espadilha_proximo_do_cofre(perfil); -- a primeira hora pode ter tido depósitos no meio
       for i in 2 .. least(horas, 8760) loop -- o que rendeu fica no cofre e também rende
-        rendeu := rendeu + public.espadilha_rendimento(perfil.guardado + rendeu, perfil.taxa_cofre);
+        rendeu := rendeu + public.espadilha_rendimento(perfil.guardado + rendeu, perfil.taxa_cofre, public.espadilha_limite_do_cofre(perfil.cofre_nivel));
       end loop;
       perfil.guardado_em := perfil.guardado_em + horas * interval '1 hour';
       perfil.contado_em := perfil.guardado_em;
@@ -691,7 +838,12 @@ as $$
     'proximo', extract(epoch from public.espadilha_pregao() + interval '1 minute' - clock_timestamp())::integer, -- segundos até o preço mudar
     'dividendos', public.espadilha_dividendos(f.user_id, clock_timestamp()), -- quanto as ações pagariam agora
     'dividendos_em', extract(epoch from date_trunc('hour', clock_timestamp()) + interval '1 hour' - clock_timestamp())::integer, -- segundos até a hora cheia
+    'cofre', jsonb_build_object( -- "proximo" e "custo" ficam vazios no último nível
+      'nivel', f.cofre_nivel, 'limite', public.espadilha_limite_do_cofre(f.cofre_nivel),
+      'proximo', public.espadilha_limite_do_cofre(f.cofre_nivel + 1), 'custo', public.espadilha_custo_do_cofre(f.cofre_nivel + 1)
+    ),
     'conquistas', public.espadilha_conquistas_prontas(f.user_id),
+    'missoes', public.espadilha_missoes_prontas(f.user_id),
     'acoes', (
       select jsonb_agg(jsonb_build_object(
         'id', a.id, 'nome', a.nome, 'frase', a.frase, 'preco', a.preco,
@@ -773,7 +925,7 @@ begin
 
   -- A contagem da hora continua a mesma. Os minutos que passaram ficam contados com o valor antigo, e os que faltam rendem com o novo:
   -- assim ninguém perde por mexer no meio da hora nem ganha a hora toda guardando no último minuto.
-  novo_rendido := perfil.rendido + public.espadilha_rendimento(perfil.guardado, perfil.taxa_cofre, extract(epoch from agora - perfil.contado_em) / 3600);
+  novo_rendido := case when perfil.guardado > 0 then public.espadilha_rendido_ate(perfil, agora) else 0 end;
   if -valor = perfil.guardado then -- tirou tudo: leva junto o que já rendeu, e a próxima hora começa no próximo depósito
     if novo_rendido > 0 then perform public.espadilha_anotar(null, perfil.user_id, 'O cofre rendeu até agora', novo_rendido); end if;
     perfil.guardado := perfil.guardado + novo_rendido;
@@ -795,6 +947,39 @@ begin
   where user_id = perfil.user_id;
   perform public.espadilha_anotar(p_id, perfil.user_id, case when valor > 0 then 'Guardou no cofre' else 'Tirou do cofre' end, -valor);
   perform public.espadilha_recorde(perfil.user_id, 'guardado', perfil.guardado + valor);
+  if valor >= 10 then perform public.espadilha_contar(perfil.user_id, 'depositos'); end if;
+  return public.espadilha_ver_banco();
+end $$;
+
+-- Sobe o cofre um nível, para mais contos renderem. Gasta primeiro os contos da mão e completa com os do cofre.
+-- Pagar com o cofre não é tirar: a taxa não desce e a contagem da hora continua.
+create function public.espadilha_ampliar_cofre(p_id uuid) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  perfil public.espadilha_perfis := public.espadilha_abrir_banco();
+  agora timestamptz := clock_timestamp();
+  custo numeric := public.espadilha_custo_do_cofre(perfil.cofre_nivel + 1);
+  do_cofre numeric := greatest(custo - perfil.dinheiro, 0);
+  novo_rendido numeric := case when perfil.guardado > 0 then public.espadilha_rendido_ate(perfil, agora) else 0 end;
+begin
+  if public.espadilha_ja_feito(p_id) then return public.espadilha_ver_banco(); end if;
+  if custo is null then raise exception 'O cofre já está no último nível.'; end if;
+  if do_cofre > perfil.guardado then raise exception 'Você não tem contos suficientes para ampliar o cofre.'; end if;
+
+  perfil.guardado := perfil.guardado - do_cofre;
+  if perfil.guardado = 0 then -- gastou tudo: fica o que já tinha rendido nesta hora
+    perfil.guardado := novo_rendido;
+    novo_rendido := 0;
+  end if;
+  update public.espadilha_perfis set
+    dinheiro = dinheiro - (custo - do_cofre),
+    guardado = perfil.guardado,
+    contado_em = agora,
+    rendido = novo_rendido,
+    cofre_nivel = cofre_nivel + 1
+  where user_id = perfil.user_id;
+  perform public.espadilha_anotar(p_id, perfil.user_id, 'Ampliou o cofre para o nível ' || perfil.cofre_nivel + 1, -custo);
   return public.espadilha_ver_banco();
 end $$;
 
@@ -873,18 +1058,22 @@ end $$;
 -- ---------- Quem pode chamar ----------
 revoke execute on function public.espadilha_contar(uuid, text, numeric), public.espadilha_recorde(uuid, text, numeric),
   public.espadilha_contar_aposta(), public.espadilha_contar_dias(), public.espadilha_progresso(uuid), public.espadilha_conquistas_prontas(uuid),
-  public.espadilha_anotar(uuid, uuid, text, numeric), public.espadilha_rendimento(numeric, numeric, numeric), public.espadilha_pregao(),
+  public.espadilha_anotar(uuid, uuid, text, numeric), public.espadilha_rendimento(numeric, numeric, numeric, numeric), public.espadilha_pregao(),
+  public.espadilha_limite_do_cofre(integer), public.espadilha_custo_do_cofre(integer), public.espadilha_rendido_ate(public.espadilha_perfis, timestamptz),
+  public.espadilha_missoes_de(date), public.espadilha_andamento(uuid), public.espadilha_missoes_prontas(uuid),
   public.espadilha_proximo_do_cofre(public.espadilha_perfis),
   public.espadilha_dividendo(numeric, numeric), public.espadilha_dividendos(uuid, timestamptz),
   public.espadilha_mover_precos(), public.espadilha_abrir_banco(), public.espadilha_ja_feito(uuid), public.espadilha_ver_banco()
   from public, anon, authenticated;
 revoke execute on function public.espadilha_loja(), public.espadilha_usar(text), public.espadilha_comprar(text), public.espadilha_rostos(),
   public.espadilha_tirar(text), public.espadilha_minha_foto(), public.espadilha_mostrar_foto(text), public.espadilha_denunciar_foto(integer),
+  public.espadilha_missoes_do_dia(), public.espadilha_pegar_missao(text), public.espadilha_ampliar_cofre(uuid),
   public.espadilha_conquistas(), public.espadilha_pegar_conquista(text), public.espadilha_banco(), public.espadilha_trocar(uuid, integer),
   public.espadilha_guardar(uuid, numeric), public.espadilha_negociar(uuid, text, integer), public.espadilha_palpitar(uuid, text, text, numeric)
   from public, anon;
 grant execute on function public.espadilha_loja(), public.espadilha_usar(text), public.espadilha_comprar(text), public.espadilha_rostos(),
   public.espadilha_tirar(text), public.espadilha_minha_foto(), public.espadilha_mostrar_foto(text), public.espadilha_denunciar_foto(integer),
+  public.espadilha_missoes_do_dia(), public.espadilha_pegar_missao(text), public.espadilha_ampliar_cofre(uuid),
   public.espadilha_conquistas(), public.espadilha_pegar_conquista(text), public.espadilha_banco(), public.espadilha_trocar(uuid, integer),
   public.espadilha_guardar(uuid, numeric), public.espadilha_negociar(uuid, text, integer), public.espadilha_palpitar(uuid, text, text, numeric)
   to authenticated;

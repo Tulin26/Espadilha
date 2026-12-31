@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
-  COFRE, DIVIDENDOS_ATE, FICHAS_POR_CONTO, PALPITE_MAXIMO, PALPITE_PAGA, custoDaCompra, fichasParaTrocar, lucroDaPosicao, pontosDoGrafico, rendePorHora, taxaDepois,
+  COFRE, DIVIDENDOS_ATE, FICHAS_POR_CONTO, NIVEIS_DO_COFRE, PALPITE_MAXIMO, PALPITE_PAGA, custoDaCompra, fichasParaTrocar, lucroDaPosicao, pontosDoGrafico, rendePorHora, taxaDepois,
   valorDaVenda, variacao,
 } from '../js/regras/economia.js';
 
@@ -33,10 +33,20 @@ test('a taxa do cofre sobe 0,1 por depósito, desce 0,1 por retirada e fica entr
   assert.equal(taxaDepois(taxaDepois(1.5, -50, 1), 50, 51), 1.5); // tirar e pôr de novo não adianta
 });
 
-test('o cofre rende por hora só até o limite', () => {
-  assert.equal(rendePorHora(1000, 1.1), 11);
-  assert.equal(rendePorHora(COFRE.rendeAte, 3), 3000);
-  assert.equal(rendePorHora(COFRE.rendeAte * 5, 3), 3000);
+test('o cofre rende por hora só até o limite do nível', () => {
+  assert.equal(rendePorHora(1000, 1.1, 2000), 11);
+  assert.equal(rendePorHora(2000, 3, 2000), 60);
+  assert.equal(rendePorHora(9000, 3, 2000), 60);
+  assert.equal(rendePorHora(9000, 3, 10000), 270);
+});
+
+test('cada nível do cofre rende mais, custa mais e se paga em menos de dez dias na taxa máxima', () => {
+  NIVEIS_DO_COFRE.slice(1).forEach((nivel, i) => {
+    const antes = NIVEIS_DO_COFRE[i];
+    assert.ok(nivel.limite > antes.limite && nivel.custo > antes.custo);
+    const horas = nivel.custo / (rendePorHora(nivel.limite, COFRE.maxima, nivel.limite) - rendePorHora(antes.limite, COFRE.maxima, antes.limite));
+    assert.ok(horas < 240, `${nivel.limite}: ${horas} horas`);
+  });
 });
 
 test('a variação compara o último preço com o primeiro', () => {
@@ -58,17 +68,19 @@ test('os números da tela são os mesmos do banco', () => {
   assert.ok(sql.includes(`valor > ${PALPITE_MAXIMO} then`));
   assert.ok(sql.includes('* 0.99, 2)'));
   assert.ok(sql.includes(`least(1, ${DIVIDENDOS_ATE} / sum(o.quantidade * x.preco))`));
-  assert.ok(sql.includes(`least(p_guardado, ${COFRE.rendeAte})`));
+  for (const campo of ['limite', 'custo']) assert.ok(sql.includes(`(array[${NIVEIS_DO_COFRE.map((nivel) => nivel[campo]).join(', ')}])[p_nivel]`));
+  assert.ok(sql.includes(`check (cofre_nivel between 1 and ${NIVEIS_DO_COFRE.length})`));
   assert.ok(sql.includes(`check (taxa_cofre between ${COFRE.minima} and ${COFRE.maxima})`));
   assert.ok(sql.includes(`when valor < 0 then greatest(taxa_cofre - ${COFRE.passo}, ${COFRE.minima})`));
   assert.ok(sql.includes(`when valor >= ${COFRE.deposito} then least(taxa_cofre + ${COFRE.passo}, ${COFRE.maxima})`));
 });
 
-test('a atualização do banco tem as mesmas funções do economia.sql', () => {
+test('a atualização do banco tem as mesmas funções dos outros arquivos', () => {
+  const outros = ['banco', 'passe', 'economia', 'carteira'].map((nome) => readFileSync(new URL(`../supabase/${nome}.sql`, import.meta.url), 'utf8')).join('\n');
   const atualiza = readFileSync(new URL('../supabase/atualiza.sql', import.meta.url), 'utf8');
   const funcoes = atualiza.split('create or replace function ').slice(1).map((texto) => texto.split(/\n\n(?=--|create|revoke)/)[0].trim());
-  assert.equal(funcoes.length, 4);
-  for (const funcao of funcoes) assert.ok(sql.includes(funcao), funcao.slice(0, 60));
+  assert.equal(funcoes.length, 20);
+  for (const funcao of funcoes) assert.ok(outros.includes(funcao), funcao.slice(0, 60));
 });
 
 test('todo dividendo fica abaixo da parte da corretora, para não compensar comprar só na hora do pagamento', () => {
@@ -83,4 +95,17 @@ test('todo item novo do banco tem desenho, e todo desenho está no banco', () =>
   const desenhados = [...desenhos.matchAll(/^ {2}'((?:retrato|moldura|cadeira|cabeca|rosto|pescoco)-[a-z]+)': (?!\{)/gm)].map((achado) => achado[1]);
   assert.deepEqual(desenhados.sort(), doBanco.sort());
   assert.ok(doBanco.length > 20);
+});
+
+test('as missões: uma de cada grupo por dia, com a ordem sem buracos e uma página que existe', () => {
+  const missoes = [...sql.matchAll(/^ {2}\('([a-z0-9-]+)', +'(salao|jogo|banco|bonus)', +(\d+), '.*', +'[a-z-]+', +(\d+), +(\d+), +(\d+), +(?:'([^'#]+)[^']*'|null)\)[,;]$/gm)];
+  assert.equal(missoes.length, 14);
+  for (const grupo of ['salao', 'jogo', 'banco', 'bonus']) {
+    const ordens = missoes.filter((missao) => missao[2] === grupo).map((missao) => Number(missao[3]));
+    assert.deepEqual(ordens, ordens.map((_, i) => i), grupo);
+  }
+  for (const [, id, , , meta, xp, contos, pagina] of missoes) {
+    assert.ok(meta >= 1 && xp > 0 && contos > 0, id);
+    if (pagina) assert.ok(existsSync(new URL(`../${pagina}`, import.meta.url)), pagina);
+  }
 });

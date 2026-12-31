@@ -3,7 +3,9 @@
 import { pegarNivel, usarItem } from './banco.js';
 import { MACO_DE_CONTOS, amostraDoItem, fichasEmpilhadas, naipe } from './desenhos.js';
 import { icone } from './icones.js';
+import { arredondar } from './regras/carteira.js';
 import { patenteDoNivel } from './regras/nivel.js';
+import { tocar } from './som.js';
 import { achar, avisar, contarAte, criar, fichas } from './util.js';
 
 const TEMPO_DA_FAIXA = 8000;
@@ -33,6 +35,25 @@ function papelPicado(quantos) {
     return criar('i', { classe: `papel papel-${i % 5}`, style: posicao, html: i % 2 ? naipe(['ouros', 'espadas', 'copas', 'paus'][(i >> 1) % 4]) : '' });
   });
   return criar('div', { classe: 'papeis', 'aria-hidden': 'true' }, ...pedacos);
+}
+
+/**
+ * Fim de uma rodada: som, vibração e, em quem ganhou, papel picado e o lucro subindo pela mesa.
+ * Quanto maior o prêmio perto da aposta, maior a festa. Receber só a aposta de volta não é comemorado.
+ */
+export function festejarRodada(apostado, recebido) {
+  const lucro = arredondar(recebido - apostado);
+  if (lucro === 0) return;
+  const grande = recebido >= apostado * 5;
+  tocar(lucro < 0 ? 'perdeu' : grande ? 'grande' : 'ganhou');
+  if (lucro < 0) return;
+  achar('.festa-da-mesa')?.remove();
+  const { left, top, width, height } = achar('.palco').getBoundingClientRect();
+  // Fica por cima da página, e não dentro da mesa, porque a mesa pode ser redesenhada no meio da festa.
+  const festa = criar('div', { classe: `festa-da-mesa ${grande ? 'grande' : ''}`, 'aria-hidden': 'true', style: `left: ${left + scrollX}px; top: ${top + scrollY}px; width: ${width}px; height: ${height}px` },
+    papelPicado(grande ? 46 : 18), criar('strong', { texto: `+${fichas(lucro)}` }));
+  document.body.append(festa);
+  setTimeout(() => festa.remove(), 2700);
 }
 
 /**
@@ -81,6 +102,7 @@ export function subirDeNivel(antes, nivel) {
     fechar();
   });
   document.body.append(faixa);
+  tocar('grande', { daqui: 900 }); // junto com a virada da carta
 }
 
 /** Etiqueta "+25 XP" que sobe do nível, no topo da página. */
@@ -90,12 +112,13 @@ export function mostrarXpGanho(lugar, quanto) {
   setTimeout(() => etiqueta.remove(), 1800);
 }
 
-/** Recado no canto quando uma conquista fica pronta. Leva para a página onde se pega o prêmio. */
-export function avisarConquista() {
+/** Recado no canto quando uma conquista ou missão fica pronta. Leva para a página onde se pega o prêmio. */
+export function avisarPronta(titulo) {
   achar('.conquista-pronta')?.remove();
   const recado = criar('a', { classe: 'conquista-pronta', href: 'conquistas.html', role: 'status', html: icone('conquistas') },
-    criar('span', {}, criar('strong', { texto: 'Conquista completa!' }), criar('small', { texto: 'Toque para pegar o prêmio' })));
+    criar('span', {}, criar('strong', { texto: titulo }), criar('small', { texto: 'Toque para pegar o prêmio' })));
   document.body.append(recado);
+  tocar('premio', { daqui: 700 }); // depois do som da rodada
   setTimeout(() => recado.remove(), 7000);
 }
 
@@ -116,6 +139,7 @@ export function mostrarPremios({ titulo, total = 0, moeda = 'fichas', xp = 0, it
   janela.addEventListener('close', () => janela.remove());
   document.body.append(janela);
   janela.showModal();
+  tocar('premio');
   contarAte(valor, 0);
   contarAte(valor, total);
 }

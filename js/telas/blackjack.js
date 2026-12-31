@@ -3,10 +3,12 @@ import { apostar, aumentar, lerCarteira, pagar } from '../banco.js';
 import { encosto, sinalDaVez } from '../cadeiras.js';
 import { crupie, entregar, recolher } from '../crupie.js';
 import { criarCarta } from '../desenhos.js';
+import { festejarRodada } from '../festa.js';
 import { montarPagina } from '../layout.js';
 import { montarAposta, mostrarUltimas } from '../painel-aposta.js';
 import { PAGAMENTOS, dobrar, novaRodada, parar, pedir, podeDobrar, somarMao } from '../regras/blackjack.js';
 import { arredondar } from '../regras/carteira.js';
+import { tocar } from '../som.js';
 import { achar, avisarAoSair, criar, esperar, emFichas, enquadrarMesa } from '../util.js';
 
 let rodada = null;
@@ -55,6 +57,7 @@ function iniciar() {
     } finally {
       achar('#dar').disabled = false;
     }
+    tocar('ficha');
     rodada = null;
     achar('#dar').hidden = true;
     recolher(palco);
@@ -116,6 +119,7 @@ function iniciar() {
       derrota: [`${somarMao(rodada.jogador).total > 21 ? 'Passou de 21' : 'A banca ganhou'}. Você perdeu ${emFichas(aposta.valor)}.`, 'perdeu'],
     };
     dizer(...mensagens[rodada.resultado]);
+    festejarRodada(aposta.valor, premio);
     await pagar(aposta.id, premio);
     aposta = null;
     painel.travar(false);

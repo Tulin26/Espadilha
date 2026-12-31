@@ -10,7 +10,7 @@
   padding: 22px clamp(12px, 3vw, 36px) 40px;
 }
 .jogo-cabeca { grid-area: cabeca; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; }
-.jogo-cabeca h1 { font-size: 2.3rem; }
+.jogo-cabeca h1 { font-size: 2.3rem; margin-right: auto; }
 .ajuda { position: relative; }
 .ajuda summary { padding: 8px 14px; border-radius: 10px; background: #ffffff17; font-weight: 600; cursor: pointer; list-style: none; }
 .ajuda summary::-webkit-details-marker { display: none; }
@@ -112,6 +112,40 @@
 .casa.revelada { opacity: .5; }
 @keyframes brotar { from { transform: scale(0); } }
 @keyframes tremer { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+
+/* ---------- Caça-níquel ---------- */
+.palco-niquel { --maquina: min(100%, 430px, 100vh - 400px); gap: 14px; }
+.maquina {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  width: var(--maquina);
+  aspect-ratio: 1;
+  padding: 16px;
+  border-radius: 26px;
+  background: radial-gradient(circle, #fff6 1.5px, #fff0 2px) 0 0 / 14px 14px, linear-gradient(#c8324f, #7a1737);
+  box-shadow: inset 0 0 0 4px #ffffff24, inset 0 0 0 8px #0002, 0 7px 0 #450a1c, 0 20px 34px #0007;
+}
+.coluna { height: 100%; min-height: 0; border-radius: 10px; overflow: hidden; background: linear-gradient(#c9b893, #fff8e8 22%, #fff8e8 78%, #c9b893); box-shadow: 0 0 0 3px #450a1c; container-type: size; }
+.coluna.suspense { box-shadow: 0 0 0 4px var(--gema), 0 0 26px var(--gema); }
+.figura { display: grid; place-items: center; height: 33.334cqh; }
+.figura-desenho { display: block; width: min(74cqw, 28cqh); aspect-ratio: 1; }
+.maquina.premiada .figura { opacity: .3; transition: opacity .2s; }
+.maquina.premiada .figura.premiada { opacity: 1; }
+.figura.premiada .figura-desenho { animation: pular .5s cubic-bezier(.2, .9, .3, 1.5) 2; }
+@keyframes pular { 50% { transform: scale(1.18) rotate(-5deg); } }
+.linhas-premiadas { position: absolute; inset: 16px; pointer-events: none; }
+.linhas-premiadas i { position: absolute; top: calc(50% - 3px); left: -4px; right: -4px; height: 6px; border-radius: 9px; background: var(--gema); box-shadow: 0 0 0 2px #7a1737, 0 0 14px #ffc226; opacity: .85; animation: riscar .3s ease-out; }
+.linhas-premiadas .linha-1 { top: calc(16.7% - 3px); }
+.linhas-premiadas .linha-2 { top: calc(83.3% - 3px); }
+.linhas-premiadas .linha-3 { left: -18%; right: -18%; transform: rotate(45deg); }
+.linhas-premiadas .linha-4 { left: -18%; right: -18%; transform: rotate(-45deg); }
+@keyframes riscar { from { clip-path: inset(-20px 100% -20px 0); } to { clip-path: inset(-20px 0); } }
+.premios-do-niquel { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; width: min(100%, 430px); }
+.premios-do-niquel li { display: grid; justify-items: center; gap: 2px; padding: 6px 2px 4px; border-radius: 10px; background: #0d0f3099; line-height: 1.2; text-shadow: none; }
+.premios-do-niquel svg { width: 28px; height: 28px; }
+.premios-do-niquel .saiu { background: var(--gema); color: var(--noite); }
 
 /* ---------- Aviãozinho ---------- */
 .palco-voo { padding: 0; align-content: stretch; }
@@ -470,7 +504,7 @@
   .palco-voo { padding: 0; }
   .ceu { min-height: 330px; }
   .palco-voo { min-height: 330px; }
-  .palco-mines { min-height: 0; }
+  :is(.palco-mines, .palco-niquel) { min-height: 0; }
   .campo { width: min(100%, 380px); }
   .painel { padding: 16px; }
 }

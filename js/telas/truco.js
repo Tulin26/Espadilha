@@ -3,6 +3,7 @@ import { apostar, pagar } from '../banco.js';
 import { cadeira, encosto, sinalDaVez } from '../cadeiras.js';
 import { crupie, entregar, recolher } from '../crupie.js';
 import { criarCarta } from '../desenhos.js';
+import { festejarRodada } from '../festa.js';
 import { montarPagina } from '../layout.js';
 import { montarAposta, mostrarUltimas } from '../painel-aposta.js';
 import { arredondar } from '../regras/carteira.js';
@@ -10,6 +11,7 @@ import { escolherCarta, querJogarMaoDeOnze, querPedir, responder } from '../regr
 import {
   NOME_DO_PEDIDO, decidirMaoDeOnze, jogarCarta, novaMao, novoJogo, pedirAumento, podePedir, proximoPedido, responderPedido,
 } from '../regras/truco.js';
+import { tocar } from '../som.js';
 import { achar, avisarAoSair, criar, esperar, emFichas, enquadrarMesa } from '../util.js';
 
 const EU = 0;
@@ -42,6 +44,7 @@ function iniciar() {
       painel.travar(false);
       achar('#comecar').disabled = false;
     }
+    tocar('ficha');
     recolher(achar('.palco'));
     jogo = novoJogo();
     dizer('O crupiê está dando as cartas.');
@@ -138,6 +141,7 @@ async function encerrarPartida() {
   else dizer(`Seu Nonato ganhou por ${dele} a ${meus}. Você perdeu ${emFichas(aposta.valor)}.`, 'perdeu');
   falar('');
   desenhar();
+  festejarRodada(aposta.valor, premio);
   await pagar(aposta.id, premio);
   aposta = null;
   desenhar();

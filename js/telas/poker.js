@@ -3,12 +3,14 @@ import { apostar, aumentar, lerCarteira, pagar } from '../banco.js';
 import { cadeira, encosto, sinalDaVez } from '../cadeiras.js';
 import { crupie, entregar, recolher } from '../crupie.js';
 import { criarCarta } from '../desenhos.js';
+import { festejarRodada } from '../festa.js';
 import { montarPagina } from '../layout.js';
 import { acender, botaoDasMaos, placaDaMao, semMao } from '../mao-poker.js';
 import { mostrarUltimas } from '../painel-aposta.js';
 import { decidirAcao } from '../regras/poker-bot.js';
 import { contarResultado, maoAtual } from '../regras/poker-texto.js';
 import { acoesPossiveis, agir, iniciarMao, somarPote } from '../regras/poker.js';
+import { tocar } from '../som.js';
 import { achar, avisarAoSair, criar, esperar, emFichas, enquadrarMesa, fichas } from '../util.js';
 
 const EU = 0; // a pessoa sempre ocupa o assento 0
@@ -79,6 +81,7 @@ async function colocarNoPote(valor) {
   if (minhaAposta.id === null) minhaAposta.id = await apostar('poker', valor);
   else await aumentar(minhaAposta.id, valor);
   minhaAposta.total += valor;
+  tocar('ficha');
 }
 
 /** Trava os botões enquanto o banco não responde, para um clique duplo não valer duas vezes. */
@@ -157,6 +160,7 @@ async function encerrar() {
   desenhar();
 
   if (minhaAposta.id === null) return;
+  festejarRodada(minhaAposta.total, recebido);
   travar(true);
   await pagar(minhaAposta.id, recebido);
   travar(false);

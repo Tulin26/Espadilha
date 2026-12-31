@@ -9,6 +9,7 @@ import { criar } from './util.js';
 export const JOGOS = [
   { id: 'mines', nome: 'Mines', letra: 'M', frase: 'Abra as casas, fuja das minas e retire quando quiser.' },
   { id: 'aviaozinho', nome: 'Aviãozinho', letra: 'A', frase: 'O multiplicador sobe com o avião. Retire antes que ele suma.' },
+  { id: 'niquel', nome: 'Caça-níquel', letra: 'C', frase: 'Três figuras iguais na linha pagam na hora. O zap completa qualquer uma.' },
   { id: 'blackjack', nome: 'Blackjack', letra: 'B', frase: 'Chegue mais perto de 21 do que a banca. Sozinho ou em mesa online.' },
   { id: 'poker', nome: 'Poker', letra: 'P', frase: "Texas Hold'em contra o computador ou online, com até seis na mesa." },
   { id: 'truco', nome: 'Truco', letra: 'T', frase: 'Truco paulista até 12, um contra um ou em duplas nas mesas online.' },
@@ -149,6 +150,23 @@ export function amostraDoItem({ id, tipo }) {
   return caixa;
 }
 
+// ---------- Caça-níquel ----------
+const FICHA = `
+  <circle cx="50" cy="50" r="42" fill="#ff9dbb"/><circle cx="50" cy="50" r="34" fill="none" stroke="var(--creme)" stroke-width="15" stroke-dasharray="17.8 17.8"/>
+  <circle cx="50" cy="50" r="24" fill="var(--creme)"/><path transform="translate(35 36) scale(.3)" fill="#b3230f" d="${CAMINHO_DO_NAIPE.ouros}"/>`;
+const FIGURA = {
+  zap: `<polygon points="${estrela(50, 50, 12, 49, 37)}" fill="var(--gema)"/><path transform="translate(26 25) scale(.48)" fill="var(--noite)" d="${CAMINHO_DO_NAIPE.paus}"/>`,
+  espadilha: `<g transform="rotate(-7 50 50)"><rect x="17" y="5" width="66" height="90" rx="11" fill="var(--creme)"/><path transform="translate(25 25) scale(.5)" fill="var(--azul)" d="${CAMINHO_DO_NAIPE.espadas}"/></g>`,
+  gema: GEMA.replace('<svg ', '<svg x="6" y="6" width="88" height="88" '),
+  contos: MACO_DE_CONTOS.replace('<svg ', '<svg x="2" y="14" width="96" height="72" '),
+  aviao: `<path fill="#4f7fd6" d="M36 58 94 13 44 91Z"/><path fill="var(--creme)" d="M6 43 94 13 36 58Z"/><path fill="#8fb8ff" d="M94 13 51 66 78 84Z"/>`,
+  ficha: FICHA,
+  copas: `<path transform="translate(9 9) scale(.82)" fill="var(--tomate)" d="${CAMINHO_DO_NAIPE.copas}"/><path d="M24 40c0-9 5-14 12-15" fill="none" stroke="#ffb3a6" stroke-width="6" stroke-linecap="round"/>`,
+};
+/** Uma figura do rolo (js/regras/niquel.js). */
+export const desenhoDaFigura = (id) => `<svg class="figura-desenho" viewBox="0 0 100 100" aria-hidden="true">${FIGURA[id]}</svg>`;
+const figuraEm = (id, x, y, tamanho) => desenhoDaFigura(id).replace('<svg ', `<svg x="${x}" y="${y}" width="${tamanho}" height="${tamanho}" `);
+
 const casa = (x, y, conteudo = '', cor = '#ffffff22') =>
   `<rect x="${x}" y="${y}" width="50" height="50" rx="11" fill="${cor}"/>${conteudo}`;
 const dentroDaCasa = (desenho, x, y, tamanho = 38) =>
@@ -189,6 +207,13 @@ const DESENHO_DO_JOGO = {
     <path d="M4 176C60 176 96 156 124 96" fill="none" stroke="var(--azul)" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 15"/>
     <path d="M10 60h44M28 74h40M136 150h48M120 164h34" stroke="#ffffff" stroke-width="8" stroke-linecap="round" opacity=".55"/>
     <g transform="translate(126 76) rotate(-32) scale(1.32)">${AVIAO}</g>`,
+  niquel: `
+    <path d="M176 96V50" stroke="#7a3f12" stroke-width="9" stroke-linecap="round"/><circle cx="176" cy="44" r="15" fill="var(--tomate)"/>
+    <path fill="#7a1737" d="M22 62a72 46 0 0 1 144 0v112a12 12 0 0 1-12 12H34a12 12 0 0 1-12-12Z"/>
+    <path d="M42 56a54 30 0 0 1 104 0" fill="none" stroke="var(--gema)" stroke-width="9" stroke-linecap="round" stroke-dasharray=".1 17"/>
+    <rect x="33" y="74" width="122" height="66" rx="10" fill="var(--gema)"/>
+    ${[38, 76, 114].map((x) => `<rect x="${x}" y="80" width="36" height="54" rx="6" fill="var(--creme)"/>${figuraEm('copas', x + 3, 92, 30)}`).join('')}
+    <rect x="58" y="154" width="72" height="14" rx="7" fill="#3d0a1b"/>`,
   blackjack: `
     ${cartaPequena(74, 104, -13, 'A', 'espadas', 'var(--noite)')}
     ${cartaPequena(122, 100, 11, 'J', 'copas', 'var(--tomate)')}

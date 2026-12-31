@@ -73,6 +73,12 @@
             <div class="escada-barra" aria-hidden="true"><i id="escada"></i></div>
             <p><span>1%</span><span>3% por hora</span></p>
           </div>
+          <div class="cofre-nivel">
+            <p><strong id="nivel-nome">…</strong> <span id="nivel-limite"></span></p>
+            <progress id="nivel-barra" max="1" value="0" aria-label="Quanto do limite que rende já está cheio"></progress>
+            <p id="nivel-texto"></p>
+            <button class="botao botao-largo" type="button" id="ampliar" hidden></button>
+          </div>
           <ul class="regras-do-cofre">
             <li><b class="sobe">+0,1%</b> cada vez que você guarda 10 contos ou mais</li>
             <li><b class="desce">−0,1%</b> cada vez que você tira</li>

@@ -46,6 +46,13 @@
 }
 
 /* ---------- Faixa de quem sobe de nível ---------- */
+/* Fim de rodada: papel picado e o lucro subindo, por cima da mesa. */
+.festa-da-mesa { position: absolute; z-index: 20; display: grid; place-items: center; overflow: hidden; pointer-events: none; }
+.festa-da-mesa .papel { animation-delay: var(--espera); }
+.festa-da-mesa strong { font: 400 clamp(2.6rem, 11vw, 4.4rem)/1 var(--titulo); color: var(--gema); -webkit-text-stroke: 7px #1a1040; paint-order: stroke fill; text-shadow: 0 6px 0 #0005; animation: lucro 1.9s cubic-bezier(.2, .9, .3, 1.2) both; }
+.festa-da-mesa.grande strong { font-size: clamp(3.4rem, 15vw, 6rem); animation-duration: 2.7s; }
+@keyframes lucro { 0% { transform: translateY(40px) scale(.3); opacity: 0; } 18% { transform: scale(1.12); opacity: 1; } 28%, 68% { transform: none; opacity: 1; } 100% { transform: translateY(-70px); opacity: 0; } }
+
 .subida { position: fixed; inset: 0; z-index: 45; overflow: hidden; pointer-events: none; transition: opacity .35s; }
 .subida.saindo { opacity: 0; }
 .subida-faixa, .subida-centro { position: absolute; top: clamp(90px, 24vh, 230px); }

@@ -68,6 +68,13 @@
 .escada-barra { height: 12px; border-radius: 99px; background: #042a1e; overflow: hidden; }
 .escada-barra i { display: block; height: 100%; min-width: 12px; border-radius: 99px; background: var(--gema); transition: width .5s; }
 .escada p { display: flex; justify-content: space-between; margin-top: 4px; font-size: .9rem; }
+.cofre-nivel { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; background: #042a1e99; }
+.cofre-nivel p:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; }
+.cofre-nivel progress { width: 100%; height: 12px; border: 0; border-radius: 99px; overflow: hidden; background: #0c5c44; appearance: none; }
+.cofre-nivel progress::-webkit-progress-bar { background: #0c5c44; }
+.cofre-nivel progress::-webkit-progress-value { border-radius: 99px; background: #7df0c8; }
+.cofre-nivel progress::-moz-progress-bar { border-radius: 99px; background: #7df0c8; }
+#nivel-texto { font-size: .95rem; line-height: 1.4; }
 .regras-do-cofre { display: grid; gap: 6px; font-size: .95rem; }
 .regras-do-cofre li { display: grid; grid-template-columns: 62px 1fr; gap: 10px; }
 .regras-do-cofre .sobe { color: #7df0c8; } .regras-do-cofre .desce { color: #ffb3a6; }

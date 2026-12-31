@@ -3,12 +3,14 @@
 import { carregarCarteira, denunciarFoto } from '../banco.js';
 import { entregar } from '../crupie.js';
 import { JOGOS } from '../desenhos.js';
+import { festejarRodada } from '../festa.js';
 import { icone } from '../icones.js';
 import { montarPagina } from '../layout.js';
 import { lerMesasAbertas, lerMinhaMesa, lerRostos, pedirNaMesa } from '../mesas.js';
 import { OPCOES } from '../regras/mesa.js';
 import { patenteDoNivel } from '../regras/nivel.js';
 import { rosto } from '../retratos.js';
+import { tocar } from '../som.js';
 import { achar, avisar, criar, emFichas, enquadrarMesa, esperar } from '../util.js';
 import { desenharAcoes, desenharMinhasCartas, desenharPalco, guardarRostos, textoDaMesa } from './online-jogos.js';
 
@@ -30,6 +32,7 @@ let ocupado = false; // esperando resposta de um clique
 let andando = false;
 let acoesDesenhadas = null;
 let confirmarSaida = false;
+let faltaFestejar = false; // a rodada que está na mesa ainda vai contar quem ganhou
 
 const agora = () => Date.now() + diferenca;
 
@@ -136,7 +139,10 @@ function receber(resposta) {
   if (resposta.niveis) mostrarNiveis(resposta.niveis);
   if (!resposta.visao || (versao !== null && resposta.versao < versao)) return;
   const faseAntes = visao?.fase;
+  const eraMinhaVez = visao?.partida?.minhaVez;
   ({ codigo, versao, visao } = resposta);
+  if (visao.fase === 'jogando') faltaFestejar = visao.partida.eu !== -1;
+  if (visao.partida?.minhaVez && !eraMinhaVez) tocar('vez');
   if (!faseAntes) scrollTo(0, 0); // acabou de sentar
   if (faseAntes !== visao.fase || visao.jogo === 'poker') carregarCarteira().catch(() => {});
   desenharMesa();
@@ -196,6 +202,7 @@ function deixarMesa() {
   visao = null;
   versao = null;
   codigo = null;
+  faltaFestejar = false;
   confirmarSaida = false;
   scrollTo(0, 0);
   carregarCarteira().catch(() => {});
@@ -323,11 +330,19 @@ function desenharTempo() {
   const segundos = visao.prazo ? Math.max(0, Math.ceil((visao.prazo - agora()) / 1000)) : null;
   // O servidor manda o resultado junto com as últimas cartas: espera elas abrirem para contar quem ganhou.
   const abrindo = visao.fase === 'espera' && achar('#palco').classList.contains('dando');
+  if (faltaFestejar && visao.fase === 'espera' && !abrindo) festejar();
   const { texto, classe = '', contar = false } = abrindo ? { texto: 'Abrindo as cartas…' } : textoDaMesa(visao);
   const completo = contar && segundos !== null ? `${texto} ${segundos} s` : texto;
   if (recado.textContent !== completo) recado.textContent = completo;
   recado.className = `recado ${classe}`;
   recado.classList.toggle('apressado', Boolean(visao.partida?.minhaVez) && segundos !== null && segundos <= 7);
+}
+
+function festejar() {
+  faltaFestejar = false;
+  const lucro = visao.partida?.participantes[visao.partida.eu]?.lucro ?? 0;
+  const base = visao.jogo === 'poker' ? visao.aposta * 10 : visao.aposta; // no poker, a aposta da mesa é só o blind
+  festejarRodada(base, base + lucro);
 }
 
 function sairDaMesa() {

@@ -1,6 +1,7 @@
 // O crupiê (dealer): o desenho dele e o movimento das cartas em todas as mesas.
 // Como usar: a tela desenha as cartas já no lugar final, com criarCarta(carta, { lugar, ordem }),
 // e chama entregar(palco). Aqui cada carta nova sai do baralho, voa até o lugar dela e vira.
+import { tocar } from './som.js';
 import { achar, criar, esperar } from './util.js';
 
 // Tempos em milésimos de segundo.
@@ -104,6 +105,7 @@ export async function entregar(palco) {
       movimento = { inicio: agora, fim: agora + DESLIZE, origem: antes, vira: false, ajuste: true };
     }
 
+    if (movimento && movimento !== antes?.movimento && !movimento.ajuste) tocar('carta', { daqui: movimento.inicio - agora });
     vistas.set(lugar, { ...destino, aberta, movimento });
     if (!(movimento?.fim > agora) || semMovimento()) continue;
     mover(carta, movimento, destino, agora);

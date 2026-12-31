@@ -16,6 +16,12 @@ const DESENHOS = {
     <path fill="#4f7fd6" d="M17 27 45 5 21 43Z"/>
     <path fill="var(--creme)" d="M3 20 45 5 17 27Z"/>
     <path fill="#8fb8ff" d="M45 5 24 31 37 40Z"/>`,
+  // Máquina com a alavanca
+  niquel: `
+    <path d="M42 29V13" stroke="#dd9300" stroke-width="4" stroke-linecap="round"/><circle cx="42" cy="11" r="5" fill="var(--tomate)"/>
+    <path fill="#a45fd0" d="M4 17a17 11 0 0 1 34 0v24a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Z"/>
+    <rect x="7" y="18" width="28" height="15" rx="3" fill="var(--creme)"/><path d="M16.3 18v15M25.7 18v15" stroke="#a45fd0" stroke-width="2"/>
+    <path fill="var(--tomate)" d="m11.7 21 3 4.5-3 4.5-3-4.5ZM21 21l3 4.5-3 4.5-3-4.5ZM30.3 21l3 4.5-3 4.5-3-4.5Z"/><rect x="13" y="37" width="16" height="4" rx="2" fill="#4a1f70"/>`,
   // Duas cartas, com o 21
   blackjack: `
     <rect x="6" y="8" width="24" height="33" rx="4" transform="rotate(-14 18 24)" fill="var(--menta)"/>

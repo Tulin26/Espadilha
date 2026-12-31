@@ -20,6 +20,7 @@
     .celular, .topo .marca { display: none; }
     .topo .voltar { display: inline-flex; }
     .topo { min-height: 54px; padding-block: calc(5px + env(safe-area-inset-top)) 5px; }
+    .conquista-pronta { top: calc(56px + env(safe-area-inset-top)); } /* em cima do nome do jogo, para não tapar o resultado */
     .aviso { inset: calc(64px + env(safe-area-inset-top)) 12px auto; } /* em cima, para não tapar os botões */
   }
   .jogo { padding-top: 8px; gap: 8px; }
@@ -27,6 +28,7 @@
   .jogo-cabeca h1 { margin-right: auto; font-size: clamp(1.15rem, 6vw, 1.7rem); }
   .jogo-cabeca :is(.jogar-online, summary) { min-height: 38px; margin: 0; padding: 0 10px; border-radius: 10px; font-size: .88rem; font-weight: 600; white-space: nowrap; }
   .jogo-cabeca summary { display: grid; place-items: center; }
+  .jogo-cabeca .botao-som { width: 38px; height: 38px; }
   .ajuda ul { max-height: 60vh; overflow-y: auto; }
   #mesa .jogo-cabeca { flex-wrap: wrap; }
 
@@ -91,6 +93,11 @@
   .palco-mines { min-height: 0; padding-block: 14px; gap: 10px; }
   .palco-mines .recado { order: -1; min-height: 3em; display: grid; place-items: center; line-height: 1.3; font-size: 1.05rem; } /* em cima do tabuleiro, sempre à vista */
   .campo { width: clamp(250px, 100svh - 440px, min(100%, 460px)); }
+  /* Mines: o painel não pode cobrir a última fileira. Antes da rodada aparece a aposta; durante, os multiplicadores no lugar dela. O botão não muda de lugar. */
+  .painel:not(.rodando) .dados, .painel.rodando:has(.dados) #aposta-espaco { display: none; }
+  .painel.rodando .dados { min-height: 96px; align-content: center; } /* a mesma altura da aposta */
+  .palco-niquel { --maquina: clamp(230px, 100svh - 464px, min(100%, 460px)); min-height: 0; padding-block: 12px 14px; gap: 10px; }
+  .palco-niquel .recado { min-height: 2.6em; display: grid; place-items: center; line-height: 1.3; font-size: 1.05rem; }
   .palco-voo, .palco-voo .ceu { min-height: clamp(260px, 100svh - 314px, 620px); }
   .palco-voo .voo-numero { margin-top: 48px; }
   .palco-online { min-height: 0; }
@@ -98,9 +105,9 @@
 /* Tela baixa: as fichas prontas (10, 50...) saem para caber a mesa. Ficam o campo, o ½ e o 2x. */
 @media (max-width: 600px) and (max-height: 719px) {
   #aposta-espaco .aposta-atalhos { display: none; }
+  .painel.rodando .dados { min-height: 0; }
   .campo { width: clamp(250px, 100svh - 372px, min(100%, 460px)); }
-  /* Mines: antes da rodada aparece a aposta; durante, os multiplicadores no lugar dela. O botão não muda de lugar. */
-  .painel:not(.rodando) .dados, .painel.rodando:has(.dados) #aposta-espaco { display: none; }
+  .palco-niquel { --maquina: clamp(230px, 100svh - 420px, min(100%, 460px)); }
   .palco-poker { --cad: 56px !important; --largura-carta: 42px; gap: 2px; }
   .palco-poker .crupie { --crupie: 66px; }
   .palco-poker .adversarios .mao { --largura-carta: 34px; }
@@ -110,6 +117,12 @@
   .palco-online.palco-truco { --cad: 50px !important; --largura-carta: 52px; gap: 2px; }
   .palco-online .mesa-truco.de-4 { --largura-carta: 34px; }
   .palco-truco:has(.de-4) { --topo: 38px !important; }
+}
+
+@media (max-width: 430px) { /* nome do jogo, Jogar online, Como jogar e som na mesma linha */
+  .jogo-cabeca { gap: 6px; }
+  .jogo-cabeca h1 { font-size: clamp(1.1rem, 5.3vw, 1.5rem); }
+  .jogo-cabeca :is(.jogar-online, summary) { padding: 0 7px; font-size: .82rem; }
 }
 
 /* ---------- Deitado: mesa de um lado, controles do outro ---------- */
@@ -128,6 +141,9 @@
   .palco-mines { min-height: 0; padding-block: 10px; gap: 8px; }
   .palco-mines .recado { order: -1; font-size: 1rem; }
   .campo { width: clamp(200px, 100svh - 122px, 400px); gap: 5px; }
+  .palco-niquel { --maquina: clamp(190px, 100svh - 176px, 400px); grid-template-columns: auto auto; justify-content: center; min-height: 0; padding-block: 10px; gap: 8px 14px; }
+  .palco-niquel .recado { grid-column: 1 / -1; }
+  .premios-do-niquel { grid-template-columns: repeat(3, 1fr); align-content: center; width: auto; }
   .dados dt { white-space: normal; line-height: 1.1; }
   .palco-voo, .palco-voo .ceu { min-height: calc(100svh - 120px); }
   .palco-voo .voo-numero { margin-top: 44px; }

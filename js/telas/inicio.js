@@ -2,6 +2,7 @@
 import { JOGOS, desenhoDoJogo } from '../desenhos.js';
 import { ligarInstalacao } from '../instalar.js';
 import { montarPagina } from '../layout.js';
+import { montarMissoes } from '../missoes.js';
 import { achar, criar } from '../util.js';
 
 achar('#leque').append(...JOGOS.map((jogo, i) => criar('a', {
@@ -24,7 +25,7 @@ achar('#grade').append(...JOGOS.map((jogo) => criar('a', {
     <p>${jogo.frase}</p>`,
 })));
 
-const FALAS = ['Truco!', 'Seis!', 'Pede carta', 'Pago pra ver', 'Nove!', 'Retira antes', 'Vinte e um', 'All-in', 'Doze!', 'Olha o zap'];
+const FALAS = ['Truco!', 'Seis!', 'Pede carta', 'Pago pra ver', 'Nove!', 'Retira antes', 'Vinte e um', 'Três zaps!', 'All-in', 'Doze!', 'Olha o zap'];
 const trecho = FALAS.map((fala) => `<span>${fala}</span>`).join('');
 achar('#faixa').innerHTML = trecho.repeat(4); // repetido para a faixa correr sem emenda
 
@@ -36,4 +37,5 @@ if (usuario) {
     criar('a', { classe: 'botao', href: '#jogos', texto: 'Ver os jogos' }),
     criar('a', { classe: 'botao botao-claro', href: 'online.html', texto: 'Mesas online' }),
   );
+  montarMissoes(achar('#missoes')).catch(console.error); // sem elas, a página inicial segue igual
 }

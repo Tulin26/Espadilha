@@ -1,11 +1,12 @@
 // Tela do banco, com um assunto em cada aba: trocar, cofre, ações (js/telas/mercado.js) e extrato.
 // Quem faz as contas de verdade é o banco de dados (supabase/economia.sql). Aqui a pessoa vê quanto vai dar
 // antes de confirmar, com as contas de js/regras/economia.js.
-import { abrirBanco, guardarNoCofre, trocarFichas } from '../banco.js';
+import { abrirBanco, ampliarCofre, guardarNoCofre, trocarFichas } from '../banco.js';
 import { MACO_DE_CONTOS } from '../desenhos.js';
 import { montarPagina } from '../layout.js';
 import { arredondar } from '../regras/carteira.js';
 import { COFRE, FICHAS_POR_CONTO, contosParaTrocar, fichasParaTrocar, rendePorHora, taxaDepois, valorDaVenda } from '../regras/economia.js';
+import { tocar } from '../som.js';
 import { achar, avisar, comSinal, contarAte, criar, emContos, emFichas, fichas } from '../util.js';
 import { desenharMercado, desenharPalpites } from './mercado.js';
 
@@ -19,6 +20,7 @@ let ocupado = false; // true enquanto um pedido da pessoa está no caminho
 let buscando = false;
 let ida = true; // troca: true vai de fichas para contos
 let guardando = true; // cofre: true guarda, false tira
+let confirmandoNivel = false; // ampliar o cofre pede um segundo toque
 
 // ---------- Abas ----------
 
@@ -110,6 +112,7 @@ function desenharTroca() {
 
 function desenharCofre() {
   const { guardado, dinheiro, taxa, rende } = banco;
+  desenharNivelDoCofre();
   const limite = limites['cofre-valor']();
   const valor = valorDo('cofre-valor');
   achar('#guardado').textContent = emContos(guardado);
@@ -124,6 +127,24 @@ function desenharCofre() {
   achar('#cofre-conta').textContent = contaDoCofre({ guardado, dinheiro, taxa, limite, valor });
 }
 
+function desenharNivelDoCofre() {
+  const { guardado, dinheiro, cofre: { nivel, limite, proximo, custo } } = banco;
+  const falta = proximo ? arredondar(custo - dinheiro - guardado) : 0;
+  const passou = arredondar(guardado - limite);
+  achar('#nivel-nome').textContent = `Cofre nível ${nivel}`;
+  achar('#nivel-limite').textContent = `rende até ${emContos(limite)}`;
+  achar('#nivel-barra').value = Math.min(guardado / limite, 1);
+  const situacao = passou > 0 ? `Está cheio: ${emContos(passou)} ${passou === 1 ? 'está guardado' : 'estão guardados'}, mas sem render.` : '';
+  let plano = 'Este é o último nível.';
+  if (proximo && falta > 0) plano = `O nível ${nivel + 1} rende até ${emContos(proximo)} e custa ${emContos(custo)}. Faltam ${emContos(falta)}.`;
+  else if (proximo) plano = `No nível ${nivel + 1} rendem até ${emContos(proximo)}.${custo > dinheiro ? ` Saem ${dinheiro > 0 ? `${emContos(dinheiro)} da mão e ` : ''}${emContos(arredondar(custo - dinheiro))} do cofre, sem mexer na taxa nem no tempo.` : ''}`;
+  achar('#nivel-texto').textContent = `${situacao} ${plano}`.trim();
+  const botao = achar('#ampliar');
+  botao.hidden = !proximo || falta > 0;
+  botao.disabled = ocupado;
+  botao.textContent = confirmandoNivel ? `Confirmar: pagar ${emContos(custo)}` : `Ampliar por ${emContos(custo)}`;
+}
+
 /** Uma frase com o que acontece se a pessoa confirmar. */
 function contaDoCofre({ guardado, dinheiro, taxa, limite, valor }) {
   if (limite === 0) return guardando ? 'Você não tem contos na mão. Troque fichas ou venda ações.' : 'O cofre está vazio.';
@@ -133,8 +154,9 @@ function contaDoCofre({ guardado, dinheiro, taxa, limite, valor }) {
   if (sobra === 0) return 'O cofre fica vazio, e a taxa volta para 1%.';
   const nova = taxaDepois(taxa, guardando ? valor : -valor, sobra);
   const mudou = nova === taxa ? `A taxa continua em ${porcento(taxa)}` : `A taxa ${nova > taxa ? 'sobe' : 'desce'} para ${porcento(nova)}`;
-  const limitado = sobra > COFRE.rendeAte ? ` Só os primeiros ${fichas(COFRE.rendeAte)} contos rendem.` : '';
-  return `${mudou}, e você passa a ganhar ${emContos(rendePorHora(sobra, nova))} por hora.${limitado}`;
+  const { limite: rendeAte } = banco.cofre;
+  const limitado = sobra > rendeAte ? ` No nível ${banco.cofre.nivel}, só os primeiros ${fichas(rendeAte)} contos rendem.` : '';
+  return `${mudou}, e você passa a ganhar ${emContos(rendePorHora(sobra, nova, rendeAte))} por hora.${limitado}`;
 }
 
 // ---------- Pedidos ----------
@@ -208,6 +230,11 @@ function ligar() {
       desenhar();
     });
   }
+  achar('#ampliar').addEventListener('click', async () => {
+    confirmandoNivel = !confirmandoNivel;
+    if (confirmandoNivel) desenhar();
+    else if (await enviar(ampliarCofre, (_, { cofre }) => `Cofre no nível ${cofre.nivel}: agora rendem até ${emContos(cofre.limite)}.`)) tocar('premio');
+  });
   achar('#cambio').addEventListener('submit', async (evento) => {
     evento.preventDefault();
     const valor = valorDo('cambio-valor');

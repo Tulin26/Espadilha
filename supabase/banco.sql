@@ -12,7 +12,7 @@ create table public.espadilha_perfis (
 create table public.espadilha_apostas (
   id        uuid primary key,
   user_id   uuid not null references public.espadilha_perfis(user_id) on delete cascade,
-  jogo      text not null check (jogo in ('mines', 'aviaozinho', 'blackjack', 'poker', 'truco')),
+  jogo      text not null check (jogo in ('mines', 'aviaozinho', 'niquel', 'blackjack', 'poker', 'truco')),
   apostado  numeric not null check (apostado >= 1),
   retorno   numeric not null default 0 check (retorno >= 0),
   situacao  text not null default 'aberta' check (situacao in ('aberta', 'encerrada')),
@@ -111,6 +111,7 @@ begin
   maximo := aposta.apostado * case aposta.jogo
     when 'mines' then 5044291     -- maior multiplicador possível no tabuleiro 5x5
     when 'aviaozinho' then 10000
+    when 'niquel' then 250        -- o zap nas nove casas: 50 vezes em cada uma das 5 linhas
     when 'blackjack' then 2.5
     when 'poker' then 4           -- quatro pessoas na mesa
     when 'truco' then 2
