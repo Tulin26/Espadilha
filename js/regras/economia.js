@@ -10,6 +10,9 @@ const PARTE_DA_CORRETORA = 0.01;
 /** Taxa do cofre, em % por hora: começa na mínima, sobe a cada depósito e desce a cada retirada. */
 export const COFRE = { minima: 1, maxima: 3, passo: 0.1, deposito: 10, rendeAte: 100000 };
 
+/** Só os primeiros contos em ações pagam dividendos, como no cofre. */
+export const DIVIDENDOS_ATE = 100000;
+
 /** Quantas fichas dá para trocar: só o que passa da recarga grátis, de 10 em 10. */
 export const fichasParaTrocar = (saldo) => Math.max(0, Math.floor((saldo - SALDO_INICIAL) / FICHAS_POR_CONTO) * FICHAS_POR_CONTO);
 

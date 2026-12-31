@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
-  COFRE, FICHAS_POR_CONTO, PALPITE_MAXIMO, PALPITE_PAGA, custoDaCompra, fichasParaTrocar, lucroDaPosicao, pontosDoGrafico, rendePorHora, taxaDepois,
+  COFRE, DIVIDENDOS_ATE, FICHAS_POR_CONTO, PALPITE_MAXIMO, PALPITE_PAGA, custoDaCompra, fichasParaTrocar, lucroDaPosicao, pontosDoGrafico, rendePorHora, taxaDepois,
   valorDaVenda, variacao,
 } from '../js/regras/economia.js';
 
@@ -57,6 +57,7 @@ test('os números da tela são os mesmos do banco', () => {
   assert.ok(sql.includes(`round(p.valor * ${PALPITE_PAGA}, 2)`));
   assert.ok(sql.includes(`valor > ${PALPITE_MAXIMO} then`));
   assert.ok(sql.includes('* 0.99, 2)'));
+  assert.ok(sql.includes(`least(1, ${DIVIDENDOS_ATE} / sum(o.quantidade * x.preco))`));
   assert.ok(sql.includes(`least(p_guardado, ${COFRE.rendeAte})`));
   assert.ok(sql.includes(`check (taxa_cofre between ${COFRE.minima} and ${COFRE.maxima})`));
   assert.ok(sql.includes(`when valor < 0 then greatest(taxa_cofre - ${COFRE.passo}, ${COFRE.minima})`));
@@ -64,10 +65,16 @@ test('os números da tela são os mesmos do banco', () => {
 });
 
 test('a atualização do banco tem as mesmas funções do economia.sql', () => {
-  const atualiza = readFileSync(new URL('../supabase/atualiza-cofre-por-hora.sql', import.meta.url), 'utf8');
+  const atualiza = readFileSync(new URL('../supabase/atualiza-dividendos.sql', import.meta.url), 'utf8');
   const funcoes = atualiza.split('create or replace function ').slice(1).map((texto) => texto.split(/\n\n(?=--|create|revoke)/)[0].trim());
-  assert.equal(funcoes.length, 7);
+  assert.equal(funcoes.length, 4);
   for (const funcao of funcoes) assert.ok(sql.includes(funcao), funcao.slice(0, 60));
+});
+
+test('todo dividendo fica abaixo da parte da corretora, para não compensar comprar só na hora do pagamento', () => {
+  const taxas = [...sql.matchAll(/^ {2}\('[A-Z]{4}', .*, +([\d.]+)\)[,;]$/gm)].map((achado) => Number(achado[1]));
+  assert.equal(taxas.length, 6);
+  for (const taxa of taxas) assert.ok(taxa > 0 && taxa < 1, String(taxa));
 });
 
 test('todo item novo do banco tem desenho, e todo desenho está no banco', () => {

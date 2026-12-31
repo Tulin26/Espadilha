@@ -124,7 +124,7 @@ function contaDoCofre({ guardado, dinheiro, taxa, limite, valor }) {
 
 function receber(novo) {
   const agora = Date.now();
-  banco = { ...novo, proximoPreco: agora + (novo.proximo + 1) * 1000, pagaEm: agora + (novo.paga_em + 1) * 1000 };
+  banco = { ...novo, proximoPreco: agora + (novo.proximo + 1) * 1000, pagaEm: agora + (novo.paga_em + 1) * 1000, dividendosEm: agora + (novo.dividendos_em + 1) * 1000 };
   banco.palpites = novo.palpites.map((palpite) => ({ ...palpite, fechaEm: agora + (palpite.falta + 1) * 1000 }));
   proximaBusca = novo.guardado > 0 ? Math.min(banco.proximoPreco, banco.pagaEm) : banco.proximoPreco;
 }
@@ -159,8 +159,11 @@ async function andarRelogio() {
   if (agora < proximaBusca || buscando || ocupado || document.hidden) return;
   buscando = true;
   try {
+    const ultimo = banco.extrato[0]?.data ?? '';
     receber(await abrirBanco());
     desenhar();
+    const pago = banco.extrato.find(({ texto, data }) => texto.startsWith('Dividendos') && data > ultimo);
+    if (pago) avisar(`Caíram ${emContos(pago.valor)} de dividendos na sua mão.`);
   } catch (erro) {
     console.error(erro);
     proximaBusca = Date.now() + 15000; // sem internet: tenta de novo daqui a pouco

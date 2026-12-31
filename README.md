@@ -134,6 +134,7 @@ A moeda do banco é o **conto**, também de mentira. Tudo fica salvo na conta da
 - **Câmbio:** 10 fichas valem 1 conto, na ida e na volta. Na ida, só dá para trocar o que passar de 1.000 fichas, porque a recarga grátis vai até esse valor: sem isso, daria para fazer contos sem fim.
 - **Cofre (CDB):** rende por hora, mesmo com o jogo fechado: as horas que passaram são somadas quando a pessoa abre o banco. A taxa começa em 1% por hora, sobe 0,1 a cada depósito de 10 contos ou mais, até 3%, e desce 0,1 a cada retirada. Sem essa descida, bastava tirar e guardar o mesmo dinheiro várias vezes. Cabe qualquer valor, mas só os primeiros 100.000 contos rendem, para os juros não crescerem sem fim. Mexer no meio da hora paga os minutos que já passaram e começa uma hora nova.
 - **Ações:** seis empresas inventadas. O preço é sorteado no servidor a cada minuto, igual para todo mundo, e tende a voltar devagar ao valor de partida. Na venda, a corretora fica com 1%.
+- **Dividendos:** como na bolsa, cada empresa paga um valor por ação para quem tem a ação na data marcada. Aqui a data marcada é toda hora cheia, e o valor é uma parte do preço daquele momento: Pão de Queijo 0,95%, Boteco 0,92%, Cajuína 0,85%, Samba Discos 0,75%, Jegue 0,6% e Foguete 0,5%. Uma ação de 12 contos a 0,92% paga 0,11. O dinheiro cai na mão, e as horas com o jogo fechado são somadas ao abrir o banco. Só os primeiros 100.000 contos em ações pagam. As taxas ficam abaixo do 1% da corretora de propósito: assim não compensa comprar um minuto antes, receber e vender. Na bolsa de verdade o preço cai depois do pagamento; aqui não, para ficar simples.
 - **Palpite:** de 1 a 500 contos em "sobe" ou "desce". Fecha entre 1 e 2 minutos depois, e quem acerta recebe 1,9 vez o valor. Em média voltam 95 de cada 100 contos.
 
 Não há tarefa agendada: quem abre o banco faz o mercado andar até a hora atual. As contas de verdade ficam em `supabase/economia.sql`. `js/regras/economia.js` repete só o que a tela mostra antes de confirmar, e um teste confere se os números são os mesmos.
@@ -195,7 +196,7 @@ supabase/mesas.sql  tabelas e funções das mesas online
 supabase/loja.sql   presente do dia, itens e compras
 supabase/passe.sql  XP, nível e passe do mês
 supabase/economia.sql  banco, mercado, conquistas e itens em contos
-supabase/atualiza-cofre-por-hora.sql  só para bancos criados antes desta mudança
+supabase/atualiza-dividendos.sql  só para bancos criados antes dos dividendos
 supabase/carteira.sql  função que junta tudo que as páginas mostram
 supabase/functions/ funções do servidor: mesas e cadastro
 testes/             testes das regras
@@ -242,7 +243,7 @@ Mesmo assim, este é um projeto de estudo: não use uma senha que você usa em o
 
 O código fica no GitHub, e cada `git push` na `main` atualiza o site na Vercel sozinho. O banco já está criado. Se você mudar algo em `js/regras/` que as mesas ou o cadastro usam, publique as funções de novo (passo 2), porque o servidor tem as próprias cópias. Para recriar em outro projeto do Supabase:
 
-1. rode os arquivos `banco.sql`, `mesas.sql`, `loja.sql`, `passe.sql`, `economia.sql` e `carteira.sql` da pasta `supabase/`, nesta ordem, no SQL Editor. O `atualiza-cofre-por-hora.sql` é só para um banco criado antes de o cofre pagar por hora;
+1. rode os arquivos `banco.sql`, `mesas.sql`, `loja.sql`, `passe.sql`, `economia.sql` e `carteira.sql` da pasta `supabase/`, nesta ordem, no SQL Editor. O `atualiza-dividendos.sql` é só para um banco criado antes de as ações pagarem dividendos;
 2. publique as funções com `npx supabase functions deploy --use-api --project-ref CODIGO_DO_PROJETO`;
 3. troque o endereço e a chave pública em `js/config.js`.
 

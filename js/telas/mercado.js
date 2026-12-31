@@ -2,7 +2,7 @@
 // O preço muda a cada minuto. Por isso as linhas não são refeitas: só os números mudam, e o campo onde a pessoa digita continua no lugar.
 import { negociar, palpitar } from '../banco.js';
 import { arredondar } from '../regras/carteira.js';
-import { PALPITE_PAGA, custoDaCompra, lucroDaPosicao, pontosDoGrafico, valorDaVenda, variacao } from '../regras/economia.js';
+import { DIVIDENDOS_ATE, PALPITE_PAGA, custoDaCompra, lucroDaPosicao, pontosDoGrafico, valorDaVenda, variacao } from '../regras/economia.js';
 import { criarSVG } from '../tracos.js';
 import { achar, criar, emContos, fichas } from '../util.js';
 
@@ -30,7 +30,16 @@ export function desenharMercado(novo, novosPedidos) {
     achar('#empresas').replaceChildren(...[...linhas.values()].map(({ caixa }) => caixa));
   }
   for (const [id, linha] of linhas) linha.mostrar(acharAcao(id));
+  desenharDividendos();
   detalhes?.mostrar(acharAcao(aberta));
+}
+
+/** Quanto as ações da pessoa vão pagar na próxima hora cheia. */
+function desenharDividendos() {
+  const { dividendos, dividendosEm } = banco;
+  achar('#dividendos').replaceChildren(...(dividendos > 0
+    ? [criar('strong', { classe: 'ganhou', texto: `+${emContos(dividendos)}` }), ' em ', criar('b', { 'data-fim': dividendosEm, texto: '…' })]
+    : ['Compre ações para receber.']));
 }
 
 export function desenharPalpites({ palpites }) {
@@ -72,7 +81,7 @@ function criarLinha(id) {
       criar('b', { classe: 'sigla', texto: id }),
       criar('span', { classe: 'acao-nome' }, criar('strong', { texto: acao.nome }), quantidade
         ? criar('small', {}, `${emAcoes(quantidade)} `, criar('b', { classe: lucro >= 0 ? 'ganhou' : 'perdeu', texto: `${lucro >= 0 ? '+' : '−'}${fichas(Math.abs(lucro))}` }))
-        : criar('small', { texto: acao.frase })),
+        : criar('small', { texto: `Paga ${formatoPreco.format(acao.dividendo)} por ação` })),
       criar('span', { classe: 'risco', html: criarSVG('0 -2 100 34', `<path d="${caminho(pontosDoGrafico(hora, 100, 30))}"/>`) }),
       criar('span', { classe: 'acao-preco' }, criar('strong', { classe: pisca, texto: formatoPreco.format(preco) }), mudanca(hora)));
   };
@@ -113,6 +122,7 @@ function escolha(rotulo, opcoes, atual, mudar) {
 
 function criarDetalhes(id) {
   const quadro = criar('div', { classe: 'quadro' });
+  const paga = criar('p', { classe: 'paga' });
   const area = criar('div', { classe: 'area-do-modo' });
   const modos = { comprar: () => ordem(id, true), vender: () => ordem(id, false), palpite: () => palpite(id) };
   let modo = null;
@@ -122,6 +132,10 @@ function criarDetalhes(id) {
     area.replaceChildren(modo.caixa);
     modo.mostrar(acharAcao(id));
   };
+  const mostrarPaga = ({ dividendo, taxa, quantidade }) => {
+    paga.replaceChildren('Dividendo: ', criar('strong', { texto: `${emContos(dividendo)} por ação` }), ` a cada hora (${fichas(taxa)}% do preço).`,
+      quantidade ? ` ${quantidade === 1 ? 'A sua ação paga' : `As suas ${emAcoes(quantidade)} pagam`} ${emContos(arredondar(dividendo * quantidade))}.` : '');
+  };
   const mostrarGrafico = (acao) => {
     const chave = periodo + acao[periodo].join();
     if (chave === serieNaTela) return;
@@ -130,10 +144,10 @@ function criarDetalhes(id) {
   };
   const caixa = criar('div', { classe: 'acao-detalhes' },
     criar('div', { classe: 'lado-do-grafico' },
-      escolha('Período do gráfico', { hora: PERIODOS.hora.nome, serie: PERIODOS.serie.nome }, periodo, (novo) => { periodo = novo; mostrarGrafico(acharAcao(id)); }), quadro),
+      escolha('Período do gráfico', { hora: PERIODOS.hora.nome, serie: PERIODOS.serie.nome }, periodo, (novo) => { periodo = novo; mostrarGrafico(acharAcao(id)); }), quadro, paga),
     criar('div', { classe: 'lado-da-ordem' }, escolha('O que fazer', { comprar: 'Comprar', vender: 'Vender', palpite: 'Palpite' }, 'comprar', trocarModo), area));
   trocarModo('comprar');
-  return { caixa, mostrar: (acao) => { mostrarGrafico(acao); modo.mostrar(acao); } };
+  return { caixa, mostrar: (acao) => { mostrarPaga(acao); mostrarGrafico(acao); modo.mostrar(acao); } };
 }
 
 /** Comprar ou vender: a quantidade, quanto dá e um botão só. */
@@ -156,7 +170,9 @@ function ordem(id, comprando) {
       conta.textContent = comprando ? `Com ${emContos(banco.dinheiro)} na mão, dá para comprar até ${fichas(maximo)}.` : `Você só tem ${fichas(maximo)}.`;
     } else if (comprando) {
       const custo = custoDaCompra(acao.preco, quantas);
-      conta.textContent = `Custa ${emContos(custo)}. Vão sobrar ${emContos(arredondar(banco.dinheiro - custo))} na mão.`;
+      // Acima do limite a conta é outra, e quem mostra é o total no alto da aba.
+      const naBolsa = banco.acoes.reduce((soma, { preco, quantidade }) => soma + preco * quantidade, custo);
+      conta.textContent = `Custa ${emContos(custo)}. Vão sobrar ${emContos(arredondar(banco.dinheiro - custo))} na mão.${naBolsa > DIVIDENDOS_ATE ? '' : ` Dividendos: ${emContos(arredondar(acao.dividendo * quantas))} por hora.`}`;
     } else {
       const lucro = lucroDaPosicao(acao, quantas);
       conta.replaceChildren(`Você recebe ${emContos(valorDaVenda(acao.preco, quantas))}: `,
