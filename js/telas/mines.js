@@ -5,7 +5,7 @@ import { montarPagina } from '../layout.js';
 import { montarAposta, mostrarUltimas } from '../painel-aposta.js';
 import { TOTAL_DE_CASAS, abrirCasa, chanceDaProxima, multiplicador, novaRodada, pagamento, retirar } from '../regras/mines.js';
 import { arredondar } from '../regras/carteira.js';
-import { achar, avisarAoSair, criar, emFichas, vezes } from '../util.js';
+import { achar, avisarAoSair, criar, emFichas, enquadrarMesa, vezes } from '../util.js';
 
 let rodada = null; // null antes da primeira aposta
 let aposta = null; // { id, valor }
@@ -46,6 +46,7 @@ function iniciar() {
     rodada = novaRodada(Number(minas.value));
     dizer('Escolha uma casa.');
     desenhar();
+    enquadrarMesa();
   }
 
   function abrir(casa) {

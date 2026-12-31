@@ -1,5 +1,6 @@
 // Página inicial: monta o leque, a faixa e a grade a partir da lista de jogos.
 import { JOGOS, desenhoDoJogo } from '../desenhos.js';
+import { ligarInstalacao } from '../instalar.js';
 import { montarPagina } from '../layout.js';
 import { achar, criar } from '../util.js';
 
@@ -27,6 +28,7 @@ const FALAS = ['Truco!', 'Seis!', 'Pede carta', 'Pago pra ver', 'Nove!', 'Retira
 const trecho = FALAS.map((fala) => `<span>${fala}</span>`).join('');
 achar('#faixa').innerHTML = trecho.repeat(4); // repetido para a faixa correr sem emenda
 
+ligarInstalacao(achar('#instalar'));
 const usuario = await montarPagina();
 if (usuario) {
   achar('#chamada').textContent = `Que bom te ver, ${usuario.nome.split(' ')[0]}. Sua mão já está aberta: toque em uma carta para jogar.`;

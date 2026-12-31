@@ -8,7 +8,7 @@ import { mostrarUltimas } from '../painel-aposta.js';
 import { decidirAcao } from '../regras/poker-bot.js';
 import { avaliarMao } from '../regras/poker-maos.js';
 import { acoesPossiveis, agir, iniciarMao, somarPote } from '../regras/poker.js';
-import { achar, avisarAoSair, criar, esperar, emFichas, fichas } from '../util.js';
+import { achar, avisarAoSair, criar, esperar, emFichas, enquadrarMesa, fichas } from '../util.js';
 
 const EU = 0; // a pessoa sempre ocupa o assento 0
 const ROBOS = ['Dona Lurdes', 'Seu Nonato', 'Tião'];
@@ -126,9 +126,11 @@ function aplicar(acao) {
 async function mostrar() {
   dando = true;
   desenhar();
+  enquadrarMesa();
   await entregar(achar('.palco'));
   dando = false;
   desenhar();
+  enquadrarMesa();
 }
 
 /** Joga pelos robôs até chegar a vez da pessoa ou a mão acabar. */

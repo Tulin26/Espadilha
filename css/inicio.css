@@ -17,6 +17,11 @@
 .abertura-texto p { max-width: 40ch; margin: 22px 0 28px; font-size: 1.12rem; }
 .abertura-botoes { display: flex; flex-wrap: wrap; gap: 12px; }
 
+.instalar { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 8px 18px 8px 8px; border: 0; border-radius: 14px; background: #11154a99; text-align: left; line-height: 1.25; }
+.instalar:hover { background: #11154a; }
+.instalar img { border-radius: 10px; }
+.instalar strong { display: block; }
+
 /* ---------- Leque: cada jogo é uma carta na mão ---------- */
 .leque { --carta: clamp(120px, 14.8vw, 226px); position: relative; height: calc(var(--carta) * 2.05); }
 .leque a {

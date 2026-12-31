@@ -10,7 +10,7 @@ import { escolherCarta, querJogarMaoDeOnze, querPedir, responder } from '../regr
 import {
   NOME_DO_PEDIDO, decidirMaoDeOnze, jogarCarta, novaMao, novoJogo, pedirAumento, podePedir, proximoPedido, responderPedido,
 } from '../regras/truco.js';
-import { achar, avisarAoSair, criar, esperar, emFichas } from '../util.js';
+import { achar, avisarAoSair, criar, esperar, emFichas, enquadrarMesa } from '../util.js';
 
 const EU = 0;
 const ELE = 1;
@@ -86,6 +86,7 @@ async function continuar() {
   while (jogo.vencedor === null) {
     const { mao } = jogo;
     desenhar();
+    enquadrarMesa();
     await entregar(achar('.palco'));
 
     if (mao.fim) {
@@ -122,6 +123,7 @@ async function continuar() {
       minhaVez = true;
       dizer(textoDaMinhaVez(mao));
       desenhar();
+      enquadrarMesa();
       return;
     }
   }

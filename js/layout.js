@@ -5,6 +5,7 @@ import { sair, usuarioAtual } from './contas.js';
 import { JOGOS, LOGO } from './desenhos.js';
 import { cartaDoNivel, mostrarXpGanho, subirDeNivel } from './festa.js';
 import { icone } from './icones.js';
+import './instalar.js'; // deixa o site pronto para virar aplicativo
 import { montarPresente } from './presente.js';
 import { achar, avisar, contarAte, criar, fichas } from './util.js';
 
@@ -120,7 +121,9 @@ function marca() {
 }
 
 function topo(pagina, usuario) {
-  const barra = criar('header', { classe: 'topo' }, marca());
+  const barra = criar('header', { classe: 'topo' }, marca(), criar('a', { // a seta só aparece no celular, durante o jogo (css/celular.css)
+    classe: 'voltar', href: 'index.html#jogos', 'aria-label': 'Voltar para os jogos', html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  }));
   if (!usuario) {
     barra.append(
       criar('a', { classe: 'botao botao-claro', href: 'entrar.html', texto: 'Entrar' }),

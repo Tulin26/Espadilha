@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sem internet | Espadilha</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#11154a">
+  <!-- Tudo dentro da página: sem internet, ela não consegue buscar outros arquivos. -->
+  <style>
+    body { margin: 0; min-height: 100vh; min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; box-sizing: border-box; background: #11154a; color: #fff3da; font: 400 1.05rem/1.5 system-ui, sans-serif; text-align: center; }
+    svg { width: 96px; }
+    h1 { margin: 0; font-size: 1.8rem; line-height: 1.1; }
+    p { margin: 0; max-width: 34ch; }
+    button { min-height: 50px; padding: 10px 28px; border: 0; border-radius: 12px; background: #ffc226; color: #11154a; font: inherit; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <rect x="13" y="8" width="38" height="48" rx="6" fill="#fff3da" transform="rotate(-7 32 32)"/>
+    <path transform="rotate(-7 32 32) translate(16 15) scale(.32)" fill="#2536d6" d="M50 5C64 26 92 42 92 63c0 13-9 21-20 21-7 0-13-3-17-8 1 8 4 14 9 19H36c5-5 8-11 9-19-4 5-10 8-17 8C17 84 8 76 8 63 8 42 36 26 50 5Z"/>
+  </svg>
+  <h1>Você está sem internet</h1>
+  <p>Suas fichas ficam guardadas no banco, então o jogo precisa de conexão. Confira o Wi-Fi ou os dados móveis.</p>
+  <button type="button" onclick="location.reload()">Tentar de novo</button>
+</body>
+</html>

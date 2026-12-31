@@ -2,12 +2,14 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Espadilha | Simulador de cassino com fichas de mentira</title>
   <meta name="description" content="Mines, aviãozinho, blackjack, poker e truco com fichas fictícias, sem dinheiro real. Projeto de estudo para maiores de 18 anos.">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#11154a">
   <link rel="icon" href="img/espadilha.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/app/icone-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
@@ -26,6 +28,10 @@
           <a class="botao" href="cadastro.html">Criar conta grátis</a>
           <a class="botao botao-claro" href="entrar.html">Já tenho conta</a>
         </div>
+        <button class="instalar" type="button" id="instalar" hidden>
+          <img src="img/app/icone-192.png" alt="" width="44" height="44">
+          <span><strong>Instalar o aplicativo</strong> Grátis, abre em tela cheia</span>
+        </button>
       </div>
       <nav class="leque" id="leque" aria-label="Escolha um jogo"></nav>
     </section>

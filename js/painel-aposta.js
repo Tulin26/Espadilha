@@ -42,6 +42,7 @@ export function montarAposta(espaco, { inicial = 10 } = {}) {
     mostrarErro(mensagem) { erro.textContent = mensagem; },
     travar(travado) {
       for (const item of espaco.querySelectorAll('input, button')) item.disabled = travado;
+      espaco.closest('.painel').classList.toggle('rodando', travado); // no celular, esconde a aposta durante a rodada
     },
   };
 }

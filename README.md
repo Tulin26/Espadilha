@@ -36,6 +36,17 @@ npm test
 6. Volte todo dia para pegar o presente e gaste as fichas na Loja, com versos de carta, toalhas de mesa e aviões.
 7. Cada rodada dá XP: ele sobe seu nível e avança o passe do mês, que entrega fichas e itens de graça.
 
+## Instalar no celular
+
+O site também é um aplicativo (PWA): instala de graça pelo navegador, sem loja, e abre em tela cheia com o próprio ícone.
+
+- **Android:** abra o site no Chrome e toque em "Instalar o aplicativo", na página inicial.
+- **iPhone:** abra no Safari, toque em Compartilhar e em "Adicionar à Tela de Início".
+
+O aplicativo mostra sempre a versão publicada, então não é preciso atualizar nada. Ele precisa de internet, porque as fichas ficam no banco.
+
+Como funciona por dentro: `manifest.webmanifest` diz o nome e os ícones, `js/instalar.js` cuida do botão e `sw.js` mostra `sem-internet.html` quando não há conexão. Em `css/celular.css` ficam os ajustes das telas de jogo: em pé, os controles ficam presos embaixo; deitado, ficam ao lado da mesa.
+
 ## Decisão técnica
 
 Usei HTML, CSS e JavaScript puro, sem framework, para o código ficar fácil de explicar. Os jogos contra o computador rodam no navegador, e as mesas online rodam no servidor. As contas e as fichas ficam no Supabase, um banco de dados PostgreSQL com login pronto, então a mesma conta funciona em qualquer aparelho.
@@ -119,7 +130,8 @@ Quando a pessoa sobe de nível, `js/festa.js` mostra a faixa com a carta virando
 
 ```
 *.html              uma página para cada tela
-css/                base (tudo), inicio, jogos, loja, passe, festa (comemorações) e itens (visual dos itens)
+css/                base (tudo), inicio, jogos, loja, passe, festa (comemorações), itens (visual dos itens) e celular (jogos em tela pequena)
+img/app/            ícones do aplicativo
 img/itens/          desenhos dos versos de carta e das toalhas
 js/regras/          regras dos jogos, sem mexer na tela
 js/telas/           uma por página: lê os cliques e mostra o resultado
@@ -133,6 +145,7 @@ js/telas/passe.js   nível e passe do mês
 js/mesas.js         conversa com as mesas online
 js/armazenamento.js lembranças do navegador (últimos voos e visual em uso)
 js/layout.js        topo, menu e rodapé
+js/instalar.js      botão de instalar o aplicativo
 js/desenhos.js      cartas e ilustrações
 js/icones.js        ícones do menu
 js/crupie.js        o dealer e a entrega das cartas
@@ -145,6 +158,8 @@ supabase/carteira.sql  função que junta tudo que as páginas mostram
 supabase/functions/ funções do servidor: mesas e cadastro
 testes/             testes das regras
 servidor.js         servidor local
+manifest.webmanifest  nome e ícones do aplicativo
+sw.js               aviso de sem internet no aplicativo
 ```
 
 As mesas online usam três arquivos: `js/regras/mesa.js` (lugares, vez, tempo, robôs e fichas), `js/telas/online.js` (lista e moldura da mesa) e `js/telas/online-jogos.js` (desenho de cada jogo).

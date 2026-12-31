@@ -7,7 +7,7 @@ import { montarPagina } from '../layout.js';
 import { montarAposta, mostrarUltimas } from '../painel-aposta.js';
 import { PAGAMENTOS, dobrar, novaRodada, parar, pedir, podeDobrar, somarMao } from '../regras/blackjack.js';
 import { arredondar } from '../regras/carteira.js';
-import { achar, avisarAoSair, criar, esperar, emFichas } from '../util.js';
+import { achar, avisarAoSair, criar, esperar, emFichas, enquadrarMesa } from '../util.js';
 
 let rodada = null;
 let aposta = null; // { id, valor } da rodada em andamento
@@ -74,6 +74,7 @@ function iniciar() {
 
     mostrarMao('jogador', rodada.jogador);
     mostrarMao('banca', [rodada.banca[0], null]);
+    enquadrarMesa();
     dando = true;
     await entregar(palco);
     dando = false;
@@ -119,6 +120,7 @@ function iniciar() {
     aposta = null;
     painel.travar(false);
     achar('#dar').hidden = false;
+    enquadrarMesa();
   }
 }
 

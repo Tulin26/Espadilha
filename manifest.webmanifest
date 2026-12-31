@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "Espadilha",
+  "short_name": "Espadilha",
+  "description": "Simulador de cassino com fichas fictícias, sem dinheiro real. Para maiores de 18 anos.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#11154a",
+  "theme_color": "#11154a",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "img/app/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/app/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/app/icone-recorte-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -6,7 +6,7 @@ import { JOGOS } from '../desenhos.js';
 import { icone } from '../icones.js';
 import { montarPagina } from '../layout.js';
 import { lerMesasAbertas, lerMinhaMesa, pedirNaMesa } from '../mesas.js';
-import { achar, avisar, criar, emFichas, esperar } from '../util.js';
+import { achar, avisar, criar, emFichas, enquadrarMesa, esperar } from '../util.js';
 import { OPCOES } from '../regras/mesa.js';
 import { patenteDoNivel } from '../regras/nivel.js';
 import { desenharAcoes, desenharMinhasCartas, desenharPalco, textoDaMesa } from './online-jogos.js';
@@ -239,12 +239,13 @@ function desenharMesa() {
   desenharTempo();
 }
 
-/** No celular os botões ficam abaixo da mesa: na vez da pessoa, a página rola até eles. */
+/** Na vez da pessoa, a página rola até os botões e as cartas dela ficarem à vista. */
 function mostrarAcoes() {
   const p = visao.partida;
   // No truco, quando é só escolher a carta, ela já está à vista.
   const soCarta = visao.jogo === 'truco' && !p?.pedido && p?.esperandoOnze === null;
   if (p?.minhaVez && !soCarta) achar('#acoes').scrollIntoView({ block: 'nearest' });
+  if (p?.minhaVez && achar('#acoes').hasChildNodes()) enquadrarMesa(achar('#acoes'));
 }
 
 /** A "jogada" vai junto para o servidor ignorar um clique repetido. */

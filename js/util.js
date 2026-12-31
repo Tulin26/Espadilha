@@ -63,6 +63,18 @@ export function avisarAoSair(temRodadaAberta) {
   });
 }
 
+/**
+ * No celular a mesa pode ser maior que a tela, e em pé os controles ficam presos embaixo.
+ * Rola a página só o necessário para o fim da mesa, onde estão as cartas da pessoa, ficar à vista.
+ */
+export function enquadrarMesa(controles = achar('.painel')) {
+  if (!matchMedia('(max-width: 960px)').matches) return;
+  const { position, bottom } = getComputedStyle(controles);
+  const limite = position === 'sticky' && bottom !== 'auto' ? controles.getBoundingClientRect().top : innerHeight;
+  const escondido = achar('.palco').getBoundingClientRect().bottom + 6 - limite;
+  if (escondido > 1) scrollBy({ top: escondido, behavior: 'smooth' });
+}
+
 /** Aviso que aparece por alguns segundos, para problemas que não são de um campo específico. */
 export function avisar(texto) {
   achar('#aviso')?.remove();

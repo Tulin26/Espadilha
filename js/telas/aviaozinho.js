@@ -6,10 +6,11 @@ import { montarPagina } from '../layout.js';
 import { montarAposta, mostrarUltimas } from '../painel-aposta.js';
 import { ALVO_MINIMO, conferirVoo, erroDoAlvo, multiplicadorNoTempo, sortearPonto } from '../regras/aviaozinho.js';
 import { arredondar } from '../regras/carteira.js';
-import { achar, avisarAoSair, criar, emFichas, vezes } from '../util.js';
+import { achar, avisarAoSair, criar, emFichas, enquadrarMesa, esperar, vezes } from '../util.js';
 
 const VOOS_GUARDADOS = 14;
 const TEMPO_ATE_O_ALTO = 9000; // milissegundos até o avião chegar ao topo do desenho
+const PAUSA_DEPOIS_DO_VOO = 800; // quem tocou em Retirar um pouco tarde não aposta de novo sem querer
 
 let voo = null; // { id, valor, ponto, alvo, inicio } enquanto o avião está no ar
 let salvando = false; // true enquanto espera o banco
@@ -53,6 +54,7 @@ function iniciar() {
     achar('#palco').classList.add('voando');
     achar('#numero').className = '';
     dizer(alvo ? `Retirada automática em ${vezes(alvo)}.` : 'Retire antes que ele suma.');
+    enquadrarMesa();
     requestAnimationFrame(animar);
   }
 
@@ -105,7 +107,7 @@ function iniciar() {
     botao.textContent = 'Apostar e decolar';
     desenharVoos();
     travar(true);
-    await pagar(id, premio);
+    await Promise.all([pagar(id, premio), esperar(PAUSA_DEPOIS_DO_VOO)]);
     travar(false);
   }
 
