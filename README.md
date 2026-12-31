@@ -120,7 +120,7 @@ Para criar um verso ou uma toalha, acrescente uma linha na tabela `espadilha_ite
 A moeda do banco é o **conto**, também de mentira. Tudo fica salvo na conta da pessoa e aparece no extrato.
 
 - **Câmbio:** 10 fichas valem 1 conto, na ida e na volta. Na ida, só dá para trocar o que passar de 1.000 fichas, porque a recarga grátis vai até esse valor: sem isso, daria para fazer contos sem fim.
-- **Cofre:** rende 1% por dia, até 200 contos por dia. O rendimento é somado quando a pessoa abre o site, contando os dias que passaram.
+- **Cofre:** rende 1% por dia, até 200 contos por dia. O rendimento é somado quando a pessoa abre o banco, contando os dias que passaram.
 - **Ações:** seis empresas inventadas. O preço é sorteado no servidor a cada 5 minutos, igual para todo mundo, e tende a voltar devagar ao valor de partida. Na venda, a corretora fica com 1%.
 - **Palpite:** de 1 a 500 contos em "sobe" ou "desce". Fecha entre 5 e 10 minutos depois, e quem acerta recebe 1,9 vez o valor. Em média voltam 95 de cada 100 contos.
 
