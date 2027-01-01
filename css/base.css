@@ -101,6 +101,7 @@ main { grid-area: conteudo; min-width: 0; overflow-x: clip; }
 .cor-mines { background: var(--tomate); }
 .cor-aviaozinho { background: #8fb8ff; }
 .cor-niquel { background: #d9a5f5; }
+.cor-roleta { background: #ff8a5c; }
 .cor-blackjack { background: var(--menta); }
 .cor-poker { background: #ff9dbb; }
 .cor-truco { background: var(--azul); color: var(--creme); }
@@ -287,8 +288,8 @@ main { grid-area: conteudo; min-width: 0; overflow-x: clip; }
   background: var(--noite-clara);
 }
 .formulario input[aria-invalid='true'] { border-color: var(--tomate); }
-.formulario .marcar { display: flex; align-items: flex-start; gap: 10px; font-weight: 400; }
-.formulario .marcar input { width: 22px; height: 22px; flex: none; accent-color: var(--gema); }
+:is(.formulario, .ranking-regras) .marcar { display: flex; align-items: flex-start; gap: 10px; font-weight: 400; }
+:is(.formulario, .ranking-regras) .marcar input { width: 22px; height: 22px; flex: none; accent-color: var(--gema); }
 .senha-linha { position: relative; }
 .senha-linha input { padding-right: 92px !important; }
 .senha-linha button { position: absolute; right: 6px; top: 6px; height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--gema); font-weight: 600; }
@@ -327,6 +328,11 @@ th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: l
 .janela .erro { color: #ffd0c7; }
 .janela-fechar { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; font-size: 1.7rem; line-height: 1; }
 .janela-fechar:hover { background: #ffffff1c; }
+/* Convite para os amigos (js/convite.js) */
+.convite { width: min(480px, calc(100vw - 24px)); }
+.convite-imagem { display: block; width: min(100%, 48vh); height: auto; aspect-ratio: 1; margin: 6px auto 16px; border-radius: 16px; background: #1a2394; box-shadow: 0 10px 26px #0006; }
+.convite-botoes { display: grid; gap: 10px; }
+.convite-botoes p { margin-top: -4px; font-size: .92rem; }
 /* Foto da pessoa: quem pode ver (loja) e a foto dos outros (mesas online) */
 .quem-ve { width: min(440px, calc(100vw - 24px)); }
 .quem-ve .rosto { width: 150px; margin: 14px auto 18px; }

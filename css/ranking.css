@@ -1,0 +1,52 @@
+/* Ranking da semana: pódio, lista, posição da pessoa e regras. */
+.ranking { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 20px; width: 100%; max-width: 820px; margin-inline: auto; padding: clamp(16px, 3vw, 36px); }
+.ranking-cabeca { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 24px; }
+.ranking-cabeca > div { flex: 1 1 300px; }
+.ranking h1 { margin-bottom: 8px; font-size: clamp(2.1rem, 4vw, 3rem); }
+.ranking h2 { margin-bottom: 10px; font-size: 1.5rem; }
+.ranking-cabeca p { color: var(--texto-suave); }
+.ranking-cabeca #prazo { color: var(--gema); font-weight: 700; white-space: nowrap; }
+.ranking [hidden] { display: none; }
+
+.ranking-premio { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 16px 18px; border-radius: var(--raio); background: linear-gradient(100deg, #7a2b8f, #3a2286); box-shadow: 0 0 0 3px var(--gema), 0 8px 26px #ffc22633; }
+.ranking-premio strong, .ranking-premio small { display: block; }
+.ranking-premio strong { font-size: 1.15rem; line-height: 1.3; }
+
+/* O primeiro lugar fica no meio e mais alto. */
+.podio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 8px; padding: 22px clamp(10px, 3vw, 28px) 0; border-radius: 22px; overflow: hidden; background: var(--estampa), var(--palco-azul); box-shadow: var(--fio); }
+.podio li { display: grid; justify-items: center; gap: 4px; min-width: 0; text-align: center; }
+.podio .lugar-1 { order: 2; } .podio .lugar-2 { order: 1; } .podio .lugar-3 { order: 3; }
+.podio .rosto { width: clamp(64px, 17vw, 96px); }
+.podio .lugar-1 .rosto { width: clamp(84px, 23vw, 126px); }
+.vaga { display: grid; place-items: center; width: clamp(64px, 17vw, 96px); aspect-ratio: 1; border: 3px dashed #ffffff66; border-radius: 50%; font: 400 2rem/1 var(--titulo); opacity: .7; }
+.podio strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.podio-xp { min-height: 1.5em; font-weight: 700; color: #ffe2a0; }
+.podio-base { display: grid; align-content: start; justify-items: center; width: 100%; margin-top: 4px; padding-top: 8px; border-radius: 12px 12px 0 0; background: linear-gradient(#ffffff3d, #ffffff14); box-shadow: inset 0 2px 0 #ffffff5c; }
+.podio-base b { font: 400 1.9rem/1 var(--titulo); }
+.podio-base small { font-weight: 700; }
+.podio .lugar-1 .podio-base { height: 116px; background: linear-gradient(#ffd45c, #e09a06); color: #2a1500; }
+.podio .lugar-2 .podio-base { height: 86px; }
+.podio .lugar-3 .podio-base { height: 70px; }
+
+.ranking-lista { display: grid; gap: 6px; }
+.ranking-linha { display: grid; grid-template-columns: 2.4em 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 14px 8px 10px; border-radius: 14px; background: var(--cartao); box-shadow: var(--fio); }
+.ranking-linha > b { text-align: center; font-size: 1.1rem; }
+.ranking-linha .rosto { width: 48px; }
+.ranking-linha strong, .ranking-linha small { display: block; line-height: 1.3; }
+.ranking-linha small { color: var(--texto-suave); font-weight: 600; }
+.ranking-nome strong { overflow: hidden; text-overflow: ellipsis; }
+.ranking-xp { text-align: right; }
+.ranking-xp small { color: var(--gema); }
+.ranking-linha.eu { background: linear-gradient(100deg, #4458ff, #2a37b8); box-shadow: 0 0 0 2px var(--gema); }
+.podio .eu strong { color: var(--gema); }
+.ranking-eu { display: grid; gap: 8px; }
+.ranking-eu p { font-weight: 700; }
+
+.ranking-campeoes ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px; }
+.ranking-campeoes li { display: grid; grid-template-columns: auto 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 14px; background: #ffffff12; font-weight: 700; }
+.ranking-campeoes .rosto { width: 44px; }
+.ranking-campeoes span { overflow: hidden; text-overflow: ellipsis; }
+.ranking-campeoes .lugar-1 > b { color: var(--gema); }
+.ranking-regras { padding: 18px; border-radius: var(--raio); background: #ffffff0d; }
+.ranking-regras ul { display: grid; gap: 8px; padding-left: 20px; list-style: disc; }
+.ranking-regras .marcar { margin-top: 16px; }

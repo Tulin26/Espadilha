@@ -76,10 +76,12 @@ test('os números da tela são os mesmos do banco', () => {
 });
 
 test('a atualização do banco tem as mesmas funções dos outros arquivos', () => {
-  const outros = ['banco', 'passe', 'economia', 'carteira'].map((nome) => readFileSync(new URL(`../supabase/${nome}.sql`, import.meta.url), 'utf8')).join('\n');
+  const outros = ['banco', 'passe', 'economia', 'ranking', 'carteira'].map((nome) => readFileSync(new URL(`../supabase/${nome}.sql`, import.meta.url), 'utf8')).join('\n');
   const atualiza = readFileSync(new URL('../supabase/atualiza.sql', import.meta.url), 'utf8');
+  const ranking = outros.slice(outros.indexOf('alter table public.espadilha_perfis add column nome_escondido'), outros.lastIndexOf('espadilha_esconder_nome(boolean) to authenticated;'));
+  assert.ok(ranking.length > 5000 && atualiza.includes(ranking)); // o ranking.sql entra inteiro
   const funcoes = atualiza.split('create or replace function ').slice(1).map((texto) => texto.split(/\n\n(?=--|create|revoke)/)[0].trim());
-  assert.equal(funcoes.length, 20);
+  assert.equal(funcoes.length, 4);
   for (const funcao of funcoes) assert.ok(outros.includes(funcao), funcao.slice(0, 60));
 });
 
@@ -99,7 +101,7 @@ test('todo item novo do banco tem desenho, e todo desenho está no banco', () =>
 
 test('as missões: uma de cada grupo por dia, com a ordem sem buracos e uma página que existe', () => {
   const missoes = [...sql.matchAll(/^ {2}\('([a-z0-9-]+)', +'(salao|jogo|banco|bonus)', +(\d+), '.*', +'[a-z-]+', +(\d+), +(\d+), +(\d+), +(?:'([^'#]+)[^']*'|null)\)[,;]$/gm)];
-  assert.equal(missoes.length, 14);
+  assert.equal(missoes.length, 15);
   for (const grupo of ['salao', 'jogo', 'banco', 'bonus']) {
     const ordens = missoes.filter((missao) => missao[2] === grupo).map((missao) => Number(missao[3]));
     assert.deepEqual(ordens, ordens.map((_, i) => i), grupo);

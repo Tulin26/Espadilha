@@ -1,6 +1,6 @@
 # Espadilha
 
-Simulador de cassino para estudo, com seis jogos: Mines, Aviãozinho, Caça-níquel, Blackjack, Poker e Truco paulista. Os três últimos também têm mesas online, com outras pessoas e robôs.
+Simulador de cassino para estudo, com sete jogos: Mines, Aviãozinho, Caça-níquel, Roleta, Blackjack, Poker e Truco paulista. Os três últimos também têm mesas online, com outras pessoas e robôs.
 
 **As fichas são fictícias.** Não existe depósito, saque, Pix, cartão nem prêmio. O site é só diversão, para maiores de 18 anos.
 
@@ -31,13 +31,14 @@ npm test
 1. Crie uma conta com e-mail e senha.
 2. Você recebe 1.000 fichas.
 3. Escolha um jogo, defina a aposta e jogue. Cada jogo tem um botão "Como jogar".
-4. Para jogar com amigos, abra Mesas online, crie uma mesa e mande o convite ou o código de quatro letras.
+4. Para jogar com amigos, abra Mesas online, crie uma mesa e toque em Convidar: o convite vai pelo WhatsApp com uma imagem e o código de quatro letras.
 5. Na Carteira ficam o saldo, o histórico e a recarga grátis até 1.000 fichas.
 6. Volte todo dia para pegar o presente e monte seu lugar na mesa na Loja, com retratos, acessórios, molduras, cadeiras, versos de carta, toalhas e aviões.
 7. Cada rodada dá XP: ele sobe seu nível e avança o passe do mês, que entrega fichas e itens de graça.
 8. No Banco, troque fichas por contos (dinheiro de mentira), guarde no cofre, que rende por hora, e invista em ações inventadas.
 9. Faça as três Missões do dia e complete as Conquistas para ganhar XP, contos e itens.
-10. O botão de alto-falante, em cada jogo e no rodapé, liga e desliga o som e a vibração.
+10. O XP da semana também vale no Ranking, que dá contos para os dez primeiros.
+11. O botão de alto-falante, em cada jogo e no rodapé, liga e desliga o som e a vibração.
 
 ## Instalar no celular
 
@@ -70,7 +71,7 @@ flowchart LR
 O banco protege as fichas assim:
 
 - cada pessoa só enxerga a própria carteira (RLS, a regra de acesso por linha);
-- o site não grava direto nas tabelas, só chama as funções de `supabase/banco.sql`, `supabase/loja.sql`, `supabase/passe.sql`, `supabase/economia.sql` e `supabase/carteira.sql`;
+- o site não grava direto nas tabelas, só chama as funções de `supabase/banco.sql`, `supabase/loja.sql`, `supabase/passe.sql`, `supabase/economia.sql`, `supabase/ranking.sql` e `supabase/carteira.sql`;
 - as funções conferem o saldo, recusam prêmio maior do que o jogo poderia pagar e não cobram nem pagam duas vezes se a internet falhar e o pedido for repetido.
 
 **Limite conhecido:** nos jogos contra o computador, que rodam no navegador, quem entende de programação consegue inventar uma vitória dentro do prêmio máximo. Nas mesas online isso não acontece, porque o sorteio é no servidor. Aqui é aceitável porque as fichas não valem nada.
@@ -162,11 +163,23 @@ As missões ficam na tabela `espadilha_missoes`, no `supabase/economia.sql`, e p
 
 ## Conquistas
 
-São 27, em quatro grupos: salão, cada jogo, mesas online e banco. Elas dão XP e contos, e duas dão um item que não está à venda. Um gatilho do banco conta as rodadas e vitórias, então o progresso não depende da tela. Para criar uma, acrescente uma linha em `espadilha_conquistas`, no `supabase/economia.sql`.
+São 29, em quatro grupos: salão, cada jogo, mesas online e banco. Elas dão XP e contos, e duas dão um item que não está à venda. Um gatilho do banco conta as rodadas e vitórias, então o progresso não depende da tela. Para criar uma, acrescente uma linha em `espadilha_conquistas`, no `supabase/economia.sql`.
+
+## Ranking da semana
+
+Soma o XP ganho de segunda a domingo, no horário de Brasília. Como o XP não depende do valor da aposta, ninguém sobe por apostar alto. Quem fez pelo menos 100 XP ganha contos: 500 no 1º lugar, 300 no 2º, 200 no 3º e 100 do 4º ao 10º. O prêmio aparece na segunda-feira e pode ser pego até o domingo seguinte. No empate, fica na frente quem chegou primeiro.
+
+Os outros veem o primeiro nome, o nível e o retrato, com os itens em uso. A foto nunca aparece no ranking, e dá para trocar o nome por "Jogador" no fim da página.
+
+Tudo é feito no banco, em `supabase/ranking.sql`: um gatilho soma o XP na tabela `espadilha_semanas`, e as funções de lá montam a lista e pagam uma vez só. Os valores ficam nas primeiras funções do arquivo.
+
+## Convite para os amigos
+
+`js/convite.js` desenha a imagem do convite no próprio aparelho, com o nome de quem chama, o jogo e o código da mesa. No celular, ela vai pelo menu de compartilhar. Onde esse menu não aceita imagem, como em muitos computadores, o botão abre o WhatsApp com o texto e o link, e a imagem pode ser baixada. O link mostra a prévia `img/app/convite.png`, escolhida nas etiquetas `og:` de `index.html` e `online.html`. Se o endereço do site mudar, troque também nessas etiquetas.
 
 ## Nível e passe do mês
 
-Cada rodada terminada dá XP: 25 no Truco, 10 no Poker, 1 no Caça-níquel, que é muito rápido, e 5 nos outros jogos. Vale ganhar ou perder, com qualquer aposta, para ninguém precisar apostar alto para subir.
+Cada rodada terminada dá XP: 25 no Truco, 10 no Poker, 3 na Roleta e 1 no Caça-níquel, que são mais rápidos, e 5 nos outros jogos. Vale ganhar ou perder, com qualquer aposta, para ninguém precisar apostar alto para subir.
 
 - **Nível:** nunca zera. Cada nível pede 100 XP a mais que o anterior (100, 200, 300...). Aparece no topo e ao lado do nome nas mesas online. Cada nível novo dá 200 fichas vezes o número do nível (400 no 2, 600 no 3), e os níveis 5, 10, 15 e 20 dão também um item.
 - **Patente:** o nome do nível, tirado das manilhas do truco, da mais fraca para a mais forte: Pica-fumo (1), Espadilha (5), Copeta (10) e Zap (15). Fica em `js/regras/nivel.js`.
@@ -186,8 +199,8 @@ No fim de cada rodada, a tela do jogo chama `festejarRodada(apostado, recebido)`
 
 ```
 *.html              uma página para cada tela
-css/                base (tudo), inicio, jogos, loja, passe, banco, missoes, conquistas, festa (comemorações), itens (visual dos itens) e celular (jogos em tela pequena)
-img/app/            ícones do aplicativo
+css/                base (tudo), inicio, jogos, loja, passe, banco, missoes, conquistas, ranking, festa (comemorações), itens (visual dos itens) e celular (jogos em tela pequena)
+img/app/            ícones do aplicativo e a prévia do link
 img/itens/          desenhos dos versos de carta e das toalhas
 js/regras/          regras dos jogos, sem mexer na tela
 js/telas/           uma por página: lê os cliques e mostra o resultado
@@ -203,6 +216,8 @@ js/telas/passe.js   nível e passe do mês
 js/telas/banco.js   abas do banco: troca, cofre e extrato
 js/telas/mercado.js ações: lista, gráfico, compra, venda e palpite
 js/telas/conquistas.js  conquistas e prêmios
+js/telas/ranking.js ranking da semana
+js/convite.js       convite com imagem
 js/mesas.js         conversa com as mesas online
 js/armazenamento.js lembranças do navegador (últimos voos, visual em uso e foto)
 js/layout.js        topo, menu e rodapé
@@ -221,6 +236,7 @@ supabase/mesas.sql  tabelas e funções das mesas online
 supabase/loja.sql   presente do dia, itens e compras
 supabase/passe.sql  XP, nível e passe do mês
 supabase/economia.sql  banco, mercado, missões, conquistas e itens em contos
+supabase/ranking.sql   ranking da semana
 supabase/atualiza.sql  a última mudança dos outros arquivos, para o banco que já está no ar
 supabase/carteira.sql  função que junta tudo que as páginas mostram
 supabase/functions/ funções do servidor: mesas e cadastro
@@ -249,11 +265,12 @@ Se você sair no meio de uma rodada, ela aparece como "Não terminou" e a aposta
 | Mines | Tabuleiro 5x5 e quantidade de minas à escolha. Cada casa segura aumenta o multiplicador. |
 | Aviãozinho | O multiplicador sobe até o avião sumir. Dá para retirar na mão ou marcar uma retirada automática. |
 | Caça-níquel | Três colunas e cinco linhas: três deitadas e duas inclinadas. Três iguais pagam de 1 a 50 vezes a aposta, e o zap completa qualquer figura. |
+| Roleta | Números de 0 a 36, com um zero só. Número paga 36x, dúzia paga 3x, e cor, par ou ímpar e metade pagam 2x. |
 | Blackjack | 6 baralhos. A banca para em 17, e blackjack paga 3 para 2. Dá para pedir, parar e dobrar. |
 | Poker | Texas Hold'em contra três adversários do computador ou online, com blinds e potes paralelos. |
 | Truco paulista | Você contra o Seu Nonato, ou online em até duas duplas. Vai até 12 pontos, com truco, seis, nove, doze, mão de 11 e mão de ferro. A vitória paga 2x. |
 
-Em Mines, Aviãozinho e Caça-níquel, o retorno médio é de 97%: a cada 100 fichas apostadas, voltam cerca de 97. Os 3% são a vantagem da casa, e é por isso que, jogando bastante, o jogador tende a perder.
+Em Mines, Aviãozinho, Caça-níquel e Roleta, o retorno médio é de cerca de 97%: a cada 100 fichas apostadas, voltam cerca de 97. Os 3% são a vantagem da casa, e é por isso que, jogando bastante, o jogador tende a perder.
 
 Os sorteios usam `crypto.getRandomValues`, mais imprevisível que o `Math.random`.
 
@@ -269,7 +286,7 @@ Mesmo assim, este é um projeto de estudo: não use uma senha que você usa em o
 
 O código fica no GitHub, e cada `git push` na `main` atualiza o site na Vercel sozinho. O banco já está criado. Se você mudar algo em `js/regras/` que as mesas ou o cadastro usam, publique as funções de novo (passo 2), porque o servidor tem as próprias cópias. Para recriar em outro projeto do Supabase:
 
-1. rode os arquivos `banco.sql`, `mesas.sql`, `loja.sql`, `passe.sql`, `economia.sql` e `carteira.sql` da pasta `supabase/`, nesta ordem, no SQL Editor. O `atualiza.sql` é só para um banco que já existia antes da última mudança;
+1. rode os arquivos `banco.sql`, `mesas.sql`, `loja.sql`, `passe.sql`, `economia.sql`, `ranking.sql` e `carteira.sql` da pasta `supabase/`, nesta ordem, no SQL Editor. O `atualiza.sql` é só para um banco que já existia antes da última mudança;
 2. publique as funções com `npx supabase functions deploy --use-api --project-ref CODIGO_DO_PROJETO`;
 3. troque o endereço e a chave pública em `js/config.js`.
 

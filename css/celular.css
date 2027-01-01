@@ -98,6 +98,19 @@
   .painel.rodando .dados { min-height: 96px; align-content: center; } /* a mesma altura da aposta */
   .palco-niquel { --maquina: clamp(230px, 100svh - 464px, min(100%, 460px)); min-height: 0; padding-block: 12px 14px; gap: 10px; }
   .palco-niquel .recado { min-height: 2.6em; display: grid; place-items: center; line-height: 1.3; font-size: 1.05rem; }
+  /* Roleta: a mesa e a roda dividem o mesmo lugar. A roda aparece durante o giro. */
+  .palco-roleta { --alt: clamp(31px, (100svh - 366px) / 9, 52px); min-height: 0; padding: 10px 10px 14px; gap: 8px; }
+  .palco-roleta .recado { font-size: 1rem; line-height: 1.4; }
+  .palco-roleta > :is(.roda, .pano) { grid-area: 3 / 1; }
+  .pano { grid-template-columns: repeat(6, 1fr) 1.3fr; width: min(100%, 520px); }
+  .pano > .lugar { grid-row: var(--linha-em-pe); grid-column: var(--coluna-em-pe); }
+  .pano > .lugar.verde { grid-column: 1 / span 6; }
+  .pano > .duzia { grid-row: var(--linha-em-pe) / span 2; grid-column: 7; }
+  .fora { grid-row: 8 / span 2; grid-template: repeat(2, 1fr) / repeat(3, 1fr); grid-auto-flow: column; } /* cada par, um em cima do outro */
+  .valores-linha { grid-template-columns: minmax(0, 1fr) 44px 44px; gap: 6px; align-items: center; }
+  .valores { grid-column: auto; padding: 5px; }
+  .valor { width: 40px; height: 40px; border-width: 3px; font-size: .86rem; }
+  .painel-roleta .atalho { min-height: 44px; }
   .palco-voo, .palco-voo .ceu { min-height: clamp(260px, 100svh - 314px, 620px); }
   .palco-voo .voo-numero { margin-top: 48px; }
   .palco-online { min-height: 0; }
@@ -108,6 +121,9 @@
   .painel.rodando .dados { min-height: 0; }
   .campo { width: clamp(250px, 100svh - 372px, min(100%, 460px)); }
   .palco-niquel { --maquina: clamp(230px, 100svh - 420px, min(100%, 460px)); }
+  .palco-roleta { --alt: clamp(31px, (100svh - 332px) / 9, 44px); }
+  .saidos { display: none; }
+  .palco-roleta > :is(.roda, .pano) { grid-area: 2 / 1; }
   .palco-poker { --cad: 56px !important; --largura-carta: 42px; gap: 2px; }
   .palco-poker .crupie { --crupie: 66px; }
   .palco-poker .adversarios .mao { --largura-carta: 34px; }
@@ -123,6 +139,15 @@
   .jogo-cabeca { gap: 6px; }
   .jogo-cabeca h1 { font-size: clamp(1.1rem, 5.3vw, 1.5rem); }
   .jogo-cabeca :is(.jogar-online, summary) { padding: 0 7px; font-size: .82rem; }
+}
+
+/* Roleta em telas pequenas: enquanto a roda gira, a mesa some, e a roda cabe na altura dela. */
+@media (max-width: 960px) {
+  .palco-roleta .roda { position: relative; width: 100%; height: 100%; aspect-ratio: auto; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+  .palco-roleta .roda svg { position: absolute; inset: 0; }
+  .palco-roleta .pano { transition: opacity .25s, visibility .25s; }
+  .palco-roleta.girando .roda { opacity: 1; visibility: visible; }
+  .palco-roleta.girando .pano { opacity: 0; visibility: hidden; }
 }
 
 /* ---------- Deitado: mesa de um lado, controles do outro ---------- */
@@ -144,6 +169,10 @@
   .palco-niquel { --maquina: clamp(190px, 100svh - 176px, 400px); grid-template-columns: auto auto; justify-content: center; min-height: 0; padding-block: 10px; gap: 8px 14px; }
   .palco-niquel .recado { grid-column: 1 / -1; }
   .premios-do-niquel { grid-template-columns: repeat(3, 1fr); align-content: center; width: auto; }
+  .palco-roleta { --alt: clamp(38px, (100svh - 214px) / 4, 56px); min-height: 0; padding: 10px; gap: 8px; }
+  .pano .duzia, .fora .lugar { padding: 0 4px; font-size: .88rem; }
+  .palco-roleta > :is(.roda, .pano) { grid-area: 3 / 1; }
+  .valor { width: 40px; height: 40px; border-width: 3px; font-size: .86rem; }
   .dados dt { white-space: normal; line-height: 1.1; }
   .palco-voo, .palco-voo .ceu { min-height: calc(100svh - 120px); }
   .palco-voo .voo-numero { margin-top: 44px; }

@@ -22,6 +22,11 @@ const DESENHOS = {
     <path fill="#a45fd0" d="M4 17a17 11 0 0 1 34 0v24a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Z"/>
     <rect x="7" y="18" width="28" height="15" rx="3" fill="var(--creme)"/><path d="M16.3 18v15M25.7 18v15" stroke="#a45fd0" stroke-width="2"/>
     <path fill="var(--tomate)" d="m11.7 21 3 4.5-3 4.5-3-4.5ZM21 21l3 4.5-3 4.5-3-4.5ZM30.3 21l3 4.5-3 4.5-3-4.5Z"/><rect x="13" y="37" width="16" height="4" rx="2" fill="#4a1f70"/>`,
+  // Roda com a bola
+  roleta: `
+    <circle cx="24" cy="24" r="21" fill="#8a4a1f"/><circle cx="24" cy="24" r="18" fill="var(--creme)"/>
+    ${[0, 60, 120, 180, 240, 300].map((graus) => `<path transform="rotate(${graus} 24 24)" fill="${graus % 120 ? '#1b1e54' : 'var(--tomate)'}" d="M24 24 15 8.4a18 18 0 0 1 18 0Z"/>`).join('')}
+    <circle cx="24" cy="24" r="8" fill="var(--gema)"/><circle cx="31" cy="12" r="3.6" fill="#fff" stroke="#1b1e54" stroke-width="1.5"/>`,
   // Duas cartas, com o 21
   blackjack: `
     <rect x="6" y="8" width="24" height="33" rx="4" transform="rotate(-14 18 24)" fill="var(--menta)"/>
@@ -78,6 +83,10 @@ const DESENHOS = {
   conquistas: `
     <path fill="var(--tomate)" d="M12 3h10l6 17h-9Z"/><path fill="#8fb8ff" d="M36 3H26l-6 17h9Z"/>
     <circle cx="24" cy="31" r="14" fill="#dd9300"/><circle cx="24" cy="30" r="13" fill="var(--gema)"/><polygon points="${estrela(24, 30, 5, 8.5, 3.8)}" fill="var(--creme)"/>`,
+  // Pódio
+  ranking: `
+    <path fill="#8fb8ff" d="M3 28h14v16H5a2 2 0 0 1-2-2Z"/><path fill="#ff9dbb" d="M31 32h14v10a2 2 0 0 1-2 2H31Z"/><path fill="var(--gema)" d="M17 19h14v25H17Z"/>
+    <polygon points="${estrela(24, 9.5, 5, 9, 4)}" fill="var(--creme)"/><path d="M22 27.5l2.6-2V36" fill="none" stroke="#7a4b00" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
   // Porta com a seta para fora
   sair: `
     <path fill="#8fb8ff" d="M9 5h17a3 3 0 0 1 3 3v32a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Z"/>

@@ -147,6 +147,47 @@
 .premios-do-niquel svg { width: 28px; height: 28px; }
 .premios-do-niquel .saiu { background: var(--gema); color: var(--noite); }
 
+/* ---------- Roleta ---------- */
+.palco-roleta { --alt: 42px; gap: 14px; }
+:is(.palco-roleta, .roda) .vermelho { background: #cf321b; fill: #cf321b; }
+:is(.palco-roleta, .roda) .preto { background: #14163a; fill: #14163a; }
+:is(.palco-roleta, .roda) .verde { background: #12805d; fill: #12805d; }
+.saidos { display: flex; justify-content: center; gap: 5px; min-height: 26px; max-width: 100%; overflow: hidden; }
+.saidos li { flex: none; display: grid; place-items: center; width: 30px; height: 26px; border-radius: 7px; font-size: .9rem; font-weight: 800; text-shadow: none; opacity: .75; }
+.saidos li:first-child { opacity: 1; box-shadow: inset 0 0 0 2px var(--gema); }
+
+.roda { width: min(100%, 330px); aspect-ratio: 1; filter: drop-shadow(0 10px 16px #0007); }
+.roda svg { display: block; width: 100%; height: 100%; }
+.roda path { stroke: #ffe2a0; stroke-width: .5; }
+.roda text { fill: var(--creme); font: 800 9.5px var(--letra); text-anchor: middle; text-shadow: none; }
+.miolo { fill: #3d1a08; stroke: #dd9300; stroke-width: 2.5; }
+.roda .roda-numero { font-size: 32px; dominant-baseline: central; }
+.bola circle { fill: #fff; stroke: #0005; stroke-width: .6; }
+
+.pano { display: grid; grid-template-columns: 1fr repeat(12, 1fr) 2fr; grid-auto-rows: var(--alt); gap: 4px; width: min(100%, 780px); }
+.lugar { position: relative; grid-row: var(--linha); grid-column: var(--coluna); display: grid; place-items: center; min-width: 0; padding: 0; border: 0; border-radius: 9px; background: #0d0f30b3; box-shadow: inset 0 0 0 1.5px #ffffff30, inset 0 -3px 0 #0003; font-weight: 800; line-height: 1.1; }
+.lugar:not(:disabled):active { transform: scale(.94); }
+.lugar.verde { grid-row: 1 / span 3; }
+.duzia { grid-column: 14; padding: 0 6px; }
+.fora { grid-row: 4; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.fora .lugar { grid-area: auto; }
+.posta { position: absolute; right: -4px; top: -7px; z-index: 1; display: grid; place-items: center; min-width: 27px; height: 21px; padding: 0 4px; border: 2px dashed #7a4b00; border-radius: 99px; background: var(--gema); box-shadow: 0 0 0 1.5px var(--gema), 0 2px 5px #0008; color: var(--noite); font-size: .74rem; animation: brotar .2s cubic-bezier(.2, .9, .3, 1.6); }
+.lugar.certo { box-shadow: 0 0 0 3px var(--gema), 0 0 16px var(--gema); z-index: 1; }
+.lugar.saiu { box-shadow: 0 0 0 3px var(--creme), 0 0 16px #fff9; z-index: 1; animation: pular .5s 2; }
+.lugar.saiu.certo { box-shadow: 0 0 0 3px var(--gema), 0 0 18px var(--gema); }
+
+.valores-linha { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.valores { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 4px; }
+.valor { flex: none; width: 48px; height: 48px; padding: 0; border: 4px dashed var(--creme); border-radius: 50%; background: var(--cor); box-shadow: 0 0 0 2px var(--cor), 0 3px 6px 2px #0006; font-weight: 800; font-size: .98rem; line-height: 1; transition: transform .12s; }
+.valor-5 { --cor: #cf321b; } .valor-10 { --cor: #3145e6; } .valor-50 { --cor: #12805d; } .valor-100 { --cor: #14163a; } .valor-500 { --cor: #8b3fb0; }
+.valor[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--cor), 0 0 0 5px var(--gema); }
+.valor:disabled { opacity: .5; }
+#desfazer { display: grid; place-items: center; }
+#desfazer svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.painel-roleta .erro:empty { display: none; }
+.roleta-botoes { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+.roleta-botoes .botao { padding-inline: 12px; }
+
 /* ---------- Aviãozinho ---------- */
 .palco-voo { padding: 0; align-content: stretch; }
 .ceu { grid-area: 1 / 1; width: 100%; height: 100%; min-height: 520px; }
@@ -397,6 +438,7 @@
 .saguao header { grid-area: topo; }
 .saguao h1 { font-size: clamp(2.2rem, 4vw, 3rem); margin-bottom: 8px; }
 .saguao h2 { font-size: 1.5rem; }
+.saguao header .atalho { margin-top: 14px; padding: 0 16px; }
 .saguao .painel { grid-area: criar; }
 .escolha { grid-area: escolha; display: flex; flex-wrap: wrap; gap: 10px; }
 .escolha button { display: flex; align-items: center; gap: 10px; padding: 9px 18px 9px 10px; border: 0; border-radius: 12px; background: var(--noite-clara); font-weight: 700; }
@@ -504,7 +546,7 @@
   .palco-voo { padding: 0; }
   .ceu { min-height: 330px; }
   .palco-voo { min-height: 330px; }
-  :is(.palco-mines, .palco-niquel) { min-height: 0; }
+  :is(.palco-mines, .palco-niquel, .palco-roleta) { min-height: 0; }
   .campo { width: min(100%, 380px); }
   .painel { padding: 16px; }
 }

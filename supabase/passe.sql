@@ -13,7 +13,7 @@ alter table public.espadilha_perfis
 -- XP por rodada, de acordo com o tempo que cada jogo costuma levar.
 create function public.espadilha_xp_do_jogo(p_jogo text) returns integer
 language sql immutable set search_path = ''
-as $$ select case p_jogo when 'truco' then 25 when 'poker' then 10 when 'niquel' then 1 else 5 end $$;
+as $$ select case p_jogo when 'truco' then 25 when 'poker' then 10 when 'roleta' then 3 when 'niquel' then 1 else 5 end $$;
 
 -- XP em que cada nível começa: 0, 100, 300, 600, 1.000... Cada nível pede 100 a mais que o anterior.
 create function public.espadilha_xp_do_nivel(p_nivel integer) returns integer
@@ -114,7 +114,7 @@ as $$
     ),
     'xp', (
       select jsonb_object_agg(j, public.espadilha_xp_do_jogo(j))
-      from unnest(array['mines', 'aviaozinho', 'niquel', 'blackjack', 'poker', 'truco']) j
+      from unnest(array['mines', 'aviaozinho', 'niquel', 'roleta', 'blackjack', 'poker', 'truco']) j
     )
   );
 $$;

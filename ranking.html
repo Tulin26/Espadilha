@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ranking da semana | Espadilha</title>
+  <meta name="description" content="Quem ganhou mais XP na semana, com prêmios em contos de mentira.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0d0f30">
+  <link rel="icon" href="img/espadilha.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/app/icone-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/itens.css">
+  <link rel="stylesheet" href="css/festa.css">
+  <link rel="stylesheet" href="css/ranking.css">
+</head>
+<body data-pagina="ranking">
+  <main id="conteudo" class="ranking">
+    <header class="ranking-cabeca">
+      <div>
+        <h1>Ranking da semana</h1>
+        <p>Vale o XP ganho de segunda a domingo. Ele não depende do valor da aposta. <span id="prazo"></span></p>
+      </div>
+      <button class="botao botao-claro" type="button" id="chamar">Chamar amigos</button>
+    </header>
+    <section class="ranking-premio" id="premio" hidden></section>
+    <ol class="podio" id="podio" aria-label="Os três primeiros"></ol>
+    <ol class="ranking-lista" id="lista" start="4" aria-label="Do quarto lugar em diante"></ol>
+    <section class="ranking-eu" id="eu" aria-label="Sua posição" hidden></section>
+    <section class="ranking-campeoes" id="campeoes" hidden><h2>Campeões da semana passada</h2><ol></ol></section>
+    <section class="ranking-regras">
+      <h2>Como funciona</h2>
+      <ul id="regras"></ul>
+      <label class="marcar"><input type="checkbox" id="esconder"> <span>Esconder meu nome no ranking e aparecer como “Jogador”</span></label>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+  <script type="module" src="js/telas/ranking.js"></script>
+</body>
+</html>

@@ -6,6 +6,15 @@
   <title>Mesas online | Espadilha</title>
   <meta name="description" content="Poker, blackjack e truco com amigos e robôs, com fichas fictícias.">
   <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Espadilha">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="Te chamaram para uma mesa no Espadilha">
+  <meta property="og:description" content="Toque para sentar e jogar poker, blackjack ou truco com seus amigos. As fichas são de mentira. Para maiores de 18 anos.">
+  <meta property="og:image" content="https://espadilha.vercel.app/img/app/convite.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#0d0f30">
   <link rel="icon" href="img/espadilha.svg">
   <link rel="manifest" href="manifest.webmanifest">
@@ -25,6 +34,7 @@
       <header>
         <h1>Mesas online</h1>
         <p>Jogue com amigos ou com quem estiver por aqui. Os lugares que sobram podem ficar com robôs.</p>
+        <button class="atalho" type="button" id="chamar">Chamar amigos</button>
       </header>
       <div class="escolha" role="group" aria-label="Jogo">
         <button type="button" data-jogo="poker">Poker</button>
@@ -61,7 +71,7 @@
         <div class="mesa-dados">
           <span class="codigo">Mesa <strong id="codigo"></strong></span>
           <span id="valor-da-mesa"></span>
-          <button class="atalho" type="button" id="convidar">Copiar convite</button>
+          <button class="atalho" type="button" id="convidar">Convidar</button>
         </div>
       </header>
 

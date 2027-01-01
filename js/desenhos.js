@@ -10,6 +10,7 @@ export const JOGOS = [
   { id: 'mines', nome: 'Mines', letra: 'M', frase: 'Abra as casas, fuja das minas e retire quando quiser.' },
   { id: 'aviaozinho', nome: 'Aviãozinho', letra: 'A', frase: 'O multiplicador sobe com o avião. Retire antes que ele suma.' },
   { id: 'niquel', nome: 'Caça-níquel', letra: 'C', frase: 'Três figuras iguais na linha pagam na hora. O zap completa qualquer uma.' },
+  { id: 'roleta', nome: 'Roleta', letra: 'R', frase: 'Ponha as fichas em um número, em uma cor ou em vários lugares, e gire.' },
   { id: 'blackjack', nome: 'Blackjack', letra: 'B', frase: 'Chegue mais perto de 21 do que a banca. Sozinho ou em mesa online.' },
   { id: 'poker', nome: 'Poker', letra: 'P', frase: "Texas Hold'em contra o computador ou online, com até seis na mesa." },
   { id: 'truco', nome: 'Truco', letra: 'T', frase: 'Truco paulista até 12, um contra um ou em duplas nas mesas online.' },
@@ -214,6 +215,12 @@ const DESENHO_DO_JOGO = {
     <rect x="33" y="74" width="122" height="66" rx="10" fill="var(--gema)"/>
     ${[38, 76, 114].map((x) => `<rect x="${x}" y="80" width="36" height="54" rx="6" fill="var(--creme)"/>${figuraEm('copas', x + 3, 92, 30)}`).join('')}
     <rect x="58" y="154" width="72" height="14" rx="7" fill="#3d0a1b"/>`,
+  roleta: `
+    <circle cx="100" cy="100" r="86" fill="#5b2a10"/><circle cx="100" cy="100" r="78" fill="var(--gema)"/>
+    ${Array.from({ length: 16 }, (_, i) => `<path transform="rotate(${i * 22.5} 100 100)" fill="${i === 0 ? 'var(--menta)' : i % 2 ? 'var(--noite)' : '#c92c15'}" d="M100 100 85.7 28.4a73 73 0 0 1 28.6 0Z"/>`).join('')}
+    <circle cx="100" cy="100" r="35" fill="#6d3415" stroke="var(--gema)" stroke-width="5"/>
+    <path transform="translate(80 79) scale(.4)" fill="var(--gema)" d="${CAMINHO_DO_NAIPE.espadas}"/>
+    <circle cx="126" cy="50" r="9" fill="var(--creme)"/>`,
   blackjack: `
     ${cartaPequena(74, 104, -13, 'A', 'espadas', 'var(--noite)')}
     ${cartaPequena(122, 100, 11, 'J', 'copas', 'var(--tomate)')}

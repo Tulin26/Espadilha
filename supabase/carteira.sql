@@ -34,6 +34,7 @@ begin
     'dinheiro', perfil.dinheiro,                              -- contos na mão (economia.sql)
     'conquistas', public.espadilha_conquistas_prontas(eu),    -- quantas esperam para ser pegas
     'missoes', public.espadilha_missoes_prontas(eu),          -- o mesmo, para as missões de hoje
+    'ranking', coalesce((select p.contos from public.espadilha_premio_do_ranking(eu) p), 0), -- contos da semana passada que esperam (ranking.sql)
     'historico', coalesce((
       select jsonb_agg(to_jsonb(a) - 'user_id' order by a.data desc)
       from (select * from public.espadilha_apostas where user_id = eu order by data desc limit 200) a

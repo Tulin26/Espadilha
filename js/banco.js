@@ -1,4 +1,4 @@
-// Banco de fichas: conversa com as funções do Supabase que estão em supabase/ (banco.sql, loja.sql, passe.sql, economia.sql e carteira.sql).
+// Banco de fichas: conversa com as funções do Supabase que estão em supabase/ (banco.sql, loja.sql, passe.sql, economia.sql, ranking.sql e carteira.sql).
 //
 // Quem decide o saldo é sempre o banco. A página guarda uma cópia da carteira para desenhar a tela.
 import { abrirAposta, aumentarAposta, criarCarteira, encerrarAposta } from './regras/carteira.js';
@@ -89,6 +89,11 @@ export const pegarConquista = (id = null) => naFila(async () => guardar(await ch
 /** As três missões de hoje, mais o prêmio de quem completa todas. */
 export const lerMissoes = () => chamar('espadilha_missoes_do_dia');
 export const pegarMissao = (id) => naFila(async () => guardar(await chamar('espadilha_pegar_missao', { p_missao: id })));
+
+/** Ranking da semana, com a posição da pessoa e os campeões da semana passada. */
+export const lerRanking = () => chamar('espadilha_ranking');
+export const pegarRanking = () => naFila(async () => guardar(await chamar('espadilha_pegar_ranking')));
+export const esconderNome = (esconder) => chamar('espadilha_esconder_nome', { p_esconder: esconder });
 
 // ---------- Banco: câmbio, cofre e mercado ----------
 // Toda resposta traz o banco inteiro: contos, cofre, ações, palpites e extrato.

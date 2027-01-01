@@ -1,9 +1,11 @@
 // Página inicial: monta o leque, a faixa e a grade a partir da lista de jogos.
+import { lerRanking } from '../banco.js';
 import { JOGOS, desenhoDoJogo } from '../desenhos.js';
 import { ligarInstalacao } from '../instalar.js';
 import { montarPagina } from '../layout.js';
 import { montarMissoes } from '../missoes.js';
-import { achar, criar } from '../util.js';
+import { icone } from '../icones.js';
+import { achar, criar, emContos, fichas } from '../util.js';
 
 achar('#leque').append(...JOGOS.map((jogo, i) => criar('a', {
   href: `${jogo.id}.html`,
@@ -25,7 +27,7 @@ achar('#grade').append(...JOGOS.map((jogo) => criar('a', {
     <p>${jogo.frase}</p>`,
 })));
 
-const FALAS = ['Truco!', 'Seis!', 'Pede carta', 'Pago pra ver', 'Nove!', 'Retira antes', 'Vinte e um', 'Três zaps!', 'All-in', 'Doze!', 'Olha o zap'];
+const FALAS = ['Truco!', 'Seis!', 'Pede carta', 'Pago pra ver', 'Nove!', 'Retira antes', 'Vinte e um', 'Três zaps!', 'Deu preto', 'All-in', 'Doze!', 'Olha o zap'];
 const trecho = FALAS.map((fala) => `<span>${fala}</span>`).join('');
 achar('#faixa').innerHTML = trecho.repeat(4); // repetido para a faixa correr sem emenda
 
@@ -37,5 +39,20 @@ if (usuario) {
     criar('a', { classe: 'botao', href: '#jogos', texto: 'Ver os jogos' }),
     criar('a', { classe: 'botao botao-claro', href: 'online.html', texto: 'Mesas online' }),
   );
-  montarMissoes(achar('#missoes')).catch(console.error); // sem elas, a página inicial segue igual
+  // Sem as missões ou o ranking, a página inicial segue igual.
+  montarMissoes(achar('#missoes')).catch(console.error);
+  lerRanking().then(mostrarPosicao).catch(console.error);
+}
+
+/** Faixa que leva ao ranking, com a posição da pessoa ou o prêmio que espera por ela. */
+function mostrarPosicao({ eu, premio }) {
+  const [titulo, texto] = premio ? [`Você ficou em ${premio.posicao}º na semana passada!`, `Toque para pegar ${emContos(premio.contos)}`]
+    : !eu ? ['Ranking da semana', 'Jogue uma rodada para entrar e disputar até 500 contos']
+      : eu.posicao === 1 ? ['Você está em 1º no ranking da semana', 'Continue jogando para não perder o lugar']
+        : [`Você está em ${eu.posicao}º no ranking da semana`, `${eu.falta === 1 ? 'Falta 1 XP' : `Faltam ${fichas(eu.falta)} XP`} para passar quem está na frente`];
+  const faixa = achar('#posicao');
+  faixa.classList.toggle('pronta', Boolean(premio));
+  faixa.innerHTML = icone('ranking');
+  faixa.append(criar('span', {}, criar('strong', { texto: titulo }), criar('small', { texto })));
+  faixa.hidden = false;
 }

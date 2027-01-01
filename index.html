@@ -4,8 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Espadilha | Simulador de cassino com fichas de mentira</title>
-  <meta name="description" content="Mines, aviãozinho, caça-níquel, blackjack, poker e truco com fichas fictícias, sem dinheiro real. Projeto de estudo para maiores de 18 anos.">
+  <meta name="description" content="Mines, aviãozinho, caça-níquel, roleta, blackjack, poker e truco com fichas fictícias, sem dinheiro real. Projeto de estudo para maiores de 18 anos.">
   <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Espadilha">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="Espadilha, o cassino de mentira">
+  <meta property="og:description" content="Poker, truco, roleta, Mines e mais, com fichas fictícias e sem dinheiro real. Para maiores de 18 anos.">
+  <meta property="og:image" content="https://espadilha.vercel.app/img/app/convite.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#0d0f30">
   <link rel="icon" href="img/espadilha.svg">
   <link rel="manifest" href="manifest.webmanifest">
@@ -24,7 +33,7 @@
     <section class="abertura">
       <div class="abertura-texto">
         <h1>Escolha <span>sua carta.</span></h1>
-        <p id="chamada">Seis jogos em um cassino de mentira. Você começa com 1.000 fichas grátis, e nenhuma delas vale dinheiro.</p>
+        <p id="chamada">Sete jogos em um cassino de mentira. Você começa com 1.000 fichas grátis, e nenhuma delas vale dinheiro.</p>
         <div class="abertura-botoes" id="botoes">
           <a class="botao" href="cadastro.html">Criar conta grátis</a>
           <a class="botao botao-claro" href="entrar.html">Já tenho conta</a>
@@ -39,7 +48,7 @@
 
     <div class="faixa" aria-hidden="true"><div id="faixa"></div></div>
 
-    <div class="missoes-inicio"><section class="missoes" id="missoes" aria-label="Missões de hoje" hidden></section></div>
+    <div class="missoes-inicio"><a class="posicao" id="posicao" href="ranking.html" hidden></a><section class="missoes" id="missoes" aria-label="Missões de hoje" hidden></section></div>
 
     <section class="jogos" id="jogos">
       <h2>O que tem na mesa</h2>
@@ -55,11 +64,11 @@
         </div>
         <div>
           <h3>A casa tem vantagem, e a gente mostra</h3>
-          <p>No Mines, no Aviãozinho e no Caça-níquel, de cada 100 fichas apostadas voltam 97 em média. Quanto mais você joga, mais perto chega dessa conta.</p>
+          <p>No Mines, no Aviãozinho, no Caça-níquel e na Roleta, de cada 100 fichas apostadas voltam 97 em média. Quanto mais você joga, mais perto chega dessa conta.</p>
         </div>
         <div>
           <h3>O resultado sai antes da jogada</h3>
-          <p>As minas, o ponto em que o avião some, as figuras do caça-níquel e a ordem do baralho são sorteados no começo da rodada. Nada muda depois da aposta.</p>
+          <p>As minas, o ponto em que o avião some, as figuras do caça-níquel, o número da roleta e a ordem do baralho são sorteados no começo da rodada. Nada muda depois da aposta.</p>
         </div>
       </div>
     </section>

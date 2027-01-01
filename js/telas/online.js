@@ -1,6 +1,7 @@
 // Mesas online: o saguão (lista e criação de mesas) e a moldura da mesa.
 // O desenho de cada jogo fica em online-jogos.js. As regras rodam no servidor (js/regras/mesa.js).
 import { carregarCarteira, denunciarFoto } from '../banco.js';
+import { abrirConvite } from '../convite.js';
 import { entregar } from '../crupie.js';
 import { JOGOS } from '../desenhos.js';
 import { festejarRodada } from '../festa.js';
@@ -36,7 +37,7 @@ let faltaFestejar = false; // a rodada que está na mesa ainda vai contar quem g
 
 const agora = () => Date.now() + diferenca;
 
-async function iniciar() {
+async function iniciar(usuario) {
   for (const botao of document.querySelectorAll('[data-jogo]')) {
     botao.insertAdjacentHTML('afterbegin', icone(botao.dataset.jogo));
     botao.addEventListener('click', () => { jogoEscolhido = botao.dataset.jogo; desenharSaguao(); listarMesas(); });
@@ -59,7 +60,8 @@ async function iniciar() {
   });
   achar('#pronto').addEventListener('click', () => pedir({ acao: 'pronto', pronto: !euNaMesa().pronto }));
   achar('#sair-mesa').addEventListener('click', sairDaMesa);
-  achar('#convidar').addEventListener('click', copiarConvite);
+  achar('#convidar').addEventListener('click', () => abrirConvite({ de: usuario.nome, jogo: visao.jogo, codigo }));
+  achar('#chamar').addEventListener('click', () => abrirConvite({ de: usuario.nome }));
   window.addEventListener('ver-foto', abrirFoto);
 
   desenharSaguao();
@@ -356,17 +358,6 @@ function sairDaMesa() {
   pedir({ acao: 'sair' });
 }
 
-async function copiarConvite() {
-  const endereco = `${location.origin}${location.pathname}?mesa=${codigo}`;
-  try {
-    await navigator.clipboard.writeText(endereco);
-    achar('#convidar').textContent = 'Convite copiado';
-    setTimeout(() => { achar('#convidar').textContent = 'Copiar convite'; }, 2500);
-  } catch {
-    avisar(`Passe este código para seus amigos: ${codigo}`);
-  }
-}
-
 function travar(travado) {
   for (const item of document.querySelectorAll('#saguao button, #mesa .painel :is(button, input), #palco button')) {
     item.disabled = travado || item.dataset.sempreTravado === 'sim';
@@ -381,4 +372,5 @@ if (parametros.has('mesa')) {
   sessionStorage.setItem(CONVITE, parametros.get('mesa')); // sobrevive à tela de login
   history.replaceState(null, '', location.pathname); // recarregar a página não senta de novo
 }
-if (await montarPagina({ exigeLogin: true })) iniciar();
+const usuario = await montarPagina({ exigeLogin: true });
+if (usuario) iniciar(usuario);

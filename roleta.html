@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Roleta | Espadilha</title>
+  <meta name="description" content="Roleta com fichas fictícias: escolha onde pôr as fichas e gire.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0d0f30">
+  <link rel="icon" href="img/espadilha.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/app/icone-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/itens.css">
+  <link rel="stylesheet" href="css/festa.css">
+  <link rel="stylesheet" href="css/jogos.css">
+  <link rel="stylesheet" href="css/celular.css">
+</head>
+<body data-pagina="roleta">
+  <main id="conteudo" class="jogo">
+    <header class="jogo-cabeca">
+      <h1>Roleta</h1>
+      <details class="ajuda">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Escolha o valor da ficha e toque na mesa. Cada toque põe uma ficha, e dá para apostar em vários lugares de uma vez.</li>
+          <li>Número cravado paga 36 vezes. Dúzia (1 a 12, 13 a 24 e 25 a 36) paga 3 vezes.</li>
+          <li>Vermelho ou preto, par ou ímpar, 1 a 18 ou 19 a 36 pagam 2 vezes. O zero perde em todos eles.</li>
+          <li>As fichas ficam na mesa depois do giro, para repetir a aposta. Toque em Limpar para começar outra.</li>
+          <li>O número é sorteado antes de a roda girar, e o que já saiu não muda a chance do próximo.</li>
+          <li>Em média, voltam 97 de cada 100 fichas apostadas.</li>
+        </ul>
+      </details>
+    </header>
+
+    <section class="painel painel-roleta" aria-label="Aposta">
+      <div class="valores-linha">
+        <div class="valores" id="valores" role="group" aria-label="Valor da ficha"></div>
+        <button class="atalho" type="button" id="desfazer" aria-label="Desfazer a última ficha" title="Desfazer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5 4 9.5 8.5 14M4.5 9.5H14a5 5 0 0 1 0 10h-3"/></svg></button>
+        <button class="atalho" type="button" id="dobrar" aria-label="Dobrar todas as fichas da mesa">2x</button>
+      </div>
+      <p class="erro" id="erro" role="alert"></p>
+      <div class="roleta-botoes">
+        <button class="botao botao-claro" type="button" id="limpar">Limpar</button>
+        <button class="botao" type="button" id="principal">Girar</button>
+      </div>
+    </section>
+
+    <section class="palco palco-roleta" aria-label="Mesa">
+      <p class="recado" id="recado" role="status"></p>
+      <ul class="saidos" id="saidos" aria-label="Últimos números que saíram"></ul>
+      <div class="roda" id="roda"></div>
+      <div class="pano" id="pano" role="group" aria-label="Onde pôr as fichas"></div>
+    </section>
+
+    <section class="ultimas-caixa"><h2>Suas últimas rodadas</h2><ul class="ultimas" id="ultimas"></ul></section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+  <script type="module" src="js/telas/roleta.js"></script>
+</body>
+</html>

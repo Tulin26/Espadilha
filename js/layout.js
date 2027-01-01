@@ -15,7 +15,7 @@ import { achar, avisar, contarAte, criar, fichas } from './util.js';
 // Páginas irmãs: aparecem como abas no alto uma da outra.
 const ABAS = [
   { 'carteira': 'Fichas', 'banco': 'Banco' },
-  { 'passe': 'Nível e passe', 'conquistas': 'Missões e conquistas' },
+  { 'passe': 'Passe', 'conquistas': 'Missões', 'ranking': 'Ranking' },
 ];
 
 /** Liga os itens da loja: as classes vão para o <body>, e css/itens.css faz o resto. Retrato, moldura e cadeira são desenhados na hora. */
@@ -29,7 +29,7 @@ let nivelAntes = null;
 let prontasAntes = null; // { missoes, conquistas } que esperavam para ser pegas
 
 /** Atualiza o nível no topo, comemora quando ele sobe e marca o link do passe se há prêmio para pegar. */
-function mostrarNivel({ nivel, passe, conquistas = 0, missoes = 0 }) {
+function mostrarNivel({ nivel, passe, conquistas = 0, missoes = 0, ranking = 0 }) {
   if (nivel.xp !== nivelAntes?.xp) {
     const lugar = achar('.nivel-topo');
     lugar.setAttribute('aria-label', `Nível ${nivel.numero}, ${fichas(nivel.xp - nivel.de)} de ${fichas(nivel.ate - nivel.de)} XP`);
@@ -41,10 +41,11 @@ function mostrarNivel({ nivel, passe, conquistas = 0, missoes = 0 }) {
   nivelAntes = nivel;
   const temPremio = passe.etapa > passe.pego || nivel.fichas > 0;
   for (const atalho of document.querySelectorAll('nav a[href="passe.html"], .nivel-topo')) {
-    // No menu do celular, "Prêmios" vale para o passe, as missões e as conquistas.
-    atalho.classList.toggle('tem-novidade', temPremio || (conquistas + missoes > 0 && atalho.closest('.celular') !== null));
+    // No menu do celular, "Prêmios" vale para o passe, as missões, as conquistas e o ranking.
+    atalho.classList.toggle('tem-novidade', temPremio || (conquistas + missoes + ranking > 0 && atalho.closest('.celular') !== null));
   }
   for (const atalho of document.querySelectorAll('a[href="conquistas.html"]:not(.conquista-pronta)')) atalho.classList.toggle('tem-novidade', conquistas + missoes > 0);
+  for (const atalho of document.querySelectorAll('nav a[href="ranking.html"]')) atalho.classList.toggle('tem-novidade', ranking > 0);
   if (prontasAntes && document.body.dataset.pagina !== 'conquistas') {
     if (missoes > prontasAntes.missoes) avisarPronta('Missão completa!');
     else if (conquistas > prontasAntes.conquistas) avisarPronta('Conquista completa!');
@@ -163,6 +164,7 @@ function menuLateral(pagina, usuario) {
       link('banco.html', `${icone('banco')}Banco`, pagina === 'banco'),
       link('passe.html', `${icone('passe')}Nível e passe`, pagina === 'passe'),
       link('conquistas.html', `${icone('conquistas')}Missões`, pagina === 'conquistas'),
+      link('ranking.html', `${icone('ranking')}Ranking`, pagina === 'ranking'),
       link('loja.html', `${icone('loja')}Loja`, pagina === 'loja'),
       criar('button', { classe: 'menu-item', type: 'button', html: `${icone('sair')}Sair`, onclick: sairDaConta }),
     );
@@ -215,7 +217,7 @@ function menuDoCelular(pagina, usuario) {
       link('online.html', `${icone('online')}Online`, pagina === 'online', ''),
       link('banco.html', `${icone('banco')}Banco`, pagina === 'banco' || pagina === 'carteira', ''), // a carteira fica na aba ao lado
       link('loja.html', `${icone('loja')}Loja`, pagina === 'loja', ''),
-      link('passe.html', `${icone('passe')}Prêmios`, pagina === 'passe' || pagina === 'conquistas', ''), // com as conquistas na aba ao lado
+      link('passe.html', `${icone('passe')}Prêmios`, ['passe', 'conquistas', 'ranking'].includes(pagina), ''), // as três são abas
     );
   } else {
     menu.append(

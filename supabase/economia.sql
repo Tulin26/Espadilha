@@ -1,5 +1,5 @@
 -- Economia do Espadilha: contos, cofre, mercado, palpites, conquistas e as compras da loja.
--- Rode depois de passe.sql e antes de carteira.sql.
+-- Rode depois de passe.sql e antes de ranking.sql.
 --
 -- O conto é o dinheiro de mentira da casa. Ele vem das fichas ganhas nos jogos e só serve aqui dentro:
 -- não se compra, não se saca e não vale nada fora do site.
@@ -107,12 +107,14 @@ insert into public.espadilha_conquistas (id, ordem, grupo, nome, texto, chave, m
   ('mes-cheio',  8,  'salao',  'Mês cheio',           'Pegue o presente 30 dias seguidos',       'dias',               30,   300, 400),
   ('nivel-5',    9,  'salao',  'Subiu de turma',      'Chegue ao nível 5',                       'nivel',              5,    0,   80),
   ('nivel-15',   10, 'salao',  'Virou zap',           'Chegue ao nível 15',                      'nivel',              15,   0,   400),
+  ('podio',      29, 'salao',  'Pódio',               'Termine uma semana entre os 3 primeiros', 'podios',             1,    100, 150),
   ('faxina',     11, 'jogos',  'Campo limpo',         'Ganhe 10 rodadas de Mines',               'vitorias-mines',      10,  60,  40),
   ('piloto',     12, 'jogos',  'Piloto de papel',     'Ganhe 10 voos no Aviãozinho',             'vitorias-aviaozinho', 10,  60,  40),
   ('vinte-um',   13, 'jogos',  'Conta de cabeça',     'Ganhe 10 rodadas de Blackjack',           'vitorias-blackjack',  10,  60,  40),
   ('blefe',      14, 'jogos',  'Cara de paisagem',    'Ganhe 10 mãos de Poker',                  'vitorias-poker',      10,  80,  60),
   ('truqueiro',  15, 'jogos',  'Truqueiro',           'Ganhe 5 partidas de Truco',               'vitorias-truco',      5,   80,  60),
   ('girador',    27, 'jogos',  'Três iguais',         'Ganhe 10 giros no Caça-níquel',           'vitorias-niquel',     10,  40,  30),
+  ('croupier',   28, 'jogos',  'Bola na casa',        'Ganhe 10 giros na Roleta',                'vitorias-roleta',     10,  40,  30),
   ('zapeiro',    16, 'jogos',  'Dono do zap',         'Ganhe 25 partidas de Truco',              'vitorias-truco',      25,  250, 250),
   ('mesa-cheia', 17, 'online', 'Mesa de amigos',      'Termine uma rodada em uma mesa online',   'rodadas-online',      1,   40,  30),
   ('rei-online', 18, 'online', 'Ninguém me segura',   'Ganhe 15 rodadas em mesas online',        'vitorias-online',     15,  200, 200),
@@ -158,12 +160,13 @@ insert into public.espadilha_missoes (id, grupo, ordem, texto, chave, meta, xp, 
   ('salao-5',      'salao', 0, 'Termine 5 rodadas de qualquer jogo',    'rodadas',             5,  15, 15, 'index.html#jogos'),
   ('salao-vence',  'salao', 1, 'Ganhe 3 rodadas de qualquer jogo',      'vitorias',            3,  20, 20, 'index.html#jogos'),
   ('salao-10',     'salao', 2, 'Termine 10 rodadas de qualquer jogo',   'rodadas',             10, 25, 25, 'index.html#jogos'),
-  ('jogo-niquel',  'jogo',  0, 'Gire o Caça-níquel 10 vezes',           'rodadas-niquel',      10, 20, 20, 'niquel.html'),
-  ('jogo-truco',   'jogo',  1, 'Ganhe 1 partida de Truco',              'vitorias-truco',      1,  30, 40, 'truco.html'),
-  ('jogo-mines',   'jogo',  2, 'Ganhe 2 rodadas de Mines',              'vitorias-mines',      2,  20, 25, 'mines.html'),
-  ('jogo-poker',   'jogo',  3, 'Ganhe 2 mãos de Poker',                 'vitorias-poker',      2,  30, 35, 'poker.html'),
-  ('jogo-voo',     'jogo',  4, 'Ganhe 2 voos no Aviãozinho',            'vitorias-aviaozinho', 2,  20, 25, 'aviaozinho.html'),
-  ('jogo-21',      'jogo',  5, 'Ganhe 2 rodadas de Blackjack',          'vitorias-blackjack',  2,  20, 25, 'blackjack.html'),
+  ('jogo-voo',     'jogo',  0, 'Ganhe 2 voos no Aviãozinho',            'vitorias-aviaozinho', 2,  20, 25, 'aviaozinho.html'),
+  ('jogo-21',      'jogo',  1, 'Ganhe 2 rodadas de Blackjack',          'vitorias-blackjack',  2,  20, 25, 'blackjack.html'),
+  ('jogo-roleta',  'jogo',  2, 'Ganhe 3 giros na Roleta',               'vitorias-roleta',     3,  20, 25, 'roleta.html'),
+  ('jogo-niquel',  'jogo',  3, 'Gire o Caça-níquel 10 vezes',           'rodadas-niquel',      10, 20, 20, 'niquel.html'),
+  ('jogo-truco',   'jogo',  4, 'Ganhe 1 partida de Truco',              'vitorias-truco',      1,  30, 40, 'truco.html'),
+  ('jogo-mines',   'jogo',  5, 'Ganhe 2 rodadas de Mines',              'vitorias-mines',      2,  20, 25, 'mines.html'),
+  ('jogo-poker',   'jogo',  6, 'Ganhe 2 mãos de Poker',                 'vitorias-poker',      2,  30, 35, 'poker.html'),
   ('banco-cofre',  'banco', 0, 'Guarde 10 contos ou mais no cofre',     'depositos',           1,  15, 20, 'banco.html#cofre'),
   ('banco-online', 'banco', 1, 'Termine 1 rodada em uma mesa online',   'rodadas-online',      1,  25, 30, 'online.html'),
   ('banco-acao',   'banco', 2, 'Compre ações de qualquer empresa',      'compras-de-acoes',    1,  15, 20, 'banco.html#acoes'),
