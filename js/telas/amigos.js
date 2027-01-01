@@ -4,6 +4,7 @@ import { abrirConvite } from '../convite.js';
 import { JOGOS, amostraDoItem } from '../desenhos.js';
 import { mostrarPremios } from '../festa.js';
 import { montarPagina } from '../layout.js';
+import { nivelComRank } from '../regras/nivel.js';
 import { rosto } from '../retratos.js';
 import { achar, avisar, criar, emContos } from '../util.js';
 
@@ -21,7 +22,7 @@ function desenhar() {
     : aqui === 0 ? 'Ninguém da sua lista está no site agora.' : aqui === 1 ? '1 amigo está no site agora.' : `${aqui} amigos estão no site agora.`;
 
   achar('#pedidos').hidden = pedidos.length === 0;
-  achar('#pedidos ul').replaceChildren(...pedidos.map((pessoa) => criar('li', {}, rosto(pessoa.visual), dizerNome(pessoa, `Nível ${pessoa.nivel}`),
+  achar('#pedidos ul').replaceChildren(...pedidos.map((pessoa) => criar('li', {}, rosto(pessoa.visual), dizerNome(pessoa, nivelComRank(pessoa.nivel)),
     botao('Aceitar', `Aceitar ${pessoa.nome}`, () => pedir(() => responderAmigo(pessoa.codigo, true))),
     botao('Recusar', `Recusar ${pessoa.nome}`, () => pedir(() => responderAmigo(pessoa.codigo, false)), 'botao-claro'))));
 
@@ -37,7 +38,7 @@ const dizerNome = ({ nome }, texto) => criar('span', { classe: 'amigo-nome' }, c
 function linha(amigo) {
   const { nome, nivel, codigo, online, mesa, visual } = amigo;
   const cheia = mesa && mesa.pessoas >= mesa.lugares;
-  const onde = mesa ? `Na mesa de ${nomeDoJogo[mesa.jogo]}${cheia ? ', que está cheia' : mesa.codigo ? '' : ', só para convidados'}` : online ? 'No site agora' : `Nível ${nivel}`;
+  const onde = mesa ? `Na mesa de ${nomeDoJogo[mesa.jogo]}${cheia ? ', que está cheia' : mesa.codigo ? '' : ', só para convidados'}` : online ? 'No site agora' : nivelComRank(nivel);
   const vaiTirar = tirando === codigo;
   return criar('li', { classe: mesa || online ? 'aqui' : '' }, rosto(visual), dizerNome(amigo, onde),
     vaiTirar ? botao('Tirar da lista', `Confirmar: tirar ${nome} da lista`, () => pedir(() => responderAmigo(codigo, false)), 'botao-tomate')

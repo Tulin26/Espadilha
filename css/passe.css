@@ -1,4 +1,4 @@
-/* Página do passe: a carta do nível, os marcos de patente e as 20 etapas em fileiras de cinco.
+/* Página do passe: a carta do nível, os ranks e as 20 etapas em fileiras de cinco.
    A última carta de cada fileira traz um item. A carta do nível é desenhada em festa.css. */
 .passe { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 40px; width: 100%; max-width: 1180px; margin-inline: auto; padding: clamp(20px, 3vw, 36px); }
 .passe h2 { font-size: 1.7rem; }
@@ -16,24 +16,29 @@ progress::-webkit-progress-bar { background: var(--azul-escuro); }
 progress::-webkit-progress-value { border-radius: 99px; background: var(--gema); transition: width .5s; }
 progress::-moz-progress-bar { border-radius: 99px; background: var(--gema); }
 
-/* Marcos: carta do nível, item que ele dá e, embaixo, o nome da patente. */
-.marcos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.marcos li { display: grid; grid-template-columns: 52px 1fr; align-content: start; gap: 12px; padding: 16px 14px; }
-.marcos li + li { border-left: 2px solid var(--noite); }
-.marcos .carta-nivel { --n: 52px; box-shadow: 0 2px 0 #0003; }
-.marcos .amostra { min-height: 0; height: 73px; }
-.marco-texto { grid-column: 1 / -1; display: grid; gap: 2px; }
-.marcos strong { font: 400 1.25rem/1.15 var(--titulo); }
-.marcos small { font-size: .9rem; color: var(--texto-suave); }
-.marcos .estado { font-weight: 700; }
-.marcos .alcancado .estado { color: var(--menta); }
+/* Ranks: o emblema, a faixa de níveis e o item que cada um dá. As cores de cada rank ficam em festa.css. */
+.etiqueta-rank { width: fit-content; margin-bottom: 6px; padding: 2px 14px; border-radius: 99px; background: linear-gradient(120deg, var(--claro), var(--escuro)); color: var(--letra-do-rank); font-weight: 800; }
+.ranks-caixa { padding: clamp(18px, 3vw, 30px); }
+.ranks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 10px; }
+.ranks li { display: grid; grid-template-columns: 52px minmax(0, 1fr) 84px; align-items: center; gap: 12px; min-height: 104px; padding: 10px 12px; border: 2px solid transparent; border-radius: 14px; background: #0d0f3080; }
+.ranks .atual { border-color: var(--claro); background: #0d0f30cc; }
+.emblema svg { display: block; width: 100%; }
+.rank-nome:last-child { grid-column: 2 / -1; } /* rank sem item: o texto usa o espaço todo */
+.rank-nome { display: grid; gap: 1px; line-height: 1.3; }
+.rank-nome strong { color: var(--claro); font: 400 1.3rem/1.15 var(--titulo); }
+.rank-nome .estado { color: var(--texto-suave); font-size: .9rem; }
+.ranks .alcancado .estado { color: #7df0c8; }
+.ranks .atual .estado { color: var(--creme); font-weight: 700; }
+.rank-item { display: grid; gap: 4px; text-align: center; }
+.rank-item small { font-size: .8rem; line-height: 1.2; color: var(--texto-suave); }
+.rank-item .amostra { min-height: 0; height: 58px; }
 
-/* Amostras pequenas, dos marcos e das etapas */
-:is(.marcos, .etapas) .amostra .carta { --l: 42px; }
-:is(.marcos, .etapas) .amostra .carta:first-child { transform: translateX(-14px) rotate(-10deg); }
-:is(.marcos, .etapas) .amostra .carta:last-child { transform: translateX(14px) rotate(8deg); }
-:is(.marcos, .etapas) .amostra-mesa .carta { --l: 26px; }
-:is(.marcos, .etapas) .amostra svg { height: 58px; }
+/* Amostras pequenas, dos ranks e das etapas */
+:is(.ranks, .etapas) .amostra .carta { --l: 42px; }
+:is(.ranks, .etapas) .amostra .carta:first-child { transform: translateX(-14px) rotate(-10deg); }
+:is(.ranks, .etapas) .amostra .carta:last-child { transform: translateX(14px) rotate(8deg); }
+:is(.ranks, .etapas) .amostra-mesa .carta { --l: 26px; }
+:is(.ranks, .etapas) .amostra svg { height: 58px; }
 .etapas .amostra .carta { --l: 54px; }
 .etapas .amostra-mesa .carta { --l: 32px; }
 .etapas .amostra svg { height: 92px; }
@@ -60,18 +65,19 @@ progress::-moz-progress-bar { border-radius: 99px; background: var(--gema); }
 .etapas .proxima { border-color: var(--gema); background: linear-gradient(to top, #4a5af0 var(--parte), #4a5af000 0) var(--noite-clara); }
 
 /* ---------- XP de cada jogo ---------- */
-.xp-jogos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
-.xp-jogos a { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 9px 12px; border-radius: 12px; background: var(--noite-clara); font-weight: 600; text-decoration: none; }
+/* Ícone à esquerda, nome em cima e XP embaixo: todos do mesmo tamanho, e o XP nunca sai do cartão. */
+.xp-jogos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 10px; }
+.xp-jogos a { display: grid; grid-template: 'icone nome' auto 'icone xp' auto / 30px minmax(0, 1fr); align-content: center; column-gap: 9px; height: 100%; min-height: 66px; padding: 9px 6px 9px 10px; border-radius: 12px; background: var(--noite-clara); font-weight: 600; line-height: 1.3; text-decoration: none; }
 .xp-jogos a:hover { background: var(--azul); }
-.xp-jogos strong { margin-left: auto; color: var(--gema); white-space: nowrap; }
+.xp-jogos svg { grid-area: icone; align-self: center; width: 30px; height: 30px; }
+.xp-jogos strong { color: var(--gema); }
 
-/* Tela estreita: cada marco vira uma linha. */
-@media (max-width: 1150px) {
-  .marcos { grid-template-columns: 1fr; }
-  .marcos li { grid-template-columns: 52px 1fr 116px; align-items: center; padding: 11px 14px; }
-  .marcos li + li { border-left: 0; border-top: 2px solid var(--noite); }
-  .marco-texto { grid-area: 1 / 2; }
-  .marcos .amostra { grid-area: 1 / 3; }
+@media (max-width: 1150px) { .ranks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 860px) { .xp-jogos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .ranks { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 400px) {
+  .ranks-caixa { padding-inline: 14px; }
+  .ranks li { grid-template-columns: 44px minmax(0, 1fr) 76px; gap: 9px; padding-inline: 9px; }
 }
 @media (max-width: 560px) {
   .etapas { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }

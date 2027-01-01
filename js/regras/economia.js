@@ -18,6 +18,19 @@ export const NIVEIS_DO_COFRE = [
 /** Só os primeiros contos em ações pagam dividendos, como no cofre. */
 export const DIVIDENDOS_ATE = 100000;
 
+/**
+ * Quanto cada empresa da pessoa paga na próxima hora, da que paga mais para a que paga menos. "total" é o que o banco calculou.
+ * Acima do limite, todas pagam uma parte menor. O centavo que sobra dos arredondamentos fica na maior, para a soma bater com o total.
+ */
+export function dividendosPorEmpresa(acoes, total) {
+  const minhas = acoes.filter(({ quantidade }) => quantidade > 0);
+  const naBolsa = minhas.reduce((soma, { preco, quantidade }) => soma + preco * quantidade, 0);
+  const parte = Math.min(1, DIVIDENDOS_ATE / (naBolsa || 1));
+  const lista = minhas.map((acao) => ({ ...acao, paga: arredondar(acao.dividendo * acao.quantidade * parte) })).sort((a, b) => b.paga - a.paga);
+  if (lista.length) lista[0].paga = arredondar(lista[0].paga + total - lista.reduce((soma, { paga }) => soma + paga, 0));
+  return { lista, naBolsa: arredondar(naBolsa), passou: parte < 1 };
+}
+
 /** Quantas fichas dá para trocar: só o que passa da recarga grátis, de 10 em 10. */
 export const fichasParaTrocar = (saldo) => Math.max(0, Math.floor((saldo - SALDO_INICIAL) / FICHAS_POR_CONTO) * FICHAS_POR_CONTO);
 

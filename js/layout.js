@@ -9,6 +9,7 @@ import { avisarPronta, cartaDoNivel, mostrarXpGanho, subirDeNivel } from './fest
 import { icone } from './icones.js';
 import './instalar.js'; // deixa o site pronto para virar aplicativo
 import { montarPresente } from './presente.js';
+import { nivelComRank } from './regras/nivel.js';
 import { rosto } from './retratos.js';
 import { botaoDeSom } from './som.js';
 import { achar, avisar, contarAte, criar, fichas } from './util.js';
@@ -36,7 +37,7 @@ let prontasAntes = null; // { missoes, conquistas } que esperavam para ser pegas
 function mostrarNivel({ nivel, passe, conquistas = 0, missoes = 0, ranking = 0, amigos = 0 }) {
   if (nivel.xp !== nivelAntes?.xp) {
     const lugar = achar('.nivel-topo');
-    lugar.setAttribute('aria-label', `Nível ${nivel.numero}, ${fichas(nivel.xp - nivel.de)} de ${fichas(nivel.ate - nivel.de)} XP`);
+    lugar.setAttribute('aria-label', `${nivelComRank(nivel.numero)}, ${fichas(nivel.xp - nivel.de)} de ${fichas(nivel.ate - nivel.de)} XP`);
     lugar.style.setProperty('--parte', `${((nivel.xp - nivel.de) / (nivel.ate - nivel.de)) * 100}%`);
     lugar.replaceChildren(cartaDoNivel(nivel.numero), criar('span', { texto: `Nível ${nivel.numero}` }));
     if (nivelAntes && nivel.xp > nivelAntes.xp) mostrarXpGanho(lugar, nivel.xp - nivelAntes.xp);

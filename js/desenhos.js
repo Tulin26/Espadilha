@@ -20,6 +20,16 @@ export const JOGOS = [
   { id: 'bingo', nome: 'Bingo', letra: 'G', frase: 'Até três cartelas por rodada. A quina leva 30% do bolo, e o bingo leva o resto.' },
 ];
 
+/** Escudo de um rank, com o claro e o escuro do metal dele (variáveis em css/festa.css). Os dois últimos ganham coroa. */
+export function emblemaDoRank({ id }) {
+  const escudo = 'M50 18 88 30v28c0 24-16 38-38 48C28 96 12 82 12 58V30Z';
+  const coroa = '<path d="M28 22 24 3l14 8L50 0l12 11 14-8-4 19Z" fill="var(--gema)"/>';
+  return `<svg viewBox="0 0 100 108" aria-hidden="true">${id === 'diamante' || id === 'lenda' ? coroa : ''}
+    <path d="${escudo}" fill="var(--claro)"/><path d="M50 18 88 30v28c0 24-16 38-38 48Z" fill="var(--escuro)"/>
+    <path transform="translate(13 15) scale(.74)" d="${escudo}" fill="var(--noite)" fill-opacity=".86"/>
+    <path transform="translate(28 34) scale(.44)" d="${CAMINHO_DO_NAIPE.espadas}" fill="var(--claro)"/></svg>`;
+}
+
 export function naipe(nome, classe = '') {
   return `<svg class="naipe naipe-${nome} ${classe}" viewBox="0 0 100 100" aria-hidden="true"><path d="${CAMINHO_DO_NAIPE[nome]}"/></svg>`;
 }

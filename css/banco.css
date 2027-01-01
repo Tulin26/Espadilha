@@ -81,9 +81,18 @@
 #cofre-form { display: grid; align-content: start; gap: 12px; }
 
 /* ---------- Mercado ---------- */
-.dividendos { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; padding: 12px 16px; border-radius: 14px; background: #0a4d3980; font-weight: 700; }
-.dividendos small { display: block; font-size: .9rem; font-weight: 400; }
-.dividendos p { font-size: 1.1rem; }
+.dividendos { display: grid; gap: 8px; padding: 14px 16px; border-radius: 14px; background: #0a4d3980; }
+#dividendos { display: grid; gap: 12px; }
+.dividendos-total { display: grid; line-height: 1.3; }
+.dividendos-total > strong { font-size: 1.9rem; line-height: 1.2; overflow-wrap: anywhere; }
+.dividendos-total small { font-size: .95rem; }
+.dividendos-total b { font-variant-numeric: tabular-nums; }
+.dividendos ul { display: grid; gap: 6px; }
+.dividendos li { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 12px 7px 7px; border-radius: 12px; background: #042a1e99; line-height: 1.3; }
+.dividendos li .sigla { min-height: 40px; font-size: .92rem; }
+.dividendos li span strong, .dividendos li small { display: block; }
+.dividendos li small { color: #c5e8db; font-size: .9rem; }
+.dividendos-limite { color: #c5e8db; font-size: .95rem; }
 .paga { color: var(--texto-suave); }
 .paga strong { color: var(--creme); }
 .balcao > .relogio { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; max-width: none; margin: 0 4px -6px; color: var(--creme); font-weight: 600; }
@@ -145,4 +154,9 @@ figcaption { display: flex; justify-content: space-between; color: var(--texto-s
   .sigla { font-size: .92rem; }
   .acao-nome small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .acao-detalhes { padding-inline: 12px; }
+}
+/* Celular em pé: um valor por linha, para um número grande não quebrar no meio. */
+@media (max-width: 560px) {
+  .patrimonio dl { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .patrimonio dl div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; padding-block: 6px; }
 }

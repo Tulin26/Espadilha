@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
-  COFRE, DIVIDENDOS_ATE, FICHAS_POR_CONTO, NIVEIS_DO_COFRE, PALPITE_MAXIMO, PALPITE_PAGA, custoDaCompra, fichasParaTrocar, lucroDaPosicao, pontosDoGrafico, rendePorHora, taxaDepois,
+  COFRE, DIVIDENDOS_ATE, FICHAS_POR_CONTO, NIVEIS_DO_COFRE, PALPITE_MAXIMO, PALPITE_PAGA, custoDaCompra, dividendosPorEmpresa, fichasParaTrocar, lucroDaPosicao, pontosDoGrafico, rendePorHora, taxaDepois,
   valorDaVenda, variacao,
 } from '../js/regras/economia.js';
 
@@ -123,4 +123,23 @@ test('cada item raro custa contos e tem o seu dia na vitrine, e só um item é d
   const raros = [...sql.matchAll(/^ {2}\('[a-z-]+', +'[a-z]+', +'[^']+', +(\d+), +'contos', true\)[,;]$/gm)].map((achado) => Number(achado[1]));
   assert.ok(raros.length >= 7 && raros.every((preco) => preco > 0)); // pelo menos uma semana sem repetir
   assert.equal([...sql.matchAll(/^ {2}\('[a-z-]+', +'[a-z]+', +'[^']+', +'contos', true\)[,;]$/gm)].length, 1);
+});
+
+test('os dividendos de cada empresa somam o total do banco, também acima do limite', () => {
+  const acoes = [
+    { id: 'A', preco: 12, dividendo: 0.11, quantidade: 100 },
+    { id: 'B', preco: 115.23, dividendo: 0.86, quantidade: 136 },
+    { id: 'C', preco: 30, dividendo: 0.2, quantidade: 0 },
+  ];
+  const pouco = dividendosPorEmpresa(acoes, 127.96);
+  assert.deepEqual(pouco.lista.map(({ id, paga }) => [id, paga]), [['B', 116.96], ['A', 11]]);
+  assert.equal(pouco.passou, false);
+
+  const muitas = acoes.map((acao) => ({ ...acao, quantidade: acao.quantidade * 1000 }));
+  const bolsa = 12 * 100000 + 115.23 * 136000;
+  const total = Math.round((127960 * 100000 / bolsa) * 100) / 100;
+  const muito = dividendosPorEmpresa(muitas, total);
+  assert.equal(muito.passou, true);
+  assert.equal(Math.round(muito.lista.reduce((soma, { paga }) => soma + paga, 0) * 100) / 100, total);
+  assert.deepEqual(dividendosPorEmpresa([], 0).lista, []);
 });

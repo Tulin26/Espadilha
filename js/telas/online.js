@@ -9,7 +9,7 @@ import { icone } from '../icones.js';
 import { montarPagina } from '../layout.js';
 import { lerMesasAbertas, lerMinhaMesa, lerRostos, pedirNaMesa } from '../mesas.js';
 import { OPCOES } from '../regras/mesa.js';
-import { patenteDoNivel } from '../regras/nivel.js';
+import { nivelComRank } from '../regras/nivel.js';
 import { REACOES, mostrarReacao } from '../reacoes.js';
 import { rosto } from '../retratos.js';
 import { tocar } from '../som.js';
@@ -378,7 +378,7 @@ function linhaDoLugar(lugar) {
   const linha = criar('li', { classe: pessoa?.eu ? 'eu' : '' });
   if (emDuplas) linha.append(criar('span', { classe: `dupla dupla-${lugar % 2}`, texto: `Dupla ${lugar % 2 + 1}` }));
   linha.append(criar('span', { classe: pessoa ? 'nome' : 'vazio', texto: pessoa ? `${pessoa.nome}${pessoa.eu ? ' (você)' : ''}` : visao.robos ? 'Livre ou robô' : 'Livre' }));
-  if (pessoa && niveis[lugar]) achar('.nome', linha).append(criar('small', { texto: `Nível ${niveis[lugar]} · ${patenteDoNivel(niveis[lugar]).nome}` }));
+  if (pessoa && niveis[lugar]) achar('.nome', linha).append(criar('small', { texto: nivelComRank(niveis[lugar]) }));
   if (pessoa && !pessoa.eu) linha.append(botaoDeAmizade(lugar, pessoa.nome));
   if (pessoa) linha.append(criar('span', { classe: pessoa.pronto ? 'ganhou' : 'vazio', texto: pessoa.pronto ? 'Pronto' : 'Olhando' }));
   else if (emDuplas && visao.fase === 'espera') {

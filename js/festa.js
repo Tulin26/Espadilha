@@ -4,20 +4,19 @@ import { pegarNivel, usarItem } from './banco.js';
 import { MACO_DE_CONTOS, amostraDoItem, fichasEmpilhadas, naipe } from './desenhos.js';
 import { icone } from './icones.js';
 import { arredondar } from './regras/carteira.js';
-import { patenteDoNivel } from './regras/nivel.js';
+import { proximoRank, rankDoNivel } from './regras/nivel.js';
 import { tocar } from './som.js';
 import { achar, avisar, contarAte, criar, fichas } from './util.js';
 
 const TEMPO_DA_FAIXA = 8000;
 const NOME_DO_TIPO = { verso: 'Verso de carta', mesa: 'Toalha de mesa', aviao: 'Avião', retrato: 'Retrato', moldura: 'Moldura', cadeira: 'Cadeira', cabeca: 'Acessório', rosto: 'Acessório', pescoco: 'Acessório' };
 
-/** Carta com o número do nível. A cor e o naipe mudam com a patente. */
+/** Carta com o número do nível. A cor muda com o rank. */
 export function cartaDoNivel(numero) {
-  const patente = patenteDoNivel(numero);
   return criar('div', {
-    classe: `carta-nivel patente-${patente.naipe}`,
+    classe: `carta-nivel rank-${rankDoNivel(numero).id}`,
     'aria-hidden': 'true',
-    html: `${naipe(patente.naipe)}<b>${Number(numero)}</b>${naipe(patente.naipe)}`,
+    html: `${naipe('espadas')}<b>${Number(numero)}</b>${naipe('espadas')}`,
   });
 }
 
@@ -62,8 +61,9 @@ export function festejarRodada(apostado, recebido) {
  */
 export function subirDeNivel(antes, nivel) {
   achar('.subida')?.remove();
-  const patente = patenteDoNivel(nivel.numero);
-  const patenteNova = patente !== patenteDoNivel(antes);
+  const rank = rankDoNivel(nivel.numero);
+  const proximo = proximoRank(rank);
+  const falta = proximo && proximo.desde - nivel.numero;
 
   const pegar = criar('button', { classe: 'botao', type: 'button', texto: `Pegar ${resumoDoPremio(nivel.fichas, nivel.itens)}` });
   const faixa = criar('div', { classe: 'subida' },
@@ -74,7 +74,7 @@ export function subirDeNivel(antes, nivel) {
       criar('div', { classe: 'subida-texto' },
         criar('div', { role: 'status' },
           criar('strong', { texto: `Nível ${nivel.numero}!` }),
-          criar('span', { texto: patenteNova ? `Sua patente agora é ${patente.nome}.` : `Você continua ${patente.nome}, cada vez mais forte.` })),
+          criar('span', { texto: rank !== rankDoNivel(antes) ? `Você subiu para o rank ${rank.nome}!` : proximo ? `Rank ${rank.nome}. ${falta === 1 ? 'Falta 1 nível' : `Faltam ${falta} níveis`} para ${proximo.nome}.` : `Rank ${rank.nome}, o mais alto do jogo.` })),
         pegar)));
 
   const fechar = () => {

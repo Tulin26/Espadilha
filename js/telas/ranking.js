@@ -3,6 +3,7 @@ import { esconderNome, lerRanking, pegarRanking } from '../banco.js';
 import { abrirConvite } from '../convite.js';
 import { mostrarPremios } from '../festa.js';
 import { montarPagina } from '../layout.js';
+import { nivelComRank } from '../regras/nivel.js';
 import { rosto } from '../retratos.js';
 import { achar, avisar, criar, emContos, fichas } from '../util.js';
 
@@ -77,7 +78,7 @@ function linha(pessoa) {
   return criar(pessoa.posicao <= ranking.lista.length ? 'li' : 'div', { classe: `ranking-linha ${pessoa.eu ? 'eu' : ''}` },
     criar('b', { texto: `${pessoa.posicao}º` }),
     rosto(pessoa.visual),
-    criar('span', { classe: 'ranking-nome' }, criar('strong', { texto: nomeDe(pessoa) }), criar('small', { texto: `Nível ${pessoa.nivel}` })),
+    criar('span', { classe: 'ranking-nome' }, criar('strong', { texto: nomeDe(pessoa) }), criar('small', { texto: nivelComRank(pessoa.nivel) })),
     criar('span', { classe: 'ranking-xp' }, criar('strong', { texto: `${fichas(pessoa.xp)} XP` }), pessoa.contos > 0 && criar('small', { texto: emContos(pessoa.contos) })));
 }
 

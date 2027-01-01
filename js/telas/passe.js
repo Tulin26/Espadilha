@@ -1,10 +1,10 @@
 // Tela do nível e do passe do mês. As contas são do banco (supabase/passe.sql); aqui só mostramos.
 import { lerCarteira, lerPasse, pegarNivel, pegarPasse } from '../banco.js';
-import { JOGOS, amostraDoItem, fichasEmpilhadas } from '../desenhos.js';
+import { JOGOS, amostraDoItem, emblemaDoRank, fichasEmpilhadas } from '../desenhos.js';
 import { cartaDoNivel, mostrarPremios, resumoDoPremio } from '../festa.js';
 import { icone } from '../icones.js';
 import { montarPagina } from '../layout.js';
-import { PATENTES, patenteDoNivel } from '../regras/nivel.js';
+import { RANKS, faixaDoRank, proximoRank, rankDoNivel } from '../regras/nivel.js';
 import { achar, avisar, criar, fichas } from '../util.js';
 
 const XP_DA_ETAPA = 100;
@@ -31,29 +31,32 @@ function desenhar() {
 }
 
 function desenharNivel({ numero, xp, de, ate, fichas: total, itens, proximo }) {
+  const rank = rankDoNivel(numero);
+  const depois = proximoRank(rank);
   achar('#nivel-carta').replaceChildren(cartaDoNivel(numero));
-  achar('#nivel-titulo').textContent = `Nível ${numero}, ${patenteDoNivel(numero).nome}`;
+  achar('#nivel-titulo').textContent = `Nível ${numero}`;
+  achar('#nivel-rank').className = `etiqueta-rank rank-${rank.id}`;
+  achar('#nivel-rank').textContent = `Rank ${rank.nome}`;
+  achar('#rank-texto').textContent = depois ? `${faltam(depois.desde - numero)} para o rank ${depois.nome}.` : 'Você está no rank mais alto do jogo.';
   achar('#nivel-barra').max = ate - de;
   achar('#nivel-barra').value = xp - de;
   achar('#nivel-texto').textContent = `${fichas(xp - de)} de ${fichas(ate - de)} XP. Faltam ${fichas(ate - xp)} XP para o nível ${numero + 1}, que dá ${fichas(proximo)} fichas.`;
   achar('#pegar-nivel').hidden = total === 0;
   achar('#pegar-nivel').textContent = `Pegar ${resumoDoPremio(total, itens)}`;
 
-  // Marcos: a primeira patente e todos os níveis que dão item.
-  const marcos = [{ nivel: PATENTES[0].desde }, ...niveis];
-  achar('#marcos').replaceChildren(...marcos.map((marco) => cartaDoMarco(marco, numero)));
+  achar('#ranks').replaceChildren(...RANKS.map((cada) => linhaDoRank(cada, rank, numero)));
 }
 
-function cartaDoMarco({ nivel, item }, atual) {
-  const patente = PATENTES.find(({ desde }) => desde === nivel);
-  const falta = nivel - atual;
-  return criar('li', { classe: falta <= 0 ? 'alcancado' : '' },
-    cartaDoNivel(nivel),
-    item && amostraDoItem(item),
-    criar('div', { classe: 'marco-texto' },
-      criar('strong', { texto: patente ? patente.nome : `Nível ${nivel}` }),
-      criar('small', { texto: item ? `Dá o item “${item.nome}”` : 'Todo mundo começa aqui' }),
-      criar('small', { classe: 'estado', texto: falta <= 0 ? 'Alcançado' : falta === 1 ? 'Falta 1 nível' : `Faltam ${falta} níveis` })));
+const faltam = (niveisQueFaltam) => (niveisQueFaltam === 1 ? 'Falta 1 nível' : `Faltam ${niveisQueFaltam} níveis`);
+
+/** Um rank da lista: o emblema, de que nível a que nível vai, o item que ele dá e se a pessoa já chegou. */
+function linhaDoRank(rank, atual, numero) {
+  const item = niveis.find(({ nivel }) => nivel === rank.desde)?.item;
+  const [classe, estado] = rank === atual ? ['atual', 'Você está aqui'] : numero > rank.desde ? ['alcancado', 'Alcançado'] : ['', faltam(rank.desde - numero)];
+  return criar('li', { classe: `rank-${rank.id} ${classe}`, 'aria-current': rank === atual ? 'true' : null },
+    criar('div', { classe: 'emblema', html: emblemaDoRank(rank) }),
+    criar('div', { classe: 'rank-nome' }, criar('strong', { texto: rank.nome }), criar('span', { texto: faixaDoRank(rank) }), criar('small', { classe: 'estado', texto: estado })),
+    item && criar('div', { classe: 'rank-item' }, amostraDoItem(item), criar('small', { texto: item.nome })));
 }
 
 function cartaDaEtapa({ etapa, fichas: valor, item }, passe) {
@@ -97,8 +100,8 @@ if (await montarPagina({ exigeLogin: true })) {
     etapas = dados.etapas;
     niveis = dados.niveis;
     achar('#xp-jogos').append(...JOGOS.map((jogo) => criar('li', {},
-      criar('a', { href: `${jogo.id}.html`, html: `${icone(jogo.id)}${jogo.nome}` },
-        criar('strong', { texto: `${dados.xp[jogo.id]} XP` })))));
+      criar('a', { href: `${jogo.id}.html`, html: icone(jogo.id) },
+        criar('span', { texto: jogo.nome }), criar('strong', { texto: `${dados.xp[jogo.id]} XP` })))));
     achar('#pegar').addEventListener('click', (evento) => {
       const { passe } = lerCarteira();
       pegar(evento.currentTarget, pegarPasse, 'Prêmios do passe', ...somar(etapas.slice(passe.pego, passe.etapa)));
