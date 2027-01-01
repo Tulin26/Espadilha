@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "start": "node servidor.js",
-    "test": "node --test"
+    "test": "node --test",
+    "versao": "node gerar-versao.js"
   },
   "engines": {
     "node": ">=20"

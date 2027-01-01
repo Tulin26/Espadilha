@@ -1,5 +1,6 @@
 // Partes que se repetem em todas as páginas: menu lateral, topo, menu do celular e rodapé.
 import { gravar, ler } from './armazenamento.js';
+import { botaoDaVersao, cuidarDaVersao } from './atualizar.js';
 import { carregarCarteira, lerMinhaFoto } from './banco.js';
 import { meuVisual } from './cadeiras.js';
 import { sair, usuarioAtual } from './contas.js';
@@ -94,6 +95,7 @@ function mostrarRosto() {
  */
 export async function montarPagina({ exigeLogin = false } = {}) {
   const pagina = document.body.dataset.pagina;
+  cuidarDaVersao(pagina === 'online' || JOGOS.some((jogo) => jogo.id === pagina));
   let usuario = null;
   try {
     usuario = await usuarioAtual();
@@ -245,7 +247,7 @@ function rodape() {
     <p><strong>Isto é um simulador de estudo.</strong> As fichas são fictícias, não valem dinheiro e não podem ser compradas,
     sacadas ou trocadas por prêmios. Os contos do banco e as ações do mercado também são de mentira, e na loja tudo só muda o visual. O site não tem ligação com nenhuma casa de apostas.
     Se o jogo virou problema para você ou alguém próximo, procure o CAPS da sua cidade ou ligue 188 (CVV).</p>` });
-  pe.append(botaoDeSom());
+  pe.append(botaoDeSom(), botaoDaVersao());
   return pe;
 }
 

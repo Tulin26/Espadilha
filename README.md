@@ -327,7 +327,7 @@ Mesmo assim, este é um projeto de estudo: não use uma senha que você usa em o
 
 ## Publicação
 
-O código fica no GitHub, e cada `git push` na `main` atualiza o site na Vercel sozinho. O banco já está criado. Se você mudar algo em `js/regras/` que as mesas ou o cadastro usam, publique as funções de novo (passo 2), porque o servidor tem as próprias cópias. Para recriar em outro projeto do Supabase:
+O código fica no GitHub, e cada `git push` na `main` atualiza o site na Vercel sozinho. Antes, rode `npm run versao`, que carimba a versão em `js/versao.js`: é por ela que o aplicativo aberto no celular percebe que saiu coisa nova e se atualiza. Nos jogos, para não perder uma rodada, ele só avisa. O rodapé mostra de quando é a versão. O banco já está criado. Se você mudar algo em `js/regras/` que as mesas ou o cadastro usam, publique as funções de novo (passo 2), porque o servidor tem as próprias cópias. Para recriar em outro projeto do Supabase:
 
 1. rode os arquivos `banco.sql`, `mesas.sql`, `loja.sql`, `passe.sql`, `economia.sql`, `ranking.sql`, `boteco.sql`, `amigos.sql` e `carteira.sql` da pasta `supabase/`, nesta ordem, no SQL Editor. O `atualiza.sql` é só para um banco que já existia antes da última mudança;
 2. publique as funções com `npx supabase functions deploy --use-api --project-ref CODIGO_DO_PROJETO`;

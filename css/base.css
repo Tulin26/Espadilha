@@ -265,6 +265,14 @@ main:has(#mesa:not([hidden])) > .abas { display: none; } /* sentada na mesa onli
 }
 .rodape p { max-width: 82ch; }
 .rodape strong { color: var(--creme); }
+.rodape { flex-wrap: wrap; }
+.rodape p { flex: 1 1 0; min-width: 0; }
+.versao { flex: 1 0 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--texto-suave); font: inherit; text-align: center; text-decoration: underline; text-underline-offset: 3px; }
+.versao:hover { color: var(--creme); }
+/* Aviso de versão nova. Fica no alto para não tapar os botões de aposta. */
+.versao-nova { position: fixed; inset: calc(72px + env(safe-area-inset-top)) 12px auto; z-index: 45; display: flex; align-items: center; gap: 10px; max-width: 460px; margin-inline: auto; padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--creme); color: var(--noite); font-weight: 700; box-shadow: 0 12px 30px #0008; }
+.versao-nova span { flex: 1; }
+.versao-depois { width: 44px; height: 44px; border: 0; background: none; color: inherit; font-size: 1.6rem; line-height: 1; }
 .maiores { display: grid; place-items: center; width: 50px; height: 50px; flex: none; border: 3px solid var(--tomate); border-radius: 50%; color: var(--creme); font-weight: 800; }
 .celular { display: none; }
 
