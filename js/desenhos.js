@@ -3,6 +3,7 @@ import { LUGARES_DO_CORPO } from './acessorios.js';
 import { meuVisual } from './cadeiras.js';
 import { nomeDaCarta } from './regras/baralho.js';
 import { desenhoDaCadeira, rosto } from './retratos.js';
+import { PEDRA } from './pedras.js';
 import { CAMINHO_DO_NAIPE, estrela } from './tracos.js';
 import { criar } from './util.js';
 
@@ -14,6 +15,8 @@ export const JOGOS = [
   { id: 'blackjack', nome: 'Blackjack', letra: 'B', frase: 'Chegue mais perto de 21 do que a banca. Sozinho ou em mesa online.' },
   { id: 'poker', nome: 'Poker', letra: 'P', frase: "Texas Hold'em contra o computador ou online, com até seis na mesa." },
   { id: 'truco', nome: 'Truco', letra: 'T', frase: 'Truco paulista até 12, um contra um ou em duplas nas mesas online.' },
+  { id: 'domino', nome: 'Dominó', letra: 'D', frase: 'Em duplas ou um contra um, até 5 pontos. Lá e lô vale mais.' },
+  { id: 'bingo', nome: 'Bingo', letra: 'G', frase: 'Até três cartelas por rodada. A quina leva 30% do bolo, e o bingo leva o resto.' },
 ];
 
 export function naipe(nome, classe = '') {
@@ -237,6 +240,15 @@ const DESENHO_DO_JOGO = {
       <text x="-37" y="-36" font-size="28" font-weight="800" fill="var(--noite)" font-family="inherit">4</text>
       <g transform="translate(-34 -28) scale(.68)"><path fill="var(--noite)" d="${CAMINHO_DO_NAIPE.paus}"/></g>
     </g>`,
+  domino: `
+    <g transform="translate(66 104) rotate(-16) scale(1.5) translate(-20 -40)">${PEDRA([6, 6])}</g>
+    <g transform="translate(136 96) rotate(12) scale(1.5) translate(-20 -40)">${PEDRA([6, 3])}</g>`,
+  bingo: `
+    <g transform="rotate(-7 86 112)"><rect x="24" y="46" width="128" height="134" rx="14" fill="var(--creme)"/>
+      <path fill="var(--tomate)" d="M24 74V60a14 14 0 0 1 14-14h100a14 14 0 0 1 14 14v14Z"/>
+      ${[0, 1, 2, 3].flatMap((l) => [0, 1, 2, 3].map((c) => `<circle cx="${45 + c * 28.5}" cy="${91 + l * 24}" r="9.5" fill="${[0, 5, 10, 15, 6, 3].includes(l * 4 + c) ? 'var(--azul)' : '#e3d2ab'}"/>`)).join('')}</g>
+    <circle cx="146" cy="58" r="40" fill="#b3230f"/><circle cx="146" cy="55" r="40" fill="var(--tomate)"/><circle cx="146" cy="55" r="25" fill="var(--creme)"/>
+    <text x="146" y="66" text-anchor="middle" font-size="31" font-weight="800" fill="var(--noite)" font-family="var(--letra)">22</text>`,
 };
 
 export function desenhoDoJogo(id) {

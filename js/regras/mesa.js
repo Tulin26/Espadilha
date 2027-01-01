@@ -1,6 +1,7 @@
-// Mesas online de Poker, Blackjack e Truco: quem está sentado, de quem é a vez, robôs, tempo e fichas.
+// Mesas de Poker, Blackjack, Truco, Dominó e Bingo: quem está sentado, de quem é a vez, robôs, tempo e fichas.
 //
-// Este arquivo roda no servidor (supabase/functions/espadilha-mesa). O navegador só recebe o
+// Nas mesas online, este arquivo roda no servidor (supabase/functions/espadilha-mesa). No Dominó e no Bingo contra o
+// computador, ele roda no navegador (js/telas/sozinho.js). O navegador só recebe o
 // resultado de visaoDe(), que esconde o baralho e as cartas dos outros.
 //
 // Todas as funções recebem "ctx", o que vem de fora das regras:
@@ -11,9 +12,12 @@
 import { criarBaralho } from './baralho.js';
 import { PAGAMENTOS, novoBaralho } from './blackjack.js';
 import { decidirNaMesa, iniciarRodada, jogarNaMesa, podeDobrarNaMesa } from './blackjack-mesa.js';
+import { MAXIMO_DE_CARTELAS, bolasQueSairam, faltamNaCartela, novaRodada, premioDe, tirarBola } from './bingo.js';
+import { comprarOuPassar, jogarPedra, ladosDaPedra, novaPartida, pontas, proximaRodada, semJogada } from './domino.js';
+import { escolherPedra } from './domino-bot.js';
 import { decidirAcao } from './poker-bot.js';
 import { abandonar, acoesPossiveis, agir, iniciarMao, somarPote } from './poker.js';
-import { embaralhar } from './sorteio.js';
+import { embaralhar, inteiroAte } from './sorteio.js';
 import { escolherCarta, querJogarMaoDeOnze, querPedir, responder } from './truco-bot.js';
 import {
   NOME_DO_PEDIDO, decidirMaoDeOnze, jogarCarta, novaMao, novoJogo, pedirAumento, podePedir, proximoPedido, responderPedido, timeDe,
@@ -24,13 +28,15 @@ export const OPCOES = {
   poker: { lugares: [2, 3, 4, 5, 6], apostas: [10, 20, 100] },
   blackjack: { lugares: [1, 2, 3, 4, 5], apostas: [10, 50, 100] },
   truco: { lugares: [2, 4], apostas: [10, 50, 200] },
+  domino: { lugares: [2, 4], apostas: [10, 50, 200] },
+  bingo: { lugares: [2, 3, 4, 5, 6], apostas: [10, 50, 100] }, // preço de cada cartela
 };
 
 /** Tempos em milissegundos. */
-export const TEMPOS = { jogada: 25_000, espera: 25_000, robo: 1_200, leitura: 2_600, entreMaos: 7_000, sumiu: 60_000 };
+export const TEMPOS = { jogada: 25_000, espera: 25_000, robo: 1_200, leitura: 2_600, entreMaos: 7_000, semPedra: 1_900, batida: 5_000, bola: 1_800, sumiu: 60_000 };
 const FALTAS_PERMITIDAS = 1; // na segunda vez seguida sem jogar, a pessoa sai da mesa
 const BLINDS_POR_PESSOA = 100;
-const ROBOS = ['Dona Lurdes', 'Seu Nonato', 'Tião', 'Neide', 'Zeca', 'Dona Cida'];
+export const ROBOS = ['Dona Lurdes', 'Seu Nonato', 'Tião', 'Neide', 'Zeca', 'Dona Cida'];
 
 export function criarMesa({ jogo, lugares, aposta, robos, publica }) {
   const opcoes = Object.hasOwn(OPCOES, jogo) ? OPCOES[jogo] : null;
@@ -43,7 +49,7 @@ export function criarMesa({ jogo, lugares, aposta, robos, publica }) {
     prazo: null, // hora em que a mesa anda sozinha
     pausa: false, // intervalo entre duas mãos de poker, para dar tempo de ver o resultado
     jogada: 0, // aumenta a cada jogada, para um clique repetido não valer duas vezes
-    pessoas: [], // { id, nome, lugar, pronto, faltas }
+    pessoas: [], // { id, nome, lugar, pronto, faltas, cartelas }
     partida: null, // { participantes, estado, ... }; continua aqui depois do fim, para mostrar o resultado
     botao: -1,
   };
@@ -55,7 +61,7 @@ export function entrar(mesa, { id, nome }) {
   if (mesa.pessoas.some((p) => p.id === id)) return;
   const livre = lugaresDa(mesa).find((lugar) => !pessoaNoLugar(mesa, lugar));
   if (livre === undefined) throw new Error('Esta mesa está cheia.');
-  mesa.pessoas.push({ id, nome, lugar: livre, pronto: false, faltas: 0 });
+  mesa.pessoas.push({ id, nome, lugar: livre, pronto: false, faltas: 0, cartelas: 1 });
 }
 
 export function trocarDeLugar(mesa, id, lugar) {
@@ -97,8 +103,10 @@ export function tirarSumidos(mesa, ctx, vistos) {
   mesa.pessoas = mesa.pessoas.filter((p) => !sumidos.includes(p));
 }
 
-/** A pessoa avisa que quer (ou não quer mais) jogar a próxima. */
-export function marcarPronto(mesa, ctx, id, pronto) {
+/** A pessoa avisa que quer (ou não quer mais) jogar a próxima. No bingo, diz também quantas cartelas compra. */
+export function marcarPronto(mesa, ctx, id, pronto, cartelas = 1) {
+  if (!Number.isInteger(cartelas) || cartelas < 1 || cartelas > MAXIMO_DE_CARTELAS) throw new Error('Quantidade de cartelas inválida.');
+  acharPessoa(mesa, id).cartelas = cartelas;
   if (pronto && !temSaldo(mesa, ctx, id)) throw new Error('Você não tem fichas para esta mesa. Recarregue na carteira.');
   acharPessoa(mesa, id).pronto = pronto;
   if (mesa.fase === 'espera') tentarComecar(mesa, ctx);
@@ -115,7 +123,7 @@ function tentarComecar(mesa, ctx) {
 
 function temGente(mesa, prontos) {
   if (mesa.robos || mesa.jogo === 'blackjack') return prontos.length >= 1;
-  return mesa.jogo === 'poker' ? prontos.length >= 2 : prontos.length === mesa.lugares;
+  return ['poker', 'bingo'].includes(mesa.jogo) ? prontos.length >= 2 : prontos.length === mesa.lugares;
 }
 
 function comecar(mesa, ctx) {
@@ -128,7 +136,7 @@ function comecar(mesa, ctx) {
   const participantes = lugaresDa(mesa).flatMap((lugar) => {
     const pessoa = prontos.find((p) => p.lugar === lugar);
     if (!pessoa && !mesa.robos) return [];
-    return { id: pessoa?.id ?? null, nome: pessoa?.nome ?? ROBOS[lugar], lugar, apostaId: null, apostado: 0, lucro: null };
+    return { id: pessoa?.id ?? null, nome: pessoa?.nome ?? ROBOS[lugar], lugar, apostaId: null, apostado: 0, lucro: null, cartelas: pessoa?.cartelas ?? 1 + inteiroAte(MAXIMO_DE_CARTELAS) };
   });
   const partida = { participantes, estado: null, acoes: participantes.map(() => ''), fala: null };
 
@@ -143,8 +151,13 @@ function comecar(mesa, ctx) {
       partida.acoes[i] = `Blind ${jogador.total}`;
     });
   } else {
-    for (const participante of participantes) cobrar(ctx, participante, mesa.aposta);
-    partida.estado = mesa.jogo === 'truco' ? novoJogo(undefined, mesa.lugares) : iniciarRodada(participantes.length, novoBaralho());
+    for (const participante of participantes) cobrar(ctx, participante, precoDe(mesa, participante));
+    partida.estado = {
+      truco: () => novoJogo(undefined, mesa.lugares),
+      domino: () => novaPartida(mesa.lugares),
+      blackjack: () => iniciarRodada(participantes.length, novoBaralho()),
+      bingo: () => novaRodada(participantes.map((p) => p.cartelas), mesa.aposta),
+    }[mesa.jogo]();
   }
   mesa.partida = partida;
   mesa.fase = 'jogando';
@@ -178,6 +191,27 @@ export function andar(mesa, ctx) {
     return true;
   }
 
+  if (mesa.jogo === 'domino' && partida.estado.rodada.fim) {
+    partida.estado = proximaRodada(partida.estado);
+    partida.fala = null;
+    depoisDaJogada(mesa, ctx);
+    return true;
+  }
+  if (mesa.jogo === 'domino' && semJogada(partida.estado)) { // não há o que escolher: a mesa compra ou passa pela pessoa
+    const { vez } = partida.estado.rodada;
+    const { partida: depois, compradas } = comprarOuPassar(partida.estado);
+    partida.estado = depois;
+    partida.fala = { quem: vez, texto: compradas > 0 ? `Comprei ${compradas}` : 'Passo!' };
+    mesa.jogada++;
+    depoisDaJogada(mesa, ctx);
+    return true;
+  }
+  if (mesa.jogo === 'bingo') {
+    partida.estado = tirarBola(partida.estado);
+    depoisDaJogada(mesa, ctx);
+    return true;
+  }
+
   const decidem = quemDecide(mesa);
   const pessoas = decidem.filter((i) => partida.participantes[i].id);
   if (pessoas.length === 0) {
@@ -197,9 +231,11 @@ export function andar(mesa, ctx) {
   return true;
 }
 
-/** Posições de quem pode agir agora. No truco em dupla, os dois parceiros respondem a um pedido. */
+/** Posições de quem pode agir agora. No truco em dupla, os dois parceiros respondem a um pedido. No bingo, ninguém escolhe nada. */
 function quemDecide(mesa) {
   const { estado } = mesa.partida;
+  if (mesa.jogo === 'bingo') return [];
+  if (mesa.jogo === 'domino') return estado.rodada.fim || semJogada(estado) ? [] : [estado.rodada.vez];
   if (mesa.jogo !== 'truco') return [estado.vez];
   const { mao } = estado;
   if (mao.fim) return [];
@@ -212,6 +248,7 @@ function jogadaDoRobo(mesa, i) {
   const { estado } = mesa.partida;
   if (mesa.jogo === 'poker') return decidirAcao(estado);
   if (mesa.jogo === 'blackjack') return { tipo: decidirNaMesa(estado) };
+  if (mesa.jogo === 'domino') return { tipo: 'pedra', ...escolherPedra(estado) };
   if (estado.mao.esperandoOnze !== null) return { tipo: 'onze', joga: querJogarMaoDeOnze(estado, i) };
   if (estado.mao.pedido) return { tipo: 'responder', resposta: responder(estado, i) };
   if (querPedir(estado, i)) return { tipo: 'pedir' };
@@ -222,6 +259,7 @@ function jogadaDeQuemSumiu(mesa) {
   const { estado } = mesa.partida;
   if (mesa.jogo === 'poker') return { tipo: acoesPossiveis(estado).podePassar ? 'passar' : 'desistir' };
   if (mesa.jogo === 'blackjack') return { tipo: 'parar' };
+  if (mesa.jogo === 'domino') return { tipo: 'pedra', ...escolherPedra(estado) }; // no dominó não dá para passar tendo pedra
   if (estado.mao.esperandoOnze !== null) return { tipo: 'onze', joga: false };
   if (estado.mao.pedido) return { tipo: 'responder', resposta: 'correr' };
   return { tipo: 'carta', indice: 0 };
@@ -231,6 +269,7 @@ function aplicar(mesa, ctx, i, acao) {
   mesa.jogada++;
   if (mesa.jogo === 'poker') aplicarNoPoker(mesa, ctx, i, acao);
   else if (mesa.jogo === 'blackjack') aplicarNoBlackjack(mesa, ctx, i, acao);
+  else if (mesa.jogo === 'domino') aplicarNoDomino(mesa, i, acao);
   else aplicarNoTruco(mesa, i, acao);
 }
 
@@ -258,6 +297,13 @@ function aplicarNoBlackjack(mesa, ctx, i, acao) {
   if (acao.tipo === 'dobrar') cobrar(ctx, partida.participantes[i], mesa.aposta * 2);
 }
 
+function aplicarNoDomino(mesa, i, acao) {
+  const { partida } = mesa;
+  if (acao.tipo !== 'pedra' || !Number.isInteger(acao.indice)) throw new Error('Jogada inválida.');
+  partida.estado = jogarPedra(partida.estado, i, acao.indice, acao.lado);
+  partida.fala = partida.estado.rodada.fim?.quem === i ? { quem: i, texto: 'Bati!' } : null;
+}
+
 function aplicarNoTruco(mesa, i, acao) {
   const { partida } = mesa;
   const { estado } = partida;
@@ -282,13 +328,25 @@ function aplicarNoTruco(mesa, i, acao) {
 /** Paga se a partida acabou. Se não acabou, marca até quando o próximo tem para jogar. */
 function depoisDaJogada(mesa, ctx) {
   const { estado, participantes } = mesa.partida;
-  const acabou = mesa.jogo === 'truco' ? estado.vencedor !== null : estado.fase === 'fim';
+  const acabou = ['truco', 'domino'].includes(mesa.jogo) ? estado.vencedor !== null : estado.fase === 'fim';
   if (acabou) {
     encerrar(mesa, ctx);
     return;
   }
   if (mesa.jogo === 'truco' && estado.mao.fim) {
     mesa.prazo = ctx.agora + TEMPOS.leitura;
+    return;
+  }
+  if (mesa.jogo === 'bingo') {
+    mesa.prazo = ctx.agora + TEMPOS.bola * (estado.saiu === 0 ? 1.5 : 1);
+    return;
+  }
+  if (mesa.jogo === 'domino' && estado.rodada.fim) {
+    mesa.prazo = ctx.agora + TEMPOS.batida;
+    return;
+  }
+  if (mesa.jogo === 'domino' && semJogada(estado) && participantes[estado.rodada.vez].id) {
+    mesa.prazo = ctx.agora + TEMPOS.semPedra; // tempo de a pessoa ver que vai comprar ou passar
     return;
   }
   const temPessoa = quemDecide(mesa).some((i) => participantes[i].id);
@@ -300,7 +358,7 @@ function encerrar(mesa, ctx) {
   const { estado, participantes } = mesa.partida;
   participantes.forEach((participante, i) => {
     if (!participante.id) return;
-    let apostado = mesa.aposta;
+    let apostado = precoDe(mesa, participante);
     let retorno;
     if (mesa.jogo === 'poker') {
       apostado = estado.jogadores[i].total;
@@ -309,7 +367,9 @@ function encerrar(mesa, ctx) {
       const mao = estado.maos[i];
       apostado = mesa.aposta * (mao.dobrou ? 2 : 1);
       retorno = apostado * PAGAMENTOS[mao.resultado];
-    } else {
+    } else if (mesa.jogo === 'bingo') {
+      retorno = premioDe(estado, i);
+    } else { // truco e dominó: as duplas são as mesmas
       retorno = timeDe(i) === estado.vencedor ? mesa.aposta * 2 : 0;
     }
     if (apostado > 0) quitar(ctx, participante, apostado, retorno);
@@ -353,7 +413,9 @@ function quitar(ctx, participante, total, retorno) {
 
 const lugaresDa = (mesa) => Array.from({ length: mesa.lugares }, (_, i) => i);
 const pessoaNoLugar = (mesa, lugar) => mesa.pessoas.find((p) => p.lugar === lugar);
-const temSaldo = (mesa, ctx, id) => (ctx.saldos[id] ?? 0) >= mesa.aposta;
+/** O que custa entrar na rodada: no bingo, uma aposta por cartela. */
+const precoDe = (mesa, { cartelas = 1 }) => mesa.aposta * (mesa.jogo === 'bingo' ? cartelas : 1);
+const temSaldo = (mesa, ctx, id) => (ctx.saldos[id] ?? 0) >= precoDe(mesa, acharPessoa(mesa, id));
 
 function acharPessoa(mesa, id) {
   const pessoa = mesa.pessoas.find((p) => p.id === id);
@@ -375,14 +437,14 @@ export function visaoDe(mesa, id) {
     fase: mesa.fase,
     prazo: mesa.prazo,
     jogada: mesa.jogada,
-    pessoas: mesa.pessoas.map((p) => ({ nome: p.nome, lugar: p.lugar, pronto: p.pronto, eu: p.id === id })),
+    pessoas: mesa.pessoas.map((p) => ({ nome: p.nome, lugar: p.lugar, pronto: p.pronto, eu: p.id === id, ...(mesa.jogo === 'bingo' && { cartelas: p.cartelas }) })),
     partida: partida && {
       eu, // -1 para quem está só assistindo
       minhaVez: mesa.fase === 'jogando' && eu !== -1 && quemDecide(mesa).includes(eu),
       participantes: partida.participantes.map((p) => ({ nome: p.nome, robo: p.id === null, lucro: p.lucro })),
       acoes: partida.acoes,
       fala: partida.fala,
-      ...{ poker: verPoker, blackjack: verBlackjack, truco: verTruco }[mesa.jogo](partida.estado, eu),
+      ...{ poker: verPoker, blackjack: verBlackjack, truco: verTruco, domino: verDomino, bingo: verBingo }[mesa.jogo](partida.estado, eu),
     },
   };
 }
@@ -415,6 +477,37 @@ function verBlackjack(estado) {
     maos: estado.maos,
     vez: estado.vez,
     podeDobrar: !acabou && podeDobrarNaMesa(estado),
+  };
+}
+
+/** As pedras dos outros só aparecem quando a rodada acaba. */
+function verDomino(estado, eu) {
+  const { rodada } = estado;
+  return {
+    placar: estado.placar,
+    vencedor: estado.vencedor,
+    linha: rodada.linha,
+    inicio: rodada.inicio,
+    pontas: pontas(rodada),
+    monte: rodada.monte.length,
+    vez: rodada.vez,
+    semPedra: semJogada(estado), // quem está na vez vai comprar ou passar
+    fim: rodada.fim,
+    maos: rodada.maos.map((mao, i) => mao.map((pedra) => (i === eu || rodada.fim ? pedra : null))),
+    lados: eu === -1 || rodada.fim || rodada.vez !== eu ? null : rodada.maos[eu].map((pedra) => ladosDaPedra(rodada, pedra)),
+  };
+}
+
+/** As bolas que ainda não saíram ficam só no servidor. */
+function verBingo(estado, eu) {
+  const sairam = bolasQueSairam(estado);
+  return {
+    sairam,
+    bolo: estado.bolo,
+    quina: estado.quina,
+    bingo: estado.bingo,
+    minhas: estado.cartelas[eu] ?? [],
+    cartelas: estado.cartelas.map((lista) => ({ quantas: lista.length, faltam: Math.min(...lista.map((cartela) => faltamNaCartela(cartela, sairam))) })),
   };
 }
 

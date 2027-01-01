@@ -1,13 +1,19 @@
-// Desenho das mesas online: Poker, Blackjack e Truco.
+// Desenho das mesas online: Poker, Blackjack, Truco, Dominó e Bingo.
 // "visao" vem do servidor já sem as cartas que esta pessoa não pode ver.
-import { cadeira, encosto, sinalDaVez } from '../cadeiras.js';
+// O Dominó e o Bingo contra o computador usam os mesmos desenhos (sozinho.js).
+import { cadeira, encosto, rostoDe, sinalDaVez } from '../cadeiras.js';
+import { criarBola, criarCartelaNaTela } from '../cartela.js';
 import { chegou, crupie, recolher } from '../crupie.js';
 import { criarCarta } from '../desenhos.js';
 import { acender, botaoDasMaos, placaDaMao, semMao } from '../mao-poker.js';
+import { criarPedra, desenharLinha } from '../pedras.js';
+import { APELIDOS, LETRAS, MAXIMO_DE_CARTELAS, PARTE_DA_QUINA, letraDaBola } from '../regras/bingo.js';
 import { somarMao } from '../regras/blackjack.js';
+import { BATIDAS } from '../regras/domino.js';
 import { avaliarMao } from '../regras/poker-maos.js';
 import { contarResultado, maoAtual } from '../regras/poker-texto.js';
 import { NOME_DO_PEDIDO, timeDe } from '../regras/truco.js';
+import { tocar } from '../som.js';
 import { criar, emFichas, fichas } from '../util.js';
 
 const RESULTADOS = { blackjack: 'Blackjack!', vitoria: 'Ganhou', empate: 'Empatou', derrota: 'Perdeu' };
@@ -31,13 +37,13 @@ function chaveDaMao(jogo, p) {
   const texto = (carta) => (carta ? `${carta.valor}-${carta.naipe}` : '');
   if (jogo === 'poker') return [jogo, p.botao, ...(p.jogadores[p.eu]?.cartas ?? []).map(texto)].join(' ');
   if (jogo === 'blackjack') return [jogo, texto(p.banca[0]), ...p.maos.map((mao) => texto(mao.cartas[0]))].join(' ');
-  return [jogo, texto(p.vira)].join(' ');
+  return [jogo, texto(p.vira)].join(' '); // dominó e bingo não usam o baralho do crupiê
 }
 
 export function desenharPalco(palco, visao) {
   const classes = `palco palco-online palco-${visao.jogo}`;
   if (!visao.partida) {
-    palco.className = 'palco palco-online palco-poker palco-vazio'; // sala de espera: a mesa oval serve para os três jogos
+    palco.className = 'palco palco-online palco-poker palco-vazio'; // sala de espera: a mesa oval serve para todos os jogos
     palco.replaceChildren(crupie(), fileira(Array.from({ length: visao.lugares }, (_, lugar) => lugar), (lugar) => lugarNaEspera(visao, lugar)));
     return;
   }
@@ -49,7 +55,7 @@ export function desenharPalco(palco, visao) {
     recolher(palco);
   }
   palco.className = classes;
-  palco.replaceChildren(...{ poker: palcoDoPoker, blackjack: palcoDoBlackjack, truco: palcoDoTruco }[visao.jogo](visao, p));
+  palco.replaceChildren(...{ poker: palcoDoPoker, blackjack: palcoDoBlackjack, truco: palcoDoTruco, domino: palcoDoDomino, bingo: palcoDoBingo }[visao.jogo](visao, p));
 }
 
 /** Ordem em que os outros aparecem: a partir de quem joga depois de mim. Quem só assiste vê todos. */
@@ -67,7 +73,7 @@ function fileira(indices, desenhar) {
 function lugarNaEspera(visao, lugar) {
   const pessoa = visao.pessoas.find((x) => x.lugar === lugar);
   return criar('div', { classe: 'assento' },
-    cadeira(pessoa?.nome, { lugar, eu: pessoa?.eu, visual: rostos[lugar] }),
+    cadeira(pessoa?.nome, { lugar, eu: pessoa?.eu, robo: pessoa?.robo, visual: rostos[lugar] }),
     criar('div', { classe: 'mao' }),
     criar('span', { classe: 'assento-nome', texto: pessoa ? (pessoa.eu ? 'Você' : pessoa.nome) : 'Livre' }),
     criar('span', { classe: 'assento-acao', texto: pessoa ? (pessoa.pronto ? 'Pronto' : 'Olhando') : visao.robos ? 'ou robô' : '' }));
@@ -157,7 +163,24 @@ function palcoDoBlackjack(visao, p) {
   ];
 }
 
-// ---------- Truco ----------
+// ---------- Truco e Dominó ----------
+
+/** O que a pessoa do lugar acabou de dizer: "Truco!", "Passo!"... */
+const fala = (p, i) => p.fala?.quem === i && criar('span', { classe: 'fala', role: 'status', texto: p.fala.texto });
+
+/** Os pontos dos dois lados, com o aviso do meio. Quem só assiste vê os nomes. */
+function placar(p, aviso) {
+  const base = Math.max(p.eu, 0);
+  const meuTime = timeDe(base);
+  const total = p.participantes.length;
+  const nomeDoTime = (time) => {
+    if (p.eu !== -1) return time === meuTime ? (total === 4 ? 'Nós' : 'Você') : total === 4 ? 'Eles' : p.participantes[1 - base].nome;
+    return p.participantes.filter((_, i) => timeDe(i) === time).map((x) => x.nome).join(' e ');
+  };
+  const pontos = (time) => criar('div', {}, criar('span', { texto: nomeDoTime(time) }), criar('strong', { texto: p.placar[time] }));
+  return criar('div', { classe: 'placar' }, pontos(meuTime), criar('div', { classe: 'vale', texto: aviso }), pontos(1 - meuTime));
+}
+
 
 function palcoDoTruco(visao, p) {
   const base = Math.max(p.eu, 0);
@@ -168,11 +191,10 @@ function palcoDoTruco(visao, p) {
   const mostrarVaza = vaza && p.cartasDaMesa.every((carta) => !carta);
   const cartas = mostrarVaza ? vaza.cartas : p.cartasDaMesa;
 
-  const fala = (i) => p.fala?.quem === i && criar('span', { classe: 'fala', role: 'status', texto: p.fala.texto });
   const assento = (i) => criar('div', { classe: juntar('assento', `time-${timeDe(i) === meuTime ? 'nosso' : 'deles'}`, naVez(visao, p, i) && 'na-vez') }, ...deFrente(visao, p, i,
     criar('div', { classe: 'mao' }, ...p.cartas[i].map((carta, c) => criarCarta(carta, { lugar: `${i}-${c}`, ordem: c }))),
     nomeDe(p, i),
-    fala(i) || criar('span', { classe: 'assento-acao', texto: total === 4 && p.eu !== -1 && timeDe(i) === meuTime ? 'Sua dupla' : '' })));
+    fala(p, i) || criar('span', { classe: 'assento-acao', texto: total === 4 && p.eu !== -1 && timeDe(i) === meuTime ? 'Sua dupla' : '' })));
 
   const naMesa = (i) => {
     const venceu = mostrarVaza && vaza.vencedor === timeDe(i);
@@ -184,20 +206,15 @@ function palcoDoTruco(visao, p) {
   };
   const vira = criar('figure', { classe: 'posicao-vira' }, marcarManilha(criarCarta(p.vira, { lugar: 'vira', ordem: 9 }), p.vira, p), criar('figcaption', { texto: 'Vira' }));
 
-  const pontos = (time, nome) => criar('div', {}, criar('span', { texto: nome }), criar('strong', { texto: p.placar[time] }));
-  const nomeDoTime = (time) => {
-    if (p.eu !== -1) return time === meuTime ? (total === 4 ? 'Nós' : 'Você') : total === 4 ? 'Eles' : p.participantes[1 - base].nome;
-    return p.participantes.filter((_, i) => timeDe(i) === time).map((x) => x.nome).join(' e ');
-  };
   const classeDaVaza = (vencedor) => (vencedor === undefined ? '' : vencedor === 'empate' ? 'empate' : vencedor === meuTime ? 'minha' : 'dele');
 
   return [
     crupie(),
-    criar('div', { classe: 'placar' }, pontos(meuTime, nomeDoTime(meuTime)), criar('div', { classe: 'vale', texto: `Mão vale ${p.valor}` }), pontos(1 - meuTime, nomeDoTime(1 - meuTime))),
+    placar(p, `Mão vale ${p.valor}`),
     fileira(outros(p).reverse(), assento), // quem joga depois de mim fica à direita
     criar('div', { classe: `mesa-truco de-${total}` }, ...p.participantes.map((_, i) => naMesa(i)), vira),
     criar('div', { classe: 'vazas', role: 'img', 'aria-label': `${p.vazas.length} vazas jogadas` }, ...[0, 1, 2].map((i) => criar('i', { classe: classeDaVaza(p.vazas[i]?.vencedor) }))),
-    p.eu !== -1 && criar('div', { classe: juntar('minhas', naVez(visao, p, p.eu) && 'na-vez') }, sinal(p, p.eu), fala(p.eu),
+    p.eu !== -1 && criar('div', { classe: juntar('minhas', naVez(visao, p, p.eu) && 'na-vez') }, sinal(p, p.eu), fala(p, p.eu),
       criar('div', { classe: 'mao', id: 'minhas-cartas' }), encosto('Você', { eu: true }, nomeDe(p, p.eu))),
   ].filter(Boolean);
 }
@@ -207,16 +224,117 @@ function marcarManilha(elemento, carta, p) {
   return elemento;
 }
 
+// ---------- Dominó ----------
+
+let linhaNaTela = []; // as pedras desenhadas da última vez, para saber qual acabou de entrar
+
+function palcoDoDomino(visao, p) {
+  const meuTime = timeDe(Math.max(p.eu, 0));
+  const total = p.participantes.length;
+  const linha = p.linha.map((x) => x.pedra);
+  const entrouUma = linhaNaTela.length > 0 ? linha.length === linhaNaTela.length + 1 : linha.length === 1;
+  const nova = !entrouUma ? null : linha.length > 1 && String(linha[0]) !== String(linhaNaTela[0]) ? 0 : linha.length - 1;
+  linhaNaTela = linha;
+  if (nova !== null) tocar('pedra');
+
+  const assento = (i) => criar('div', { classe: juntar('assento', `time-${timeDe(i) === meuTime ? 'nosso' : 'deles'}`, naVez(visao, p, i) && 'na-vez', p.fim?.quem === i && 'bateu') }, ...deFrente(visao, p, i,
+    criar('div', { classe: juntar('mao', 'pedras-dele', p.maos[i].length > 9 && 'muitas') }, ...p.maos[i].map((pedra) => criarPedra(pedra))),
+    nomeDe(p, i),
+    fala(p, i) || criar('span', { classe: 'assento-acao', texto: total === 4 && p.eu !== -1 && timeDe(i) === meuTime ? 'Sua dupla' : '' })));
+
+  const aviso = p.pontas.length === 0 ? 'Até 5 pontos' : `Pontas ${p.pontas[0]} e ${p.pontas[1]}${total === 2 ? ` · Monte ${p.monte}` : ''}`;
+  return [
+    placar(p, aviso),
+    fileira(outros(p).reverse(), assento), // quem joga depois de mim fica à direita
+    desenharLinha(p.linha, p.inicio, { limite: matchMedia('(max-width: 600px)').matches ? 7 : 13, nova }),
+    p.eu !== -1 && criar('div', { classe: juntar('minhas', naVez(visao, p, p.eu) && 'na-vez', p.fim?.quem === p.eu && 'bateu') }, sinal(p, p.eu), fala(p, p.eu),
+      criar('div', { id: 'minhas-cartas' }), encosto('Você', { eu: true }, nomeDe(p, p.eu))),
+  ].filter(Boolean);
+}
+
+let escolhida = null; // { jogada, indice } da pedra que serve nos dois lados, enquanto a pessoa escolhe um
+
+/** No dominó, joga-se tocando na pedra. Se ela serve em duas pontas diferentes, a pessoa escolhe em qual. */
+function desenharMinhasPedras(espaco, visao, jogar) {
+  const p = visao.partida;
+  const mao = p.maos[p.eu];
+  if (escolhida?.jogada !== visao.jogada || !p.minhaVez) escolhida = null;
+  const mandar = (indice, lado) => { escolhida = null; jogar({ tipo: 'pedra', indice, lado }); };
+  const tocou = (indice, lados) => {
+    if (lados.length < 2 || p.pontas[0] === p.pontas[1]) { mandar(indice, lados.at(-1)); return; }
+    escolhida = escolhida?.indice === indice ? null : { jogada: visao.jogada, indice };
+    desenharMinhasPedras(espaco, visao, jogar);
+  };
+  espaco.className = juntar('mao minhas-pedras', p.minhaVez && 'escolhendo');
+  espaco.style.setProperty('--por-linha', Math.max(7, mao.length > 8 ? Math.ceil(mao.length / 2) : mao.length));
+  espaco.replaceChildren(
+    escolhida ? criar('div', { classe: 'escolher-ponta' }, ...['esquerda', 'direita'].map((lado, i) => criar('button', {
+      classe: 'botao', type: 'button', texto: `Encostar no ${p.pontas[i]}`, onclick: () => mandar(escolhida.indice, lado),
+    }))) : '',
+    ...mao.map((pedra, indice) => {
+      const lados = p.minhaVez ? p.lados[indice] : [];
+      return criarPedra(pedra, {
+        tag: 'button', type: 'button', classe: juntar(lados.length > 0 && 'serve', escolhida?.indice === indice && 'escolhida'),
+        disabled: lados.length === 0, 'data-sempre-travado': lados.length === 0 ? 'sim' : null,
+        onclick: () => tocou(indice, lados),
+      });
+    }));
+}
+
+// ---------- Bingo ----------
+
+let bolasNaTela = null;
+
+function palcoDoBingo(visao, p) {
+  const ultima = p.sairam.at(-1) ?? null;
+  if (bolasNaTela !== null && p.sairam.length === bolasNaTela + 1) tocar(p.quina?.bola === ultima ? 'gema' : 'bola', { tom: 1 + (ultima % 5) / 12 });
+  bolasNaTela = p.sairam.length;
+  const premio = (nome, parte, saiu) => criar('div', { classe: juntar('bingo-premio', saiu && 'saiu') },
+    criar('span', { texto: nome }), criar('strong', { texto: fichas(p.bolo * parte) }), criar('small', { texto: saiu ? maiuscula(quemGanhou(p, saiu)) : 'em jogo' }));
+  const linhaDaCartela = (cartela) => {
+    const minha = (x) => x?.ganhadores.find((g) => g.quem === p.eu && g.cartela === cartela)?.linha;
+    return minha(p.bingo) ?? minha(p.quina) ?? null;
+  };
+  const gente = [...p.participantes.keys()].sort((a, b) => p.cartelas[a].faltam - p.cartelas[b].faltam);
+  return [
+    criar('div', { classe: 'bingo-topo' },
+      criar('div', { classe: 'bingo-bolas', role: 'img', 'aria-label': ultima ? `Bola ${letraDaBola(ultima)} ${ultima}, a de número ${p.sairam.length}` : 'Nenhuma bola saiu ainda' },
+        ultima ? criarBola(ultima, 'bola-da-vez') : criar('span', { classe: 'bola bola-da-vez bola-girando', texto: '?' }),
+        criar('div', { classe: 'bolas-antes' }, ...p.sairam.slice(-6, -1).reverse().map((numero) => criarBola(numero)))),
+      criar('div', { classe: 'bingo-premios' }, premio('Quina', PARTE_DA_QUINA, p.quina), premio('Bingo', 1 - PARTE_DA_QUINA, p.bingo))),
+    p.minhas.length > 0 && criar('div', { classe: `cartelas de-${p.minhas.length}` },
+      ...p.minhas.map((cartela, i) => criarCartelaNaTela(cartela, { numero: i + 1, sairam: p.sairam, ultima, linha: linhaDaCartela(i) }))),
+    criar('div', { classe: 'bingo-quadro', 'aria-hidden': 'true' }, ...[...LETRAS].flatMap((letra, l) => [criar('b', { classe: `bola-${letra}`, texto: letra }),
+      ...Array.from({ length: 15 }, (_, i) => l * 15 + i + 1).map((numero) => criar('i', { classe: p.sairam.includes(numero) ? 'saiu' : '', texto: numero }))])),
+    criar('ul', { classe: 'bingo-gente', 'aria-label': 'Quem está jogando' }, ...gente.map((i) => {
+      const { quantas, faltam } = p.cartelas[i];
+      return criar('li', { classe: juntar(i === p.eu && 'eu', p.bingo?.ganhadores.some((g) => g.quem === i) && 'ganhou-bingo') },
+        rostoDe(p.participantes[i].nome, quemEsta(visao, i)),
+        criar('span', {}, criar('b', { texto: i === p.eu ? 'Você' : p.participantes[i].nome }),
+          criar('small', { texto: `${quantas} ${quantas === 1 ? 'cartela' : 'cartelas'} · ${faltam === 0 ? 'bingo!' : faltam === 1 ? 'falta 1' : `faltam ${faltam}`}` })));
+    })),
+  ].filter(Boolean);
+}
+
 // ---------- Botões ----------
 
 const botao = (texto, classe, aoClicar) => criar('button', { classe: `botao ${classe}`, type: 'button', texto, onclick: aoClicar });
 
-/** jogar(acao) envia a jogada ao servidor. */
-export function desenharAcoes(espaco, visao, jogar) {
+/** No bingo, comprar as cartelas já avisa que a pessoa quer jogar. */
+export const botoesDasCartelas = (preco, comprar) => Array.from({ length: MAXIMO_DE_CARTELAS }, (_, i) => i + 1).map((quantas) =>
+  criar('button', { classe: `botao botao-cartela ${quantas > 1 ? 'botao-claro' : ''}`, type: 'button', onclick: () => comprar(quantas) },
+    criar('b', { texto: `${quantas} ${quantas === 1 ? 'cartela' : 'cartelas'}` }), criar('small', { texto: preco === null ? '' : emFichas(preco * quantas) })));
+
+/** jogar(acao) envia a jogada ao servidor, e comprar(quantas) pede as cartelas do bingo. */
+export function desenharAcoes(espaco, visao, jogar, comprar) {
   const p = visao.partida;
   espaco.replaceChildren();
+  if (visao.jogo === 'bingo') {
+    if (!visao.pessoas.find((x) => x.eu).pronto && (visao.fase === 'espera' || p.eu === -1)) espaco.append(...botoesDasCartelas(visao.aposta, comprar));
+    return;
+  }
   if (!p?.minhaVez) return;
-  espaco.append(...{ poker: acoesDoPoker, blackjack: acoesDoBlackjack, truco: acoesDoTruco }[visao.jogo](p, jogar));
+  espaco.append(...{ poker: acoesDoPoker, blackjack: acoesDoBlackjack, truco: acoesDoTruco, domino: () => [] }[visao.jogo](p, jogar));
 }
 
 function acoesDoPoker(p, jogar) {
@@ -274,9 +392,13 @@ function acoesDoTruco(p, jogar) {
   return p.podePedir ? [botao(seguinte, 'botao-tomate inteiro', () => jogar({ tipo: 'pedir' }))] : [];
 }
 
-/** No truco, joga-se tocando na carta. */
+/** No truco e no dominó, joga-se tocando na carta ou na pedra. */
 export function desenharMinhasCartas(espaco, visao, jogar) {
-  if (!espaco) return; // só existe no truco, para quem está jogando
+  if (!espaco) return; // só existe no truco e no dominó, para quem está jogando
+  if (visao.jogo === 'domino') {
+    desenharMinhasPedras(espaco, visao, jogar);
+    return;
+  }
   const p = visao.partida;
   const possoJogar = p.minhaVez && !p.pedido && p.esperandoOnze === null;
   espaco.replaceChildren(...p.cartas[p.eu].map((carta, i) => marcarManilha(criarCarta(carta, {
@@ -298,6 +420,12 @@ export function textoDaMesa(visao) {
   if (visao.fase === 'espera') return textoDaEspera(visao, p);
   const nome = (i) => p.participantes[i].nome;
 
+  if (visao.jogo === 'bingo') return textoDoBingo(p);
+  if (visao.jogo === 'domino') {
+    if (p.fim) return { texto: textoDoFimDaRodada(p, nome) };
+    if (p.semPedra && p.vez === p.eu) return { texto: p.monte > 0 ? 'Nenhuma pedra sua serve. Comprando do monte…' : 'Nenhuma pedra sua serve. Você passa a vez.' };
+    if (p.minhaVez && p.linha.length === 0) return { texto: 'Você abre a rodada. Toque na pedra acesa.', contar: true };
+  }
   if (visao.jogo === 'truco') {
     if (p.fim) return { texto: textoDoFimDaMao(p, nome) };
     if (p.esperandoOnze !== null) return { texto: p.minhaVez ? 'Vocês têm 11 pontos. Vão jogar esta mão?' : 'O time com 11 pontos está decidindo se joga.', contar: true };
@@ -323,11 +451,37 @@ function textoDaEspera(visao, p) {
   if (lucro !== null && lucro !== undefined) {
     const resultado = lucro > 0 ? `Você ganhou ${emFichas(lucro)}.` : lucro < 0 ? `Você perdeu ${emFichas(-lucro)}.` : 'Você não ganhou nem perdeu fichas.';
     const seguinte = contar ? ' Próxima em' : '';
-    return { texto: `${resultado}${seguinte}`, classe: lucro > 0 ? 'ganhou' : lucro < 0 ? 'perdeu' : '', contar };
+    const quem = visao.jogo === 'bingo' ? `${quemFezBingo(p)} ` : '';
+    return { texto: `${quem}${resultado}${seguinte}`, classe: lucro > 0 ? 'ganhou' : lucro < 0 ? 'perdeu' : '', contar };
   }
   if (contar) return { texto: 'Começa em', contar };
   if (!eu.pronto) return { texto: visao.pessoas.length === 1 ? 'Chame os amigos pelo código e avise quando quiser jogar.' : 'Avise quando quiser jogar.' };
   return { texto: 'Falta gente para começar. Chame os amigos pelo código.' };
+}
+
+const juntarNomes = new Intl.ListFormat('pt-BR');
+const quemGanhou = (p, { ganhadores }) => juntarNomes.format([...new Set(ganhadores.map((g) => g.quem))].map((i) => (i === p.eu ? 'você' : p.participantes[i].nome)));
+const maiuscula = (texto) => texto[0].toUpperCase() + texto.slice(1);
+const quemFezBingo = (p) => `Bingo de ${quemGanhou(p, p.bingo)}!`;
+
+function textoDoBingo(p) {
+  if (p.sairam.length === 0) return { texto: 'Cartelas na mesa. A primeira bola já vem.' };
+  const bola = p.sairam.at(-1);
+  const canto = `${letraDaBola(bola)} ${bola}`;
+  if (p.quina?.bola === bola) return { texto: `${canto}. Quina de ${quemGanhou(p, p.quina)}! Agora vale a cartela cheia.`, classe: p.quina.ganhadores.some((g) => g.quem === p.eu) ? 'ganhou' : '' };
+  return { texto: APELIDOS[bola] ? `${canto}: ${APELIDOS[bola]}!` : `${canto}!` };
+}
+
+function textoDoFimDaRodada(p, nome) {
+  const { vencedor, pontos, tipo, quem, somas } = p.fim;
+  const duplas = p.participantes.length === 4;
+  if (vencedor === null) return `Jogo fechado, com ${somas[0]} pontos na mão para cada lado. Ninguém marcou.`;
+  const nosso = p.eu !== -1 && timeDe(p.eu) === vencedor;
+  const marcou = nosso ? (duplas ? 'Vocês marcaram' : 'Você marcou') : duplas ? 'Eles marcaram' : `${nome(vencedor)} marcou`;
+  const ponto = `${pontos} ${pontos === 1 ? 'ponto' : 'pontos'}`;
+  if (tipo === 'fechado') return `Jogo fechado: ${somas[vencedor]} a ${somas[1 - vencedor]} na mão. ${p.eu === -1 && duplas ? `A dupla de ${nome(vencedor)} marcou` : marcou} ${ponto}.`;
+  const batida = `${BATIDAS[tipo].nome} ${quem === p.eu ? 'sua' : `de ${nome(quem)}`}.`;
+  return p.eu === -1 ? `${batida} Vale ${ponto}.` : `${batida} ${marcou} ${ponto}.`;
 }
 
 function textoDoFimDaMao(p, nome) {

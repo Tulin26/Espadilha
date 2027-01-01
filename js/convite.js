@@ -1,33 +1,34 @@
 // Convite para os amigos: uma imagem feita na hora, com o código da mesa, e os botões para mandar pelo WhatsApp.
 // A imagem é desenhada no próprio aparelho (canvas) e não passa por nenhum servidor nosso.
 import { JOGOS, LOGO, desenhoDoJogo } from './desenhos.js';
+import { ALTURA, LARGURA, desenharBoteco, linhasDoLetreiro } from './boteco.js';
 import { avisar, criar } from './util.js';
 
 const LADO = 1080; // tamanho da imagem, em pixels
-const COR_DO_JOGO = { mines: '#f4472e', aviaozinho: '#8fb8ff', niquel: '#d9a5f5', roleta: '#ff8a5c', blackjack: '#2cc295', poker: '#ff9dbb', truco: '#3145e6' };
+const COR_DO_JOGO = { mines: '#f4472e', aviaozinho: '#8fb8ff', niquel: '#d9a5f5', roleta: '#ff8a5c', blackjack: '#2cc295', poker: '#ff9dbb', truco: '#3145e6', domino: '#a6de7e', bingo: '#ffc226' };
 
 /**
  * Abre a janela do convite. "de" é o nome de quem convida.
- * Com "jogo" e "codigo", o convite é para uma mesa online; sem eles, é para conhecer o site.
+ * Com "jogo" e "codigo", o convite é para uma mesa online. Com "boteco", é para visitar o bar. Sem eles, é para conhecer o site.
  */
-export async function abrirConvite({ de, jogo = null, codigo = null }) {
+export async function abrirConvite({ de, jogo = null, codigo = null, boteco = null }) {
   const nome = de.trim().split(/\s+/)[0].slice(0, 16);
   const nomeDoJogo = JOGOS.find(({ id }) => id === jogo)?.nome;
-  const endereco = codigo ? `${location.origin}/online.html?mesa=${codigo}` : `${location.origin}/`;
-  const texto = `${codigo ? `${nome} te chamou para uma mesa de ${nomeDoJogo} no Espadilha. O código é ${codigo}.` : `${nome} te chamou para jogar no Espadilha: poker, truco, roleta e mais.`} As fichas são de mentira, sem dinheiro real. Para maiores de 18.\n${endereco}`;
+  const endereco = `${location.origin}/${codigo ? `online.html?mesa=${codigo}` : boteco ? `boteco.html?bar=${boteco.codigo}` : ''}`;
+  const texto = `${codigo ? `${nome} te chamou para uma mesa de ${nomeDoJogo} no Espadilha. O código é ${codigo}.` : boteco ? `${nome} te chamou para conhecer o boteco que montou no Espadilha. Passe lá e deixe um brinde!` : `${nome} te chamou para jogar no Espadilha: poker, truco, dominó, bingo e mais.`} As fichas são de mentira, sem dinheiro real. Para maiores de 18.\n${endereco}`;
 
-  const imagem = criar('img', { classe: 'convite-imagem', width: LADO, height: LADO, alt: codigo ? `Convite de ${nome} para ${nomeDoJogo}, com o código ${codigo}` : `Convite de ${nome} para o Espadilha` });
+  const imagem = criar('img', { classe: 'convite-imagem', width: LADO, height: LADO, alt: codigo ? `Convite de ${nome} para ${nomeDoJogo}, com o código ${codigo}` : boteco ? `Convite de ${nome} para visitar o boteco` : `Convite de ${nome} para o Espadilha` });
   const botoes = criar('div', { classe: 'convite-botoes' });
   const janela = criar('dialog', { classe: 'janela convite', 'aria-labelledby': 'convite-titulo' },
     criar('button', { classe: 'janela-fechar', type: 'button', texto: '×', 'aria-label': 'Fechar', onclick: () => janela.close() }),
-    criar('h2', { id: 'convite-titulo', texto: codigo ? 'Chame para a mesa' : 'Chame os amigos' }),
+    criar('h2', { id: 'convite-titulo', texto: codigo ? 'Chame para a mesa' : boteco ? 'Chame para o boteco' : 'Chame os amigos' }),
     imagem, botoes);
   document.body.append(janela);
   janela.showModal();
 
   let arquivo = null;
   try {
-    arquivo = new File([await desenharConvite({ nome, jogo, nomeDoJogo, codigo })], 'convite-espadilha.png', { type: 'image/png' });
+    arquivo = new File([await desenharConvite({ nome, jogo, nomeDoJogo, codigo, boteco })], 'convite-espadilha.png', { type: 'image/png' });
     imagem.src = URL.createObjectURL(arquivo);
   } catch (erro) {
     console.error(erro); // sem a imagem, o convite vai só com o texto e o link
@@ -60,21 +61,23 @@ export async function abrirConvite({ de, jogo = null, codigo = null }) {
 }
 
 /** Transforma um desenho SVG do site em imagem. Fora da página ele não enxerga as cores do CSS, por isso elas vão escritas. */
-async function carregarDesenho(svg, tamanho) {
+async function carregarDesenho(svg, tamanho, altura = tamanho) {
   const estilo = getComputedStyle(document.documentElement);
   const pronto = svg
     .replace(/var\((--[\w-]+)\)/g, (_, cor) => estilo.getPropertyValue(cor).trim().replaceAll('"', "'"))
-    .replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${tamanho}" height="${tamanho}" `);
+    .replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${tamanho}" height="${altura}" `);
   const imagem = new Image();
   imagem.src = `data:image/svg+xml,${encodeURIComponent(pronto)}`;
   await imagem.decode();
   return imagem;
 }
 
-async function desenharConvite({ nome, jogo, nomeDoJogo, codigo }) {
+async function desenharConvite({ nome, jogo, nomeDoJogo, codigo, boteco }) {
   const TITULO = "Shrikhand, Georgia, serif";
   const LETRA = "'Schibsted Grotesk', 'Segoe UI', sans-serif";
-  const cartas = jogo ? [jogo] : ['truco', 'roleta', 'poker'];
+  const cartas = jogo ? [jogo] : boteco ? [] : ['truco', 'bingo', 'poker'];
+  const ALTURA_DO_BAR = Math.round(LADO * ALTURA / LARGURA);
+  const bar = boteco && await carregarDesenho(desenharBoteco(boteco, { comNome: false }), LADO, ALTURA_DO_BAR);
   const [logo, ...artes] = await Promise.all([
     carregarDesenho(LOGO, 110), ...cartas.map((id) => carregarDesenho(desenhoDoJogo(id), 400)),
     document.fonts.load(`400 100px Shrikhand`), document.fonts.load(`800 60px 'Schibsted Grotesk'`),
@@ -123,8 +126,19 @@ async function desenharConvite({ nome, jogo, nomeDoJogo, codigo }) {
     c.restore();
   };
 
-  c.drawImage(logo, 54, 50);
-  escrever('Espadilha', 176, 128, 66, { fonte: TITULO, peso: 400 });
+  const subida = boteco ? 24 : 0; // com o desenho do bar, sobra menos espaço em cima
+  c.drawImage(logo, 54, 50 - subida);
+  escrever('Espadilha', 176, 128 - subida, 66, { fonte: TITULO, peso: 400 });
+
+  if (boteco) {
+    escrever(`${nome} te chamou`, 60, 184, 50, { fonte: TITULO, peso: 400, cor: '#ffc226', largura: LADO - 120 });
+    c.drawImage(bar, 0, 962 - ALTURA_DO_BAR, LADO, ALTURA_DO_BAR);
+    // O nome é escrito aqui porque, dentro do desenho, a letra do site não carrega.
+    const escala = LADO / LARGURA;
+    if (boteco.pecas.some(({ id, nivel }) => id === 'letreiro' && nivel > 0)) {
+      linhasDoLetreiro(boteco.nome).forEach(([linha, tamanho], i) => escrever(linha, LADO / 2, 962 - ALTURA_DO_BAR + (106 + i * 45) * escala, tamanho * escala, { fonte: TITULO, peso: 400, lado: 'center' }));
+    }
+  }
 
   // Uma carta por jogo
   const carta = (id, arte, x, y, giro, largura) => {
@@ -141,12 +155,14 @@ async function desenharConvite({ nome, jogo, nomeDoJogo, codigo }) {
     c.restore();
   };
   if (jogo) carta(jogo, artes[0], 800, 372, 7, 350);
-  else cartas.forEach((id, i) => carta(id, artes[i], 612 + i * 138, 385 + Math.abs(i - 1) * 24, (i - 1) * 13, 270));
+  cartas.slice(jogo ? 1 : 0).forEach((id, i) => carta(id, artes[i], 612 + i * 138, 385 + Math.abs(i - 1) * 24, (i - 1) * 13, 270));
 
   const largura = jogo ? 530 : 400;
-  escrever(nome, 60, 330, 104, { fonte: TITULO, peso: 400, cor: '#ffc226', largura });
-  escrever('te chamou', 60, 432, 82, { fonte: TITULO, peso: 400, largura });
-  escrever(jogo ? `para o ${nomeDoJogo}!` : 'para jogar!', 60, 528, 82, { fonte: TITULO, peso: 400, largura });
+  if (!boteco) {
+    escrever(nome, 60, 330, 104, { fonte: TITULO, peso: 400, cor: '#ffc226', largura });
+    escrever('te chamou', 60, 432, 82, { fonte: TITULO, peso: 400, largura });
+    escrever(jogo ? `para o ${nomeDoJogo}!` : 'para jogar!', 60, 528, 82, { fonte: TITULO, peso: 400, largura });
+  }
 
   if (codigo) {
     escrever('Código da mesa', LADO / 2, 726, 44, { lado: 'center', peso: 700 });
@@ -155,7 +171,7 @@ async function desenharConvite({ nome, jogo, nomeDoJogo, codigo }) {
       comSombra(() => quadro(x - 70, 752, 140, 168, 20, '#fff3da'));
       escrever(letra, x, 876, 112, { lado: 'center', cor: '#0d0f30' });
     });
-  } else {
+  } else if (!boteco) {
     comSombra(() => quadro(60, 742, LADO - 120, 150, 30, '#ffc226'));
     escrever('Comece com 1.000 fichas grátis', LADO / 2, 836, 56, { lado: 'center', cor: '#0d0f30', largura: LADO - 200 });
   }

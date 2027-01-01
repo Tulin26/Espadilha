@@ -36,7 +36,7 @@ function executar(mesa, ctx, usuario, pedido) {
     case 'entrar': Mesa.entrar(mesa, usuario); return true;
     case 'sair': Mesa.sair(mesa, ctx, usuario.id); return true;
     case 'lugar': Mesa.trocarDeLugar(mesa, usuario.id, pedido.lugar); return true;
-    case 'pronto': Mesa.marcarPronto(mesa, ctx, usuario.id, pedido.pronto === true); return true;
+    case 'pronto': Mesa.marcarPronto(mesa, ctx, usuario.id, pedido.pronto === true, pedido.cartelas); return true;
     case 'andar': return Mesa.andar(mesa, ctx);
     case 'jogar':
       if (pedido.jogada !== mesa.jogada) return false; // clique repetido ou atrasado

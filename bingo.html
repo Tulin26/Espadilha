@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bingo | Espadilha</title>
+  <meta name="description" content="Bingo de 75 bolas com fichas fictícias, contra o computador ou online.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0d0f30">
+  <link rel="icon" href="img/espadilha.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/app/icone-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/itens.css">
+  <link rel="stylesheet" href="css/festa.css">
+  <link rel="stylesheet" href="css/jogos.css">
+  <link rel="stylesheet" href="css/celular.css">
+</head>
+<body data-pagina="bingo">
+  <main id="conteudo" class="jogo">
+    <header class="jogo-cabeca">
+      <h1>Bingo</h1>
+      <a class="atalho jogar-online" href="online.html?jogo=bingo">Jogar online</a>
+      <details class="ajuda">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Compre de 1 a 3 cartelas. O dinheiro de todas as cartelas da mesa forma o bolo.</li>
+          <li>São 75 bolas, e cada uma marca sozinha nas cartelas. O meio já vem marcado.</li>
+          <li>Quina: a primeira linha completa, deitada, em pé ou inclinada, leva 30% do bolo.</li>
+          <li>Bingo: a primeira cartela cheia leva os outros 70% e encerra a rodada.</li>
+          <li>Se duas cartelas completarem na mesma bola, elas dividem o prêmio.</li>
+          <li>A casa não fica com nada: todo o bolo volta para quem está na mesa.</li>
+        </ul>
+      </details>
+    </header>
+
+    <section class="painel" aria-label="Suas ações">
+      <div id="preparo">
+        <div id="aposta-espaco"></div>
+        <div class="acoes" id="cartelas" role="group" aria-label="Quantas cartelas comprar"></div>
+      </div>
+      <p id="valendo" class="vazio" hidden></p>
+      <button class="botao botao-claro botao-largo" type="button" id="ritmo" hidden></button>
+    </section>
+
+    <div class="palco-moldura">
+      <p class="recado" id="recado" role="status">Arrumando a mesa…</p>
+      <section id="palco" class="palco palco-online" aria-label="Mesa"></section>
+    </div>
+
+    <section class="ultimas-caixa"><h2>Suas últimas rodadas</h2><ul class="ultimas" id="ultimas"></ul></section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+  <script type="module" src="js/telas/bingo.js"></script>
+</body>
+</html>

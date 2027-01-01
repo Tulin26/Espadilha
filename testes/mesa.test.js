@@ -41,6 +41,10 @@ function jogadaQualquer(v, saldo = Infinity) {
     return { tipo: p.opcoes.podePassar ? 'passar' : 'pagar' };
   }
   if (v.jogo === 'blackjack') return { tipo: sorte < 0.2 && p.podeDobrar && saldo >= v.aposta ? 'dobrar' : sorte < 0.6 ? 'pedir' : 'parar' };
+  if (v.jogo === 'domino') {
+    const servem = p.lados.flatMap((lados, indice) => lados.map((lado) => ({ tipo: 'pedra', indice, lado })));
+    return servem[Math.floor(Math.random() * servem.length)];
+  }
   if (p.esperandoOnze !== null) return { tipo: 'onze', joga: sorte < 0.7 };
   if (p.pedido) return { tipo: 'responder', resposta: sorte < 0.2 && p.seguinte ? 'aumentar' : sorte < 0.7 ? 'aceitar' : 'correr' };
   return p.podePedir && sorte < 0.15 ? { tipo: 'pedir' } : { tipo: 'carta', indice: 0 };
@@ -48,6 +52,7 @@ function jogadaQualquer(v, saldo = Infinity) {
 
 for (const [jogo, lugares, aposta, robos] of [
   ['poker', 6, 20, true], ['poker', 2, 10, false], ['blackjack', 5, 50, true], ['blackjack', 2, 10, false], ['truco', 4, 50, true], ['truco', 2, 50, false],
+  ['domino', 4, 50, true], ['domino', 2, 50, false], ['bingo', 4, 10, true], ['bingo', 6, 50, false],
 ]) {
   test(`${jogo} com ${lugares} lugares${robos ? ' e robôs' : ''}: as fichas sempre batem`, () => {
     const { mesa, ctx, carteira, apostas, salvar } = montar({ jogo, lugares, aposta, robos });
@@ -73,7 +78,7 @@ for (const [jogo, lugares, aposta, robos] of [
         }
       }
     }
-    assert.ok(partidas >= (jogo === 'truco' ? 5 : 25), `só ${partidas} partidas terminaram`);
+    assert.ok(partidas >= (['truco', 'domino'].includes(jogo) ? 5 : 25), `só ${partidas} partidas terminaram`);
   });
 }
 
@@ -253,4 +258,43 @@ test('quem ganha o pote sem ter posto nada também recebe', () => {
   salvar();
   assert.equal(mesa.fase, 'espera');
   assert.equal(carteira[daVez], 1030);
+});
+
+test('dominó: as pedras dos outros só aparecem no fim da rodada, e a mesa passa sozinha por quem não tem pedra', () => {
+  const { mesa, ctx } = montar({ jogo: 'domino', lugares: 2, aposta: 10, robos: false });
+  marcarPronto(mesa, ctx, 'ana', true);
+  marcarPronto(mesa, ctx, 'bia', true);
+  const dela = visaoDe(mesa, 'ana').partida;
+  assert.ok(dela.maos[0].every(Boolean) && dela.maos[1].every((pedra) => pedra === null));
+  const { rodada } = mesa.partida.estado;
+  const vez = rodada.comecou;
+  const nome = ['ana', 'bia'][vez];
+  // Só a carroça de seis na mesa, e quem joga não tem nenhum seis nem monte para comprar.
+  mesa.partida.estado = { ...mesa.partida.estado, rodada: { ...rodada, saida: null, monte: [], linha: [{ pedra: [6, 6], quem: 1 - vez }], maos: [0, 1].map((i) => (i === vez ? [[1, 2]] : [[6, 1], [0, 0]])) } };
+  assert.equal(visaoDe(mesa, nome).partida.minhaVez, false);
+  assert.throws(() => jogar(mesa, ctx, nome, { tipo: 'pedra', indice: 0, lado: 'direita' }), /sua vez/);
+  ctx.agora = mesa.prazo;
+  assert.ok(andar(mesa, ctx));
+  assert.deepEqual(mesa.partida.fala, { quem: vez, texto: 'Passo!' });
+  assert.equal(mesa.partida.estado.rodada.vez, 1 - vez);
+  assert.throws(() => jogar(mesa, ctx, ['ana', 'bia'][1 - vez], { tipo: 'pedra', indice: 1, lado: 'direita' }), /não serve/);
+  jogar(mesa, ctx, ['ana', 'bia'][1 - vez], { tipo: 'pedra', indice: 0, lado: 'direita' });
+  assert.deepEqual(mesa.partida.estado.rodada.linha.at(-1).pedra, [6, 1]);
+});
+
+test('bingo: cada cartela tem preço, e ninguém vê as bolas que ainda vão sair nem as cartelas dos outros', () => {
+  const { mesa, ctx, carteira, salvar } = montar({ jogo: 'bingo', lugares: 2, aposta: 100, robos: false });
+  assert.throws(() => marcarPronto(mesa, ctx, 'ana', true, 4), /inválida/);
+  assert.throws(() => marcarPronto(mesa, ctx, 'ana', true, '2'), /inválida/);
+  marcarPronto(mesa, ctx, 'ana', true, 3);
+  marcarPronto(mesa, ctx, 'bia', true);
+  salvar();
+  assert.deepEqual(carteira, { ana: 700, bia: 900 });
+  const visao = visaoDe(mesa, 'ana');
+  assert.equal(visao.partida.minhas.length, 3);
+  assert.equal(visao.partida.bolo, 400);
+  assert.deepEqual(visao.partida.sairam, []);
+  assert.ok(!JSON.stringify(visao).includes('bolas'));
+  assert.deepEqual(visao.partida.cartelas.map((c) => c.quantas), [3, 1]);
+  assert.throws(() => jogar(mesa, ctx, 'ana', { tipo: 'bola' }), /sua vez/);
 });

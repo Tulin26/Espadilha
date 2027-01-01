@@ -220,7 +220,7 @@
 /* ---------- Salão, mesa e cadeiras ----------
    Nos jogos de cartas o palco é o salão. A mesa é o ::before, atrás de tudo, com a toalha escolhida na loja.
    --cad é a largura da cadeira. A beirada de cima da mesa passa na altura do peito de quem está sentado. */
-.palco:is(.palco-poker, .palco-truco, .palco-blackjack) {
+.palco:is(.palco-poker, .palco-truco, .palco-blackjack, .palco-domino) {
   --cad: clamp(66px, 12vh, 104px);
   --topo: 22px; /* espaço acima das cadeiras, onde fica o sinal da vez */
   --mesa-topo: calc(var(--topo) + var(--cad) * .78);
@@ -235,7 +235,7 @@
   background: radial-gradient(ellipse 75% 70% at 50% 36%, #ffb35c3d, #ffb35c00), radial-gradient(ellipse at 50% 50%, #0000 45%, #0007), var(--estampa), var(--vinho);
   box-shadow: inset 0 0 0 2px #ffd98a2e;
 }
-.palco:is(.palco-poker, .palco-truco, .palco-blackjack)::before {
+.palco:is(.palco-poker, .palco-truco, .palco-blackjack, .palco-domino)::before {
   content: '';
   position: absolute;
   inset: var(--mesa-topo) var(--lado) var(--mesa-base);
@@ -374,7 +374,7 @@
 .centro { display: grid; justify-items: center; gap: 6px; }
 .pote-linha { display: flex; align-items: center; gap: 12px; }
 /* Mesa estreita: o crupiê fica ao lado do pote. Mesa larga: fica à esquerda, no meio da altura. */
-.palco-poker, .palco-truco, .palco-blackjack { container-type: inline-size; }
+.palco-poker, .palco-truco, .palco-blackjack, .palco-domino, .palco-bingo { container-type: inline-size; }
 .palco-poker .crupie { --crupie: 92px; }
 @container (min-width: 582px) {
   .palco:is(.palco-poker, .palco-truco) .crupie { --crupie: min(180px, 50cqw - 191px); position: absolute; top: 50%; left: 10px; translate: 0 -50%; }
@@ -396,7 +396,7 @@
 .placar div:first-child { top: 10px; left: 16px; }
 .placar div:last-child { top: 10px; right: 16px; text-align: right; }
 .placar .vale { top: 50%; right: 52px; translate: 0 -50%; }
-.palco-truco:not(:has(.minhas)) { --topo: 78px; } /* quem só assiste vê todos em cima: abre espaço para os nomes do placar */
+.palco:is(.palco-truco, .palco-domino):not(:has(.minhas)) { --topo: 78px; } /* quem só assiste vê todos em cima: abre espaço para os nomes do placar */
 .placar strong { font: 400 2.5rem/1 var(--titulo); }
 .placar .vale { justify-items: center; padding: 6px 14px; border-radius: 12px; background: var(--gema); color: var(--noite); font-weight: 800; text-align: center; }
 .vazas { display: flex; gap: 6px; justify-content: center; }
@@ -501,8 +501,9 @@
 .selo-robo { padding: 0 6px; border-radius: 5px; background: #0d0f30; font-size: .72rem; font-weight: 600; line-height: 1.5; white-space: nowrap; }
 .palco-vazio { align-content: start; gap: 24px; }
 .palco-vazio .crupie { order: 1; }
+.palco-vazio .mao { display: none; }
 .palco-truco .adversarios .mao { --largura-carta: clamp(30px, 3.4vw, 42px); }
-.palco-truco .time-nosso .assento-nome { color: var(--gema); }
+:is(.palco-truco, .palco-domino) .time-nosso .assento-nome { color: var(--gema); }
 .fala { padding: 3px 14px; border-radius: 14px; background: var(--creme); color: #c92f19; font: 400 1.2rem/1.2 var(--titulo); animation: brotar .22s cubic-bezier(.2, .9, .3, 1.6); }
 .minhas { display: grid; justify-items: center; gap: 6px; }
 .mesa-truco.de-2 { grid-template-areas: 'eu vira ele'; }
@@ -515,6 +516,96 @@
 .mesa-truco.de-4 .posicao-1 { grid-area: direita; }
 .mesa-truco.de-4 .posicao-2 { grid-area: topo; }
 .mesa-truco.de-4 .posicao-3 { grid-area: esquerda; }
+
+/* ---------- Dominó ---------- */
+.pedra { display: block; flex: none; width: var(--pedra); aspect-ratio: 1 / 2; padding: 0; border: 0; background: none; filter: drop-shadow(0 3px 3px #0006); }
+.pedra svg { display: block; width: 100%; height: 100%; }
+.pedra-costas { border-radius: 18%/9%; background: linear-gradient(#0000 47%, #c9b283 47% 53%, #0000 53%), #fffaf0; box-shadow: inset 0 -2px 0 #b9a071; }
+.palco.palco-domino { --mesa-raio: 64px; --pedra: clamp(38px, min(5.4vw, 6.6vh), 56px); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.palco-domino .placar .vale { position: static; order: 1; margin-top: 2px; translate: none; padding: 3px 14px; border-radius: 99px; font-size: .92rem; }
+.palco-domino .linha-do-domino { order: 2; flex: 1 0 clamp(112px, 24vh, 300px); width: 100%; min-height: 0; padding: 4px; }
+.linha-do-domino svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pedra-nova { transform-box: fill-box; transform-origin: center; animation: bater-pedra .32s cubic-bezier(.2, .9, .3, 1.3); }
+@keyframes bater-pedra { from { transform: translateY(-70px) scale(1.7); opacity: 0; } }
+.pedras-dele { --pedra: 17px; flex-wrap: wrap; gap: 2px; min-height: 34px; }
+.pedras-dele.muitas { --pedra: 12px; }
+.bateu .assento-nome { color: var(--gema); }
+.minhas-pedras { position: relative; flex-wrap: wrap; align-items: flex-end; gap: 6px !important; min-height: calc(var(--pedra) * 2); }
+.palco-domino .minhas { order: 3; }
+.palco-domino .minhas .mao { --pedra: min(56px, 6.6vh, calc((100cqw - 2 * var(--lado) - 50px) / var(--por-linha))); width: max-content; max-width: calc(100cqw - 2 * var(--lado) - 8px); min-height: 0; }
+.minhas-pedras .pedra { transition: transform .15s, filter .2s; }
+.minhas-pedras.escolhendo .pedra:disabled { filter: brightness(.58) saturate(.7); }
+.minhas-pedras .serve { transform: translateY(-5px); filter: drop-shadow(0 0 5px var(--gema)) drop-shadow(0 4px 3px #0007); }
+.minhas-pedras .serve svg { border-radius: 18%/9%; outline: 3px solid var(--gema); outline-offset: -2px; }
+.minhas-pedras .escolhida { transform: translateY(-14px); }
+.escolher-ponta { position: absolute; bottom: calc(100% + 16px); left: 50%; z-index: 4; display: flex; gap: 8px; translate: -50% 0; padding: 8px; border-radius: 16px; background: #0d0f30e6; white-space: nowrap; animation: brotar .2s; }
+
+/* ---------- Bingo ---------- */
+.bola { --cor: var(--tomate); display: inline-grid; place-content: center; justify-items: center; width: var(--bola, 38px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 52%, #fffaf0 0 56%, #0000 57%), radial-gradient(circle at 32% 24%, #ffffffb3, #fff0 34%), var(--cor); box-shadow: 0 3px 7px #0007; color: var(--noite); line-height: 1; }
+.bola small { font-size: calc(var(--bola, 38px) * .17); font-weight: 800; }
+.bola b { font-size: calc(var(--bola, 38px) * .33); font-weight: 800; }
+.bola-B { --cor: #f4472e; } .bola-I { --cor: #4a5af0; } .bola-N { --cor: #a45fd0; } .bola-G { --cor: #16926d; } .bola-O { --cor: #dd9300; }
+.palco.palco-bingo { align-content: start; gap: 14px; padding: 16px; }
+.bingo-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; width: 100%; }
+.bingo-bolas { display: flex; align-items: center; gap: 12px; }
+.bola-da-vez { --bola: clamp(76px, 13vh, 112px); animation: cair-bola .38s cubic-bezier(.2, .9, .3, 1.25); }
+@keyframes cair-bola { from { transform: translateX(-60px) rotate(-200deg) scale(.5); opacity: 0; } }
+.bola-girando { font-size: 2rem; font-weight: 800; }
+.bolas-antes { display: flex; gap: 5px; }
+.bolas-antes .bola:nth-child(n + 4) { opacity: .7; }
+.bingo-premios { display: flex; gap: 8px; }
+.bingo-premio { display: grid; min-width: 104px; padding: 6px 14px 7px; border-radius: 13px; background: #0d0f30cc; line-height: 1.2; text-align: center; }
+.bingo-premio strong { color: var(--gema); font: 400 1.5rem/1.1 var(--titulo); }
+.bingo-premio small { overflow: hidden; max-width: 130px; text-overflow: ellipsis; white-space: nowrap; }
+.bingo-premio.saiu { background: #16926d; }
+.cartelas { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; width: 100%; }
+:is(.cartela, .bola, .pedra) { text-shadow: none; }
+/* A casa usa a largura que sobra, para as cartelas ficarem lado a lado. */
+.cartela { --casa: clamp(36px, 6.3vh, 58px); padding: 7px 7px 5px; border-radius: 14px; background: #fff3da; box-shadow: 0 4px 0 #b9a071, 0 12px 22px #0006; color: var(--noite); text-align: center; }
+.de-2 .cartela { --casa: min(54px, 6.3vh, 10cqw - 9.2px); }
+.de-3 .cartela { --casa: min(50px, 6.3vh, 100cqw / 15 - 8.6px); }
+.cartela-casas { display: grid; grid-template-columns: repeat(5, var(--casa)); gap: 3px; }
+.cartela-casas > * { display: grid; place-items: center; height: var(--casa); border-radius: 8px; background: #fff; font-size: calc(var(--casa) * .46); font-weight: 800; font-style: normal; line-height: 1; }
+.cartela-casas i { height: calc(var(--casa) * .62); background: var(--cor); color: #fff; }
+.cartela-casas .marcada { background: radial-gradient(circle, var(--gema) 62%, #0000 64%), #ffe9ae; }
+.cartela-casas .agora { animation: carimbar .4s cubic-bezier(.2, .9, .3, 1.5); }
+.cartela-casas .premiada { background: #16926d; color: #fff; }
+@keyframes carimbar { from { transform: scale(1.7); } }
+.cartela > small { display: block; margin-top: 4px; font-weight: 700; }
+.cartela.quase { box-shadow: 0 0 0 4px var(--gema), 0 12px 22px #0006; }
+.cartela.cheia { box-shadow: 0 0 0 4px #20e3b2, 0 0 30px #20e3b2aa; }
+.bingo-quadro { display: none; grid-template-columns: 1.3fr repeat(15, 1fr); gap: 3px; width: min(100%, 720px); }
+.bingo-quadro > * { display: grid; place-items: center; min-height: 25px; border-radius: 6px; background: #0d0f3080; color: #ffffff8c; font-size: .82rem; font-style: normal; font-weight: 700; }
+.bingo-quadro b { background: var(--cor); color: #fff; }
+.bingo-quadro .saiu { background: var(--gema); color: var(--noite); }
+@container (min-width: 582px) { .bingo-quadro { display: grid; } }
+@container (max-width: 581px) { /* mesa estreita: a bola da vez de um lado, e as outras e os prêmios do outro */
+  .bingo-topo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; }
+  .bingo-bolas { display: contents; }
+  .bola-da-vez { --bola: 78px; grid-row: 1 / span 2; }
+  .bolas-antes { --bola: 34px; }
+  .bingo-premios { gap: 6px; }
+  .bingo-premio { grid-template-columns: auto 1fr; align-items: baseline; gap: 0 6px; flex: 1; min-width: 0; padding: 3px 10px 4px; border-radius: 10px; font-size: .88rem; text-align: left; }
+  .bingo-premio strong { font-size: 1.1rem; }
+  .bingo-premio small { grid-column: 1 / -1; }
+  .cartelas { gap: 8px; }
+  .cartela { padding: 5px 5px 4px; }
+  .cartela-casas { gap: 2px; }
+  .cartela-casas > * { border-radius: 6px; font-size: calc(var(--casa) * .52); }
+  .de-2 .cartela, .de-3 .cartela { --casa: min(50px, 10cqw - 7.2px); }
+  .cartela > small { margin-top: 2px; font-size: .84rem; }
+}
+@container (min-width: 481px) and (max-width: 581px) { .de-3 .cartela { --casa: calc(100cqw / 15 - 6.8px); } }
+.bingo-gente { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.bingo-gente li { display: flex; align-items: center; gap: 9px; padding: 5px 14px 5px 6px; border-radius: 99px; background: #0d0f30b3; line-height: 1.2; }
+.bingo-gente .rosto { flex: none; width: 38px; }
+.bingo-gente :is(b, small) { display: block; }
+.bingo-gente .eu { box-shadow: inset 0 0 0 2px var(--gema); }
+.bingo-gente .ganhou-bingo { background: #16926d; }
+.botao-cartela { display: grid; line-height: 1.15; }
+.botao-cartela small { font-weight: 600; }
+#cartelas { grid-template-columns: repeat(3, 1fr); margin-top: 8px; }
+#cartelas .botao { padding-inline: 4px; }
 
 /* Notebook com tela baixa: encolhe a mesa para as cartas da pessoa ficarem à vista. */
 @media (min-width: 961px) and (max-height: 860px) {
@@ -534,7 +625,8 @@
   .mesa-dados { gap: 6px 12px; font-size: .92rem; }
   .mesa-dados .atalho { padding-inline: 10px; }
   #mesa .acoes { scroll-margin-bottom: 90px; } /* altura do menu de baixo */
-  .palco-online:not(.palco-truco) .adversarios { grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); }
+  .palco-online:not(.palco-truco, .palco-domino) .adversarios { grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); }
+  .palco-online.palco-vazio .adversarios { grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); }
 }
 
 @media (max-width: 960px) {
@@ -556,7 +648,7 @@
 }
 /* Celular: mesa mais estreita. Com mais de três cadeiras, elas ficam em duas fileiras e a mesa começa (ou acaba) na de dentro. */
 @media (max-width: 600px) {
-  .palco:is(.palco-poker, .palco-truco, .palco-blackjack) { --lado: 14px; --cad: 66px; --mesa-raio: 84px; }
+  .palco:is(.palco-poker, .palco-truco, .palco-blackjack, .palco-domino) { --lado: 14px; --cad: 66px; --mesa-raio: 84px; }
   .palco.palco-blackjack { --mesa-raio: 30px 30px 50% 50% / 30px 30px 30% 30%; }
   .palco-online.palco-poker:has(.adversarios > :nth-child(4)) { --mesa-topo: calc(var(--topo) + var(--cad) * .78 + 176px); }
   .palco-online.palco-blackjack .assento { margin-bottom: 0; }
@@ -566,12 +658,12 @@
 }
 /* Mesa estreita, em qualquer tela: a placa da minha vez vai para o pé da cadeira, porque dos lados não cabe. */
 @media (max-width: 1100px) {
-  .palco:is(.palco-poker, .palco-truco, .palco-blackjack) { padding-bottom: 22px; }
+  .palco:is(.palco-poker, .palco-truco, .palco-blackjack, .palco-domino) { padding-bottom: 22px; }
   .palco-truco:has(.de-4) { --topo: 50px; } /* em duplas, as cadeiras descem para o placar caber */
 }
 @container (max-width: 581px) {
   .placar div { grid-auto-flow: column; align-items: center; gap: 8px; }
-  .palco-truco .placar strong { font-size: 1.6rem; }
+  :is(.palco-truco, .palco-domino) .placar strong { font-size: 1.6rem; }
   .palco-truco .crupie { top: 90px; }
   .palco-truco .placar .vale { top: calc(var(--mesa-topo) + 22px); right: 12px; translate: none; padding: 4px 8px; font-size: .82rem; }
   .palco-truco:has(.de-4) .placar .vale { top: auto; bottom: 160px; }

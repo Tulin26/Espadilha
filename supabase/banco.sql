@@ -12,7 +12,7 @@ create table public.espadilha_perfis (
 create table public.espadilha_apostas (
   id        uuid primary key,
   user_id   uuid not null references public.espadilha_perfis(user_id) on delete cascade,
-  jogo      text not null check (jogo in ('mines', 'aviaozinho', 'niquel', 'roleta', 'blackjack', 'poker', 'truco')),
+  jogo      text not null check (jogo in ('mines', 'aviaozinho', 'niquel', 'roleta', 'blackjack', 'poker', 'truco', 'domino', 'bingo')),
   apostado  numeric not null check (apostado >= 1),
   retorno   numeric not null default 0 check (retorno >= 0),
   situacao  text not null default 'aberta' check (situacao in ('aberta', 'encerrada')),
@@ -116,6 +116,8 @@ begin
     when 'blackjack' then 2.5
     when 'poker' then 4           -- quatro pessoas na mesa
     when 'truco' then 2
+    when 'domino' then 2
+    when 'bingo' then 10          -- uma cartela contra nove dos outros três lugares
   end;
   if premio is null or premio < 0 or premio > maximo + 0.01 then raise exception 'Retorno inválido.'; end if;
 

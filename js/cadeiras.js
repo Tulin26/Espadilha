@@ -17,6 +17,9 @@ function visualDe(nome, { eu, robo, lugar = 0, visual }) {
   return { retrato: retratoDoLugar(lugar), ...visual };
 }
 
+/** Só o rosto de quem está na mesa, sem cadeira. */
+export const rostoDe = (nome, quem) => rosto(visualDe(nome, quem));
+
 /** Cadeira vista de frente, com a pessoa ou o robô sentado. Sem nome, fica vazia. */
 export function cadeira(nome, quem = {}) {
   const visual = nome ? visualDe(nome, quem) : {};

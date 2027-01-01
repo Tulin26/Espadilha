@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Meu Boteco | Espadilha</title>
+  <meta name="description" content="Monte seu boteco com contos de mentira e receba os amigos.">
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Espadilha">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="Te chamaram para um boteco no Espadilha">
+  <meta property="og:description" content="Toque para conhecer o bar que seu amigo montou e deixar um brinde. Tudo é de mentira. Para maiores de 18 anos.">
+  <meta property="og:image" content="https://espadilha.vercel.app/img/app/convite.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0d0f30">
+  <link rel="icon" href="img/espadilha.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/app/icone-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/itens.css">
+  <link rel="stylesheet" href="css/festa.css">
+  <link rel="stylesheet" href="css/boteco.css">
+</head>
+<body data-pagina="boteco">
+  <main id="conteudo" class="boteco">
+    <header class="boteco-cabeca">
+      <div><h1 id="nome">Meu Boteco</h1><p id="apoio">Abrindo as portas…</p></div>
+      <div class="boteco-botoes" id="botoes"></div>
+    </header>
+    <div class="boteco-cena" id="cena"></div>
+    <div id="meu" hidden>
+      <div class="boteco-conta"><p id="conta"></p><a class="botao botao-claro" href="banco.html">Abrir o Banco</a></div>
+      <ul class="boteco-pecas" id="pecas" aria-label="O que dá para comprar"></ul>
+      <div class="boteco-gente">
+        <section><h2>Quem passou por aqui</h2><p id="sem-visitas"></p><ul id="visitas"></ul></section>
+        <section>
+          <h2>Botecos dos amigos</h2><p id="sem-amigos"></p><ul id="amigos"></ul>
+          <form id="visitar"><label for="codigo">Código do boteco de um amigo</label><div><input id="codigo" name="codigo" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" required><button class="botao botao-claro" type="submit">Visitar</button></div></form>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+  <script type="module" src="js/telas/boteco.js"></script>
+</body>
+</html>

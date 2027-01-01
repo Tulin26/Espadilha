@@ -7,6 +7,8 @@ const nota = (tom, quando, duracao, volume = 0.2, onda = 'triangle') => [tom, qu
 const SONS = {
   ficha: [nota(1900, 0, 0.05, 0.12), nota(2500, 0.05, 0.09, 0.12)],
   carta: [nota(2600, 0, 0.06, 0.16, 'chiado')],
+  pedra: [nota(310, 0, 0.06, 0.34), nota(1300, 0, 0.03, 0.2, 'chiado')],
+  bola: [nota(520, 0, 0.07, 0.16), nota(780, 0.06, 0.1, 0.14)],
   gema: [nota(740, 0, 0.12, 0.18), nota(1110, 0.05, 0.16, 0.12)],
   gira: [nota(300, 0, 0.03, 0.07, 'square')],
   parou: [nota(170, 0, 0.09, 0.3), nota(900, 0, 0.03, 0.1, 'chiado')],
@@ -20,7 +22,7 @@ const SONS = {
 SONS.premio = [...SONS.ganhou.slice(1), nota(2093, 0.32, 0.4, 0.1, 'sine')];
 
 // O iPhone não deixa os sites vibrarem: lá esta função não existe e só o som funciona.
-const VIBRA = { ficha: 8, gema: 12, parou: 10, mina: [90, 40, 140], vez: 60, ganhou: [30, 50, 60], grande: [40, 50, 40, 50, 160], premio: [30, 50, 60] };
+const VIBRA = { ficha: 8, gema: 12, parou: 10, pedra: 10, mina: [90, 40, 140], vez: 60, ganhou: [30, 50, 60], grande: [40, 50, 40, 50, 160], premio: [30, 50, 60] };
 
 let ligado = ler('som', true);
 let audio = null;

@@ -42,6 +42,14 @@ const DESENHOS = {
   truco: `
     <polygon points="${estrela(24, 24, 11, 23, 17)}" fill="var(--gema)"/>
     <path transform="translate(12 11.5) scale(.24)" fill="var(--noite)" d="${CAMINHO_DO_NAIPE.paus}"/>`,
+  // Pedra de dominó
+  domino: `
+    <g transform="rotate(24 24 24)"><rect x="13" y="2" width="22" height="44" rx="5" fill="var(--creme)"/><path d="M16 24h16" stroke="#b9a071" stroke-width="2"/>
+      ${[[18.5, 8], [24, 13], [29.5, 18], [18.5, 30], [29.5, 30], [18.5, 40], [29.5, 40]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="2.9" fill="${i < 3 ? '#0d7a57' : 'var(--tomate)'}"/>`).join('')}</g>`,
+  // Bola de bingo
+  bingo: `
+    <circle cx="24" cy="24" r="21" fill="var(--tomate)"/><path d="M10 17c2-5 6-8 11-9" fill="none" stroke="#ffb3a6" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="24" cy="25" r="13" fill="var(--creme)"/><text x="24" y="31" text-anchor="middle" font-family="var(--letra)" font-weight="800" font-size="16" fill="var(--noite)">22</text>`,
 
   // ---------- Páginas ----------
   // Casa
@@ -69,6 +77,11 @@ const DESENHOS = {
     <path fill="var(--gema)" d="M12 5h24v14a12 12 0 0 1-24 0Z"/>
     <polygon points="${estrela(24, 17, 5, 7, 3)}" fill="var(--creme)"/>
     <rect x="13" y="36" width="22" height="7" rx="2.5" fill="var(--tomate)"/>`,
+  // Letreiro de boteco com o copo de chope
+  boteco: `
+    <path fill="#8a4a1f" d="M4 20h40v24H4Z"/><path fill="var(--noite)" d="M26 28h12v16H26Z"/><rect x="9" y="27" width="12" height="9" rx="1.5" fill="#ffe08a"/>
+    <path fill="var(--menta)" d="M5 12h38l3 10a4 4 0 0 1-8.8 0 4 4 0 0 1-8.8 0 4 4 0 0 1-8.8 0 4 4 0 0 1-8.8 0A4 4 0 0 1 2 22Z"/><path fill="var(--creme)" d="m14 12-2.7 10a4 4 0 0 0 8.5 0L21 12ZM28 12l.5 10a4 4 0 0 0 8.7 0L35 12Z"/>
+    <rect x="10" y="2" width="28" height="9" rx="4.5" fill="var(--gema)"/><path d="M15 6.5h18" stroke="#7a4b00" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 3"/>`,
   // Barraca com toldo listrado
   loja: `
     <path fill="var(--creme)" d="M8 20h32v20a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3Z"/>

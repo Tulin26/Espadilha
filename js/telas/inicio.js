@@ -27,7 +27,7 @@ achar('#grade').append(...JOGOS.map((jogo) => criar('a', {
     <p>${jogo.frase}</p>`,
 })));
 
-const FALAS = ['Truco!', 'Seis!', 'Pede carta', 'Pago pra ver', 'Nove!', 'Retira antes', 'Vinte e um', 'Três zaps!', 'Deu preto', 'All-in', 'Doze!', 'Olha o zap'];
+const FALAS = ['Truco!', 'Seis!', 'Pede carta', 'Bingo!', 'Pago pra ver', 'Nove!', 'Retira antes', 'Lá e lô!', 'Vinte e um', 'Três zaps!', 'Deu preto', 'All-in', 'Passo!', 'Doze!', 'Olha o zap'];
 const trecho = FALAS.map((fala) => `<span>${fala}</span>`).join('');
 achar('#faixa').innerHTML = trecho.repeat(4); // repetido para a faixa correr sem emenda
 

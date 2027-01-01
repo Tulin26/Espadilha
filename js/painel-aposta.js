@@ -7,7 +7,7 @@ import { achar, comSinal, criar, fichas } from './util.js';
  * Preenche o painel com o campo de aposta e os atalhos.
  * Devolve funções para ler o valor, travar o painel e mostrar erros.
  */
-export function montarAposta(espaco, { inicial = 10 } = {}) {
+export function montarAposta(espaco, { inicial = 10, rotulo = 'Aposta em fichas' } = {}) {
   const campo = criar('input', {
     type: 'number', id: 'aposta', min: 1, step: 'any', value: inicial, inputmode: 'decimal', 'aria-describedby': 'erro-aposta',
   });
@@ -21,7 +21,7 @@ export function montarAposta(espaco, { inicial = 10 } = {}) {
   });
 
   espaco.append(
-    criar('label', { for: 'aposta', texto: 'Aposta em fichas' }),
+    criar('label', { for: 'aposta', texto: rotulo }),
     criar('div', { classe: 'aposta-linha' },
       campo,
       atalho('½', 'Metade da aposta', () => mudar(campo.valueAsNumber / 2 || 1)),

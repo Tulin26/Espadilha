@@ -1,4 +1,4 @@
-// Banco de fichas: conversa com as funções do Supabase que estão em supabase/ (banco.sql, loja.sql, passe.sql, economia.sql, ranking.sql e carteira.sql).
+// Banco de fichas: conversa com as funções do Supabase que estão em supabase/ (banco.sql, loja.sql, passe.sql, economia.sql, ranking.sql, boteco.sql e carteira.sql).
 //
 // Quem decide o saldo é sempre o banco. A página guarda uma cópia da carteira para desenhar a tela.
 import { abrirAposta, aumentarAposta, criarCarteira, encerrarAposta } from './regras/carteira.js';
@@ -94,6 +94,18 @@ export const pegarMissao = (id) => naFila(async () => guardar(await chamar('espa
 export const lerRanking = () => chamar('espadilha_ranking');
 export const pegarRanking = () => naFila(async () => guardar(await chamar('espadilha_pegar_ranking')));
 export const esconderNome = (esconder) => chamar('espadilha_esconder_nome', { p_esconder: esconder });
+
+/** O boteco da pessoa ou, com o código, o de um amigo. */
+export const abrirBoteco = (codigo = null) => chamar('espadilha_boteco', { p_codigo: codigo });
+/** Compra o próximo nível de uma peça. O nível vai junto para um clique repetido não comprar duas vezes. */
+export const melhorarBoteco = (peca, nivel) => noBoteco('espadilha_melhorar_boteco', { p_peca: peca, p_nivel: nivel });
+/** Deixa o brinde de hoje no boteco de um amigo. */
+export const brindar = (codigo) => noBoteco('espadilha_brindar', { p_codigo: codigo });
+const noBoteco = (funcao, dados) => naFila(async () => {
+  const boteco = await chamar(funcao, dados);
+  carregarCarteira().catch(() => {}); // mudam os contos e talvez uma conquista
+  return boteco;
+});
 
 // ---------- Banco: câmbio, cofre e mercado ----------
 // Toda resposta traz o banco inteiro: contos, cofre, ações, palpites e extrato.

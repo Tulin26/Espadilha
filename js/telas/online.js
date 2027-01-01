@@ -222,12 +222,12 @@ function desenharSaguao() {
 
   const opcoes = OPCOES[jogoEscolhido];
   const textoDosLugares = (n) => {
-    if (jogoEscolhido === 'truco') return n === 2 ? 'Um contra um' : 'Duplas, dois contra dois';
+    if (['truco', 'domino'].includes(jogoEscolhido)) return n === 2 ? 'Um contra um' : 'Duplas, dois contra dois';
     return n === 1 ? '1 pessoa' : `${n} pessoas`;
   };
   achar('#lugares').replaceChildren(...opcoes.lugares.map((n) => criar('option', { value: n, texto: textoDosLugares(n) })));
-  achar('#lugares').value = { poker: 4, blackjack: 3, truco: 4 }[jogoEscolhido];
-  achar('#rotulo-aposta').textContent = { poker: 'Blinds', blackjack: 'Aposta por rodada', truco: 'Aposta por partida' }[jogoEscolhido];
+  achar('#lugares').value = { poker: 4, blackjack: 3, truco: 4, domino: 4, bingo: 4 }[jogoEscolhido];
+  achar('#rotulo-aposta').textContent = { poker: 'Blinds', blackjack: 'Aposta por rodada', truco: 'Aposta por partida', domino: 'Aposta por partida', bingo: 'Preço de cada cartela' }[jogoEscolhido];
   achar('#aposta').replaceChildren(...opcoes.apostas.map((valor) => criar('option', { value: valor, texto: textoDaAposta(jogoEscolhido, valor) })));
 }
 
@@ -265,14 +265,14 @@ function desenharMesa() {
   achar('#mesa').hidden = false;
   achar('#nome-do-jogo').textContent = nomeDoJogo[visao.jogo];
   achar('#codigo').textContent = codigo;
-  achar('#valor-da-mesa').textContent = textoDaAposta(visao.jogo, visao.aposta);
+  achar('#valor-da-mesa').textContent = `${textoDaAposta(visao.jogo, visao.aposta)}${visao.jogo === 'bingo' ? ' por cartela' : ''}`;
   confirmarSaida = false;
   achar('#sair-mesa').textContent = 'Sair da mesa';
 
   const { pronto } = euNaMesa();
   const jogandoAgora = visao.fase === 'jogando' && visao.partida.eu !== -1;
   const botao = achar('#pronto');
-  botao.hidden = jogandoAgora && visao.jogo !== 'poker';
+  botao.hidden = (jogandoAgora && visao.jogo !== 'poker') || (visao.jogo === 'bingo' && !pronto); // no bingo, os botões das cartelas fazem este papel
   botao.classList.toggle('botao-claro', pronto);
   if (visao.jogo === 'poker') botao.textContent = pronto ? 'Parar depois desta mão' : 'Quero jogar';
   else botao.textContent = pronto ? 'Cancelar' : `Apostar ${emFichas(visao.aposta)}`;
@@ -284,10 +284,10 @@ function desenharMesa() {
   entregar(achar('#palco'));
 
   // Só refaz os botões se a jogada mudou, para não mexer na barra de aposta que a pessoa está arrastando.
-  const chave = `${visao.jogada}-${visao.fase}-${visao.partida?.minhaVez}-${codigo}`;
+  const chave = `${visao.jogada}-${visao.fase}-${visao.partida?.minhaVez}-${pronto}-${codigo}`;
   if (chave !== acoesDesenhadas) {
     acoesDesenhadas = chave;
-    desenharAcoes(achar('#acoes'), visao, enviarJogada);
+    desenharAcoes(achar('#acoes'), visao, enviarJogada, (cartelas) => pedir({ acao: 'pronto', pronto: true, cartelas }));
     mostrarAcoes();
   }
   travar(ocupado);
@@ -297,8 +297,8 @@ function desenharMesa() {
 /** Na vez da pessoa, a página rola até os botões e as cartas dela ficarem à vista. */
 function mostrarAcoes() {
   const p = visao.partida;
-  // No truco, quando é só escolher a carta, ela já está à vista.
-  const soCarta = visao.jogo === 'truco' && !p?.pedido && p?.esperandoOnze === null;
+  // No truco, quando é só escolher a carta, e no dominó, as da pessoa já estão à vista.
+  const soCarta = visao.jogo === 'domino' || (visao.jogo === 'truco' && !p?.pedido && p?.esperandoOnze === null);
   if (p?.minhaVez && !soCarta) achar('#acoes').scrollIntoView({ block: 'nearest' });
   if (p?.minhaVez && achar('#acoes').hasChildNodes()) enquadrarMesa(achar('#acoes'));
 }
@@ -312,7 +312,7 @@ function desenharLugares() {
 
 function linhaDoLugar(lugar) {
   const pessoa = visao.pessoas.find((p) => p.lugar === lugar);
-  const emDuplas = visao.jogo === 'truco' && visao.lugares === 4;
+  const emDuplas = ['truco', 'domino'].includes(visao.jogo) && visao.lugares === 4;
   const linha = criar('li', { classe: pessoa?.eu ? 'eu' : '' });
   if (emDuplas) linha.append(criar('span', { classe: `dupla dupla-${lugar % 2}`, texto: `Dupla ${lugar % 2 + 1}` }));
   linha.append(criar('span', { classe: pessoa ? 'nome' : 'vazio', texto: pessoa ? `${pessoa.nome}${pessoa.eu ? ' (você)' : ''}` : visao.robos ? 'Livre ou robô' : 'Livre' }));

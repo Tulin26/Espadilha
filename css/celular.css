@@ -114,6 +114,10 @@
   .palco-voo, .palco-voo .ceu { min-height: clamp(260px, 100svh - 314px, 620px); }
   .palco-voo .voo-numero { margin-top: 48px; }
   .palco-online { min-height: 0; }
+  .palco.palco-domino { --cad: 56px; --topo: 38px; gap: 4px; padding-bottom: 20px; }
+  .palco.palco-bingo { gap: 10px; padding: 12px; }
+  .palco-domino .pedras-dele { --pedra: 12px; min-height: 24px; }
+  [data-pagina='domino'] #aposta-espaco .aposta-atalhos { display: none; }
 }
 /* Tela baixa: as fichas prontas (10, 50...) saem para caber a mesa. Ficam o campo, o ½ e o 2x. */
 @media (max-width: 600px) and (max-height: 719px) {
@@ -133,6 +137,7 @@
   .palco-online.palco-truco { --cad: 50px !important; --largura-carta: 52px; gap: 2px; }
   .palco-online .mesa-truco.de-4 { --largura-carta: 34px; }
   .palco-truco:has(.de-4) { --topo: 38px !important; }
+  .palco.palco-domino { --cad: 48px; }
 }
 
 @media (max-width: 430px) { /* nome do jogo, Jogar online, Como jogar e som na mesma linha */
@@ -156,6 +161,10 @@
   .painel { position: sticky; top: 62px; max-height: calc(100svh - 70px); overflow-y: auto; }
   .palco { min-height: calc(100svh - 120px); }
   .palco:is(.palco-poker, .palco-truco, .palco-blackjack) { --cad: 54px; }
+  .palco.palco-domino { --cad: 42px; --topo: 14px; --pedra: 28px; gap: 2px; padding-bottom: 20px; }
+  .palco-domino .pedras-dele { --pedra: 11px; min-height: 22px; }
+  .palco.palco-bingo { gap: 8px; padding: 10px; }
+  .de-1 .cartela { --casa: 33px; }
   .palco-blackjack { --largura-carta: 58px; --crupie: 88px; gap: 4px; }
   .palco-truco { --largura-carta: 52px; gap: 3px; }
   .palco-poker { --largura-carta: 42px; gap: 2px; }

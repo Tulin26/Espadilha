@@ -15,6 +15,7 @@ import { achar, avisar, contarAte, criar, fichas } from './util.js';
 // Páginas irmãs: aparecem como abas no alto uma da outra.
 const ABAS = [
   { 'carteira': 'Fichas', 'banco': 'Banco' },
+  { 'loja': 'Loja', 'boteco': 'Meu Boteco' },
   { 'passe': 'Passe', 'conquistas': 'Missões', 'ranking': 'Ranking' },
 ];
 
@@ -166,6 +167,7 @@ function menuLateral(pagina, usuario) {
       link('conquistas.html', `${icone('conquistas')}Missões`, pagina === 'conquistas'),
       link('ranking.html', `${icone('ranking')}Ranking`, pagina === 'ranking'),
       link('loja.html', `${icone('loja')}Loja`, pagina === 'loja'),
+      link('boteco.html', `${icone('boteco')}Meu Boteco`, pagina === 'boteco'),
       criar('button', { classe: 'menu-item', type: 'button', html: `${icone('sair')}Sair`, onclick: sairDaConta }),
     );
   } else {
@@ -216,7 +218,7 @@ function menuDoCelular(pagina, usuario) {
       link('index.html#jogos', `${icone('inicio')}Jogos`, emJogo || pagina === 'inicio', ''),
       link('online.html', `${icone('online')}Online`, pagina === 'online', ''),
       link('banco.html', `${icone('banco')}Banco`, pagina === 'banco' || pagina === 'carteira', ''), // a carteira fica na aba ao lado
-      link('loja.html', `${icone('loja')}Loja`, pagina === 'loja', ''),
+      link('loja.html', `${icone('loja')}Loja`, pagina === 'loja' || pagina === 'boteco', ''), // o boteco também é uma aba
       link('passe.html', `${icone('passe')}Prêmios`, ['passe', 'conquistas', 'ranking'].includes(pagina), ''), // as três são abas
     );
   } else {

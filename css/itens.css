@@ -24,8 +24,8 @@
   --mesa-casa: #4a5af0; /* casas do Mines */
   --mesa-desenho: var(--luz), url("../img/itens/mesa-classica.svg") center / auto 78% no-repeat, var(--estampa);
 }
-/* No Mines e no Caça-níquel o jogo cobre o centro da mesa: ali a toalha da casa fica sem o emblema. */
-body:is([data-pagina='mines'], [data-pagina='niquel'], [data-pagina='roleta']):is(:not([class*='mesa-']), .mesa-classica) { --mesa-desenho: var(--luz), var(--estampa); }
+/* Nestes jogos, as peças cobrem o centro da mesa: ali a toalha da casa fica sem o emblema. */
+body:is([data-pagina='mines'], [data-pagina='niquel'], [data-pagina='roleta'], [data-pagina='domino'], [data-pagina='bingo']):is(:not([class*='mesa-']), .mesa-classica) { --mesa-desenho: var(--luz), var(--estampa); }
 .mesa-feltro {
   --mesa-cor: #12694c;
   --mesa-borda: #5b3216; /* madeira */
