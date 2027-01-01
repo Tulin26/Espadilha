@@ -706,10 +706,10 @@ create function public.espadilha_limite_do_cofre(p_nivel integer) returns intege
 language sql immutable set search_path = ''
 as $$ select (array[2000, 3500, 6000, 10000, 16000, 25000, 40000, 60000, 100000, 150000, 250000, 400000, 600000, 1000000, 2000000])[p_nivel] $$;
 
--- Preço para chegar em cada nível. Vazio quando o nível não existe.
+-- Preço para chegar em cada nível: o dobro do que rende nele. Vazio quando o nível não existe.
 create function public.espadilha_custo_do_cofre(p_nivel integer) returns integer
 language sql immutable set search_path = ''
-as $$ select (array[0, 1500, 3500, 7000, 14000, 28000, 50000, 90000, 150000, 250000, 500000, 800000, 1200000, 2500000, 7000000])[p_nivel] $$;
+as $$ select case when p_nivel = 1 then 0 else public.espadilha_limite_do_cofre(p_nivel) * 2 end $$;
 
 -- Quanto cada nível paga, em % por hora. O CDI do jogo é 3% por hora, e cada nível paga um pouco mais: de 101% dele no primeiro a 105% do nono em diante.
 create function public.espadilha_taxa_do_cofre(p_nivel integer) returns numeric

@@ -39,6 +39,7 @@ test('cada nível do cofre rende mais, custa mais e se paga em menos de dez dias
   NIVEIS_DO_COFRE.slice(1).forEach((nivel, i) => {
     const antes = NIVEIS_DO_COFRE[i];
     assert.ok(nivel.limite > antes.limite && nivel.custo > antes.custo);
+    assert.equal(nivel.custo, nivel.limite * 2);
     const horas = nivel.custo / (rendePorHora(nivel.limite, nivel.taxa, nivel.limite) - rendePorHora(antes.limite, antes.taxa, antes.limite));
     assert.ok(horas < 240, `${nivel.limite}: ${horas} horas`);
   });
@@ -62,7 +63,8 @@ test('os números da tela são os mesmos do banco', () => {
   assert.ok(sql.includes(`round(p.valor * ${PALPITE_PAGA}, 2)`));
   assert.ok(sql.includes(`valor > ${PALPITE_MAXIMO} then`));
   assert.ok(sql.includes('* 0.99, 2)'));
-  for (const campo of ['limite', 'custo']) assert.ok(sql.includes(`(array[${NIVEIS_DO_COFRE.map((nivel) => nivel[campo]).join(', ')}])[p_nivel]`));
+  assert.ok(sql.includes(`(array[${NIVEIS_DO_COFRE.map(({ limite }) => limite).join(', ')}])[p_nivel]`));
+  assert.ok(sql.includes('public.espadilha_limite_do_cofre(p_nivel) * 2'));
   assert.ok(sql.includes(`check (cofre_nivel between 1 and ${NIVEIS_DO_COFRE.length})`));
   assert.ok(sql.includes(`(array[${NIVEIS_DO_COFRE.map(({ cdi }) => cdi).join(', ')}])[p_nivel] * ${CDI} / 100.0`));
 });
@@ -71,7 +73,7 @@ test('a atualização do banco tem as mesmas funções dos outros arquivos', () 
   const outros = ['banco', 'mesas', 'passe', 'economia', 'ranking', 'amigos', 'carteira'].map((nome) => readFileSync(new URL(`../supabase/${nome}.sql`, import.meta.url), 'utf8')).join('\n');
   const atualiza = readFileSync(new URL('../supabase/atualiza.sql', import.meta.url), 'utf8');
   const funcoes = atualiza.split('create or replace function ').slice(1).map((texto) => texto.split(/\n\n(?=--|create|revoke)/)[0].trim());
-  assert.equal(funcoes.length, 3);
+  assert.equal(funcoes.length, 1);
   for (const funcao of funcoes) assert.ok(outros.includes(funcao), funcao.slice(0, 60));
 });
 

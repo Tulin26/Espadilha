@@ -10,13 +10,12 @@ const PARTE_DA_CORRETORA = 0.01;
 /** O CDI do jogo, em % por hora. Cada nível do cofre paga um pouco mais do que ele. */
 export const CDI = 3;
 
-/** Níveis do cofre: quanto cada um paga (em % do CDI e em % por hora), até quantos contos rendem e quanto custa chegar nele. */
+/** Níveis do cofre: quanto cada um paga (em % do CDI e em % por hora), até quantos contos rendem e quanto custa chegar nele (o dobro do que rende). */
 export const NIVEIS_DO_COFRE = [
-  [2000, 0], [3500, 1500], [6000, 3500], [10000, 7000], [16000, 14000], [25000, 28000], [40000, 50000], [60000, 90000], [100000, 150000],
-  [150000, 250000], [250000, 500000], [400000, 800000], [600000, 1200000], [1000000, 2500000], [2000000, 7000000],
-].map(([limite, custo], i) => {
+  2000, 3500, 6000, 10000, 16000, 25000, 40000, 60000, 100000, 150000, 250000, 400000, 600000, 1000000, 2000000,
+].map((limite, i) => {
   const cdi = Math.min(101 + 0.5 * i, 105);
-  return { cdi, taxa: Math.round(cdi * CDI * 10) / 1000, limite, custo };
+  return { cdi, taxa: Math.round(cdi * CDI * 10) / 1000, limite, custo: i === 0 ? 0 : limite * 2 };
 });
 
 /** Quanto cada empresa da pessoa paga na próxima hora, da que paga mais para a que paga menos. */
