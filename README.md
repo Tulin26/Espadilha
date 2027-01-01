@@ -172,6 +172,12 @@ A moeda do banco é o **conto**, também de mentira. Tudo fica salvo na conta da
   | 7 | 104% do CDI (3,12% por hora) | 40.000 | 50.000 |
   | 8 | 104,5% do CDI (3,135% por hora) | 60.000 | 90.000 |
   | 9 | 105% do CDI (3,15% por hora) | 100.000 | 150.000 |
+  | 10 | 105% do CDI (3,15% por hora) | 150.000 | 250.000 |
+  | 11 | 105% do CDI (3,15% por hora) | 250.000 | 500.000 |
+  | 12 | 105% do CDI (3,15% por hora) | 400.000 | 800.000 |
+  | 13 | 105% do CDI (3,15% por hora) | 600.000 | 1.200.000 |
+  | 14 | 105% do CDI (3,15% por hora) | 1.000.000 | 2.500.000 |
+  | 15 | 105% do CDI (3,15% por hora) | 2.000.000 | 7.000.000 |
 
 - **Ações:** seis empresas inventadas. O preço é sorteado no servidor a cada minuto, igual para todo mundo, e tende a voltar devagar ao valor de partida. Na venda, a corretora fica com 1%.
 - **Dividendos:** como na bolsa, cada empresa paga um valor por ação para quem tem a ação na data marcada. Aqui a data marcada é toda hora cheia, e o valor é uma parte do preço daquele momento: Pão de Queijo 0,95%, Boteco 0,92%, Cajuína 0,85%, Samba Discos 0,75%, Jegue 0,6% e Foguete 0,5%. Uma ação de 12 contos a 0,92% paga 0,11. O dinheiro cai na mão, e as horas com o jogo fechado são somadas ao abrir o banco. Todas as ações pagam o valor cheio, e o limite é ter 100.000 ações de cada empresa. A aba Ações mostra quanto todas pagam juntas e quanto vem de cada empresa. As taxas ficam abaixo do 1% da corretora de propósito: assim não compensa comprar um minuto antes, receber e vender. Na bolsa de verdade o preço cai depois do pagamento; aqui não, para ficar simples.

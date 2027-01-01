@@ -23,9 +23,9 @@ test('vender só uma parte conta só a parte do custo', () => {
   assert.equal(lucroDaPosicao({ preco: 50, quantidade: 10, custo: 400 }, 5), 47.5);
 });
 
-test('cada nível do cofre paga mais, de 101% a 105% do CDI, de 0,5 em 0,5', () => {
-  assert.deepEqual(NIVEIS_DO_COFRE.map(({ cdi }) => cdi), [101, 101.5, 102, 102.5, 103, 103.5, 104, 104.5, 105]);
-  assert.deepEqual(NIVEIS_DO_COFRE.map(({ taxa }) => taxa), [3.03, 3.045, 3.06, 3.075, 3.09, 3.105, 3.12, 3.135, 3.15]);
+test('o cofre paga de 101% a 105% do CDI, de 0,5 em 0,5, e fica em 105% do nível 9 em diante', () => {
+  assert.deepEqual(NIVEIS_DO_COFRE.map(({ cdi }) => cdi), [101, 101.5, 102, 102.5, 103, 103.5, 104, 104.5, 105, 105, 105, 105, 105, 105, 105]);
+  assert.deepEqual(NIVEIS_DO_COFRE.map(({ taxa }) => taxa), [3.03, 3.045, 3.06, 3.075, 3.09, 3.105, 3.12, 3.135, 3.15, 3.15, 3.15, 3.15, 3.15, 3.15, 3.15]);
 });
 
 test('o cofre rende por hora só até o limite do nível', () => {
@@ -71,7 +71,7 @@ test('a atualização do banco tem as mesmas funções dos outros arquivos', () 
   const outros = ['banco', 'mesas', 'passe', 'economia', 'ranking', 'amigos', 'carteira'].map((nome) => readFileSync(new URL(`../supabase/${nome}.sql`, import.meta.url), 'utf8')).join('\n');
   const atualiza = readFileSync(new URL('../supabase/atualiza.sql', import.meta.url), 'utf8');
   const funcoes = atualiza.split('create or replace function ').slice(1).map((texto) => texto.split(/\n\n(?=--|create|revoke)/)[0].trim());
-  assert.equal(funcoes.length, 2);
+  assert.equal(funcoes.length, 3);
   for (const funcao of funcoes) assert.ok(outros.includes(funcao), funcao.slice(0, 60));
 });
 

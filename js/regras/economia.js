@@ -13,8 +13,9 @@ export const CDI = 3;
 /** Níveis do cofre: quanto cada um paga (em % do CDI e em % por hora), até quantos contos rendem e quanto custa chegar nele. */
 export const NIVEIS_DO_COFRE = [
   [2000, 0], [3500, 1500], [6000, 3500], [10000, 7000], [16000, 14000], [25000, 28000], [40000, 50000], [60000, 90000], [100000, 150000],
+  [150000, 250000], [250000, 500000], [400000, 800000], [600000, 1200000], [1000000, 2500000], [2000000, 7000000],
 ].map(([limite, custo], i) => {
-  const cdi = 101 + 0.5 * i;
+  const cdi = Math.min(101 + 0.5 * i, 105);
   return { cdi, taxa: Math.round(cdi * CDI * 10) / 1000, limite, custo };
 });
 

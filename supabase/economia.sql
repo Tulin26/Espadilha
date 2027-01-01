@@ -12,7 +12,7 @@ alter table public.espadilha_perfis
   add column guardado_em timestamptz,                                      -- começo da hora que está correndo no cofre: ele paga 1 hora depois
   add column contado_em  timestamptz,                                      -- até que momento dessa hora o rendimento já foi contado
   add column rendido     numeric not null default 0,                       -- o que já foi contado nessa hora e ainda não caiu
-  add column cofre_nivel integer not null default 1 check (cofre_nivel between 1 and 9), -- cada nível paga mais e faz mais contos renderem
+  add column cofre_nivel integer not null default 1 check (cofre_nivel between 1 and 15), -- cada nível paga mais e faz mais contos renderem
   add column dividendos_em timestamptz not null default date_trunc('hour', now()); -- última hora cheia em que as ações já pagaram
 
 -- Últimos movimentos do banco. O id vem do site e serve para reconhecer um pedido repetido.
@@ -704,17 +704,17 @@ end $$;
 -- Ampliar custa contos, e é isso que dá uso para eles.
 create function public.espadilha_limite_do_cofre(p_nivel integer) returns integer
 language sql immutable set search_path = ''
-as $$ select (array[2000, 3500, 6000, 10000, 16000, 25000, 40000, 60000, 100000])[p_nivel] $$;
+as $$ select (array[2000, 3500, 6000, 10000, 16000, 25000, 40000, 60000, 100000, 150000, 250000, 400000, 600000, 1000000, 2000000])[p_nivel] $$;
 
 -- Preço para chegar em cada nível. Vazio quando o nível não existe.
 create function public.espadilha_custo_do_cofre(p_nivel integer) returns integer
 language sql immutable set search_path = ''
-as $$ select (array[0, 1500, 3500, 7000, 14000, 28000, 50000, 90000, 150000])[p_nivel] $$;
+as $$ select (array[0, 1500, 3500, 7000, 14000, 28000, 50000, 90000, 150000, 250000, 500000, 800000, 1200000, 2500000, 7000000])[p_nivel] $$;
 
--- Quanto cada nível paga, em % por hora. O CDI do jogo é 3% por hora, e cada nível paga um pouco mais: de 101% dele no primeiro a 105% no último.
+-- Quanto cada nível paga, em % por hora. O CDI do jogo é 3% por hora, e cada nível paga um pouco mais: de 101% dele no primeiro a 105% do nono em diante.
 create function public.espadilha_taxa_do_cofre(p_nivel integer) returns numeric
 language sql immutable set search_path = ''
-as $$ select round((array[101, 101.5, 102, 102.5, 103, 103.5, 104, 104.5, 105])[p_nivel] * 3 / 100.0, 3) $$;
+as $$ select round((array[101, 101.5, 102, 102.5, 103, 103.5, 104, 104.5, 105, 105, 105, 105, 105, 105, 105])[p_nivel] * 3 / 100.0, 3) $$;
 
 -- Quanto o cofre paga pelas horas que passaram.
 create function public.espadilha_rendimento(p_guardado numeric, p_taxa numeric, p_limite numeric, p_horas numeric default 1) returns numeric
