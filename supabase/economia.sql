@@ -12,8 +12,7 @@ alter table public.espadilha_perfis
   add column guardado_em timestamptz,                                      -- começo da hora que está correndo no cofre: ele paga 1 hora depois
   add column contado_em  timestamptz,                                      -- até que momento dessa hora o rendimento já foi contado
   add column rendido     numeric not null default 0,                       -- o que já foi contado nessa hora e ainda não caiu
-  add column cofre_nivel integer not null default 1 check (cofre_nivel between 1 and 9), -- cada nível faz mais contos renderem
-  add column taxa_cofre  numeric not null default 1 check (taxa_cofre between 1 and 3), -- quanto o cofre paga, em % por hora
+  add column cofre_nivel integer not null default 1 check (cofre_nivel between 1 and 9), -- cada nível paga mais e faz mais contos renderem
   add column dividendos_em timestamptz not null default date_trunc('hour', now()); -- última hora cheia em que as ações já pagaram
 
 -- Últimos movimentos do banco. O id vem do site e serve para reconhecer um pedido repetido.
@@ -712,6 +711,11 @@ create function public.espadilha_custo_do_cofre(p_nivel integer) returns integer
 language sql immutable set search_path = ''
 as $$ select (array[0, 1500, 3500, 7000, 14000, 28000, 50000, 90000, 150000])[p_nivel] $$;
 
+-- Quanto cada nível paga, em % por hora. O CDI do jogo é 3% por hora, e cada nível paga uma parte dele: de 65% no primeiro a 105% no último.
+create function public.espadilha_taxa_do_cofre(p_nivel integer) returns numeric
+language sql immutable set search_path = ''
+as $$ select round((array[65, 70, 75, 80, 85, 90, 95, 100, 105])[p_nivel] * 3 / 100.0, 2) $$;
+
 -- Quanto o cofre paga pelas horas que passaram.
 create function public.espadilha_rendimento(p_guardado numeric, p_taxa numeric, p_limite numeric, p_horas numeric default 1) returns numeric
 language sql immutable set search_path = ''
@@ -721,7 +725,7 @@ as $$ select round(least(p_guardado, p_limite) * p_taxa / 100 * p_horas, 2) $$;
 create function public.espadilha_rendido_ate(p_perfil public.espadilha_perfis, p_momento timestamptz) returns numeric
 language sql immutable set search_path = ''
 as $$
-  select p_perfil.rendido + public.espadilha_rendimento(p_perfil.guardado, p_perfil.taxa_cofre,
+  select p_perfil.rendido + public.espadilha_rendimento(p_perfil.guardado, public.espadilha_taxa_do_cofre(p_perfil.cofre_nivel),
     public.espadilha_limite_do_cofre(p_perfil.cofre_nivel), extract(epoch from p_momento - p_perfil.contado_em) / 3600)
 $$;
 
@@ -824,7 +828,7 @@ begin
     if horas > 0 then
       rendeu := public.espadilha_proximo_do_cofre(perfil); -- a primeira hora pode ter tido depósitos no meio
       for i in 2 .. least(horas, 8760) loop -- o que rendeu fica no cofre e também rende
-        rendeu := rendeu + public.espadilha_rendimento(perfil.guardado + rendeu, perfil.taxa_cofre, public.espadilha_limite_do_cofre(perfil.cofre_nivel));
+        rendeu := rendeu + public.espadilha_rendimento(perfil.guardado + rendeu, public.espadilha_taxa_do_cofre(perfil.cofre_nivel), public.espadilha_limite_do_cofre(perfil.cofre_nivel));
       end loop;
       perfil.guardado_em := perfil.guardado_em + horas * interval '1 hour';
       perfil.contado_em := perfil.guardado_em;
@@ -885,7 +889,7 @@ language sql volatile set search_path = ''
 as $$
   select jsonb_build_object(
     'saldo', f.saldo, 'dinheiro', f.dinheiro, 'guardado', f.guardado,
-    'taxa', f.taxa_cofre,
+    'taxa', public.espadilha_taxa_do_cofre(f.cofre_nivel), -- em % por hora
     'rende', public.espadilha_proximo_do_cofre(f), -- quanto cai no cofre no próximo pagamento
     'paga_em', greatest(extract(epoch from f.guardado_em + interval '1 hour' - clock_timestamp())::integer, 0), -- segundos até o cofre pagar
     'proximo', extract(epoch from public.espadilha_pregao() + interval '1 minute' - clock_timestamp())::integer, -- segundos até o preço mudar
@@ -960,8 +964,7 @@ begin
 end $$;
 
 -- Cofre: p_valor positivo guarda, negativo tira.
--- Cada depósito de 10 contos ou mais sobe a taxa em 0,1, até 3% por hora, e cada retirada desce 0,1. Cofre vazio volta para 1%.
--- Se tirar não descesse a taxa, bastava tirar e guardar o mesmo dinheiro várias vezes para chegar no máximo.
+-- A taxa não muda aqui: ela depende só do nível do cofre.
 create function public.espadilha_guardar(p_id uuid, p_valor numeric) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
@@ -990,13 +993,7 @@ begin
     dinheiro = dinheiro - valor,
     guardado = perfil.guardado + valor,
     contado_em = agora,
-    rendido = novo_rendido,
-    taxa_cofre = case
-      when perfil.guardado + valor = 0 then 1
-      when valor < 0 then greatest(taxa_cofre - 0.1, 1)
-      when valor >= 10 then least(taxa_cofre + 0.1, 3)
-      else taxa_cofre
-    end
+    rendido = novo_rendido
   where user_id = perfil.user_id;
   perform public.espadilha_anotar(p_id, perfil.user_id, case when valor > 0 then 'Guardou no cofre' else 'Tirou do cofre' end, -valor);
   perform public.espadilha_recorde(perfil.user_id, 'guardado', perfil.guardado + valor);
@@ -1004,8 +1001,8 @@ begin
   return public.espadilha_ver_banco();
 end $$;
 
--- Sobe o cofre um nível, para mais contos renderem. Gasta primeiro os contos da mão e completa com os do cofre.
--- Pagar com o cofre não é tirar: a taxa não desce e a contagem da hora continua.
+-- Sobe o cofre um nível, que paga mais e faz mais contos renderem. Gasta primeiro os contos da mão e completa com os do cofre.
+-- A contagem da hora continua: os minutos que passaram contam com a taxa do nível antigo, e os que faltam, com a do novo.
 create function public.espadilha_ampliar_cofre(p_id uuid) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
@@ -1112,7 +1109,7 @@ end $$;
 revoke execute on function public.espadilha_contar(uuid, text, numeric), public.espadilha_recorde(uuid, text, numeric),
   public.espadilha_contar_aposta(), public.espadilha_contar_dias(), public.espadilha_vitrine(date), public.espadilha_progresso(uuid), public.espadilha_conquistas_prontas(uuid),
   public.espadilha_anotar(uuid, uuid, text, numeric), public.espadilha_rendimento(numeric, numeric, numeric, numeric), public.espadilha_pregao(),
-  public.espadilha_limite_do_cofre(integer), public.espadilha_custo_do_cofre(integer), public.espadilha_rendido_ate(public.espadilha_perfis, timestamptz),
+  public.espadilha_limite_do_cofre(integer), public.espadilha_custo_do_cofre(integer), public.espadilha_taxa_do_cofre(integer), public.espadilha_rendido_ate(public.espadilha_perfis, timestamptz),
   public.espadilha_missoes_de(date), public.espadilha_andamento(uuid), public.espadilha_missoes_prontas(uuid),
   public.espadilha_proximo_do_cofre(public.espadilha_perfis),
   public.espadilha_dividendo(numeric, numeric), public.espadilha_dividendos(uuid, timestamptz),

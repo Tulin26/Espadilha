@@ -61,7 +61,7 @@
 
     <section class="balcao" id="cofre" role="tabpanel" aria-labelledby="aba-cofre" hidden>
       <h2>Cofre (CDB)</h2>
-      <p>O que você guarda aqui rende de hora em hora, mesmo com o jogo fechado, e o que rende fica no cofre, rendendo também. Guardar mais não muda o tempo do próximo pagamento.</p>
+      <p>O que você guarda aqui rende de hora em hora, mesmo com o jogo fechado, e o que rende fica no cofre, rendendo também. Quanto maior o nível do cofre, mais ele paga.</p>
       <div class="cofre-lados">
         <div class="cofre-situacao">
           <p class="cofre-valor"><span id="cofre-desenho" aria-hidden="true"></span><span>Guardado <strong id="guardado">…</strong></span></p>
@@ -71,7 +71,7 @@
           </dl>
           <div class="escada">
             <div class="escada-barra" aria-hidden="true"><i id="escada"></i></div>
-            <p><span>1%</span><span>3% por hora</span></p>
+            <p><span id="escada-de"></span><span id="escada-ate"></span></p>
           </div>
           <div class="cofre-nivel">
             <p><strong id="nivel-nome">…</strong> <span id="nivel-limite"></span></p>
@@ -79,10 +79,6 @@
             <p id="nivel-texto"></p>
             <button class="botao botao-largo" type="button" id="ampliar" hidden></button>
           </div>
-          <ul class="regras-do-cofre">
-            <li><b class="sobe">+0,1%</b> cada vez que você guarda 10 contos ou mais</li>
-            <li><b class="desce">−0,1%</b> cada vez que você tira</li>
-          </ul>
         </div>
         <form id="cofre-form">
           <div class="lados" role="group" aria-label="O que fazer">
@@ -99,6 +95,12 @@
           <button class="botao botao-menta botao-largo" id="cofre-ir">Guardar</button>
         </form>
       </div>
+      <h3>Quanto cada nível paga</h3>
+      <table class="niveis-do-cofre">
+        <thead><tr><th scope="col">Nível</th><th scope="col">Paga</th><th scope="col">Rende até</th><th scope="col">Custa</th></tr></thead>
+        <tbody id="niveis"></tbody>
+      </table>
+      <p>O CDI do jogo é de 3% por hora. Guardar ou tirar contos não muda a taxa nem o tempo do próximo pagamento.</p>
     </section>
 
     <section class="balcao" id="acoes" role="tabpanel" aria-labelledby="aba-acoes" hidden>

@@ -7,13 +7,16 @@ export const PALPITE_PAGA = 1.9;
 export const PALPITE_MAXIMO = 500;
 const PARTE_DA_CORRETORA = 0.01;
 
-/** Taxa do cofre, em % por hora: começa na mínima, sobe a cada depósito e desce a cada retirada. */
-export const COFRE = { minima: 1, maxima: 3, passo: 0.1, deposito: 10 };
+/** O CDI do jogo, em % por hora. Cada nível do cofre paga uma parte dele. */
+export const CDI = 3;
 
-/** Níveis do cofre: até quantos contos rendem em cada um e quanto custa chegar nele. */
+/** Níveis do cofre: quanto cada um paga (em % do CDI e em % por hora), até quantos contos rendem e quanto custa chegar nele. */
 export const NIVEIS_DO_COFRE = [
   [2000, 0], [3500, 1500], [6000, 3500], [10000, 7000], [16000, 14000], [25000, 28000], [40000, 50000], [60000, 90000], [100000, 150000],
-].map(([limite, custo]) => ({ limite, custo }));
+].map(([limite, custo], i) => {
+  const cdi = 65 + 5 * i;
+  return { cdi, taxa: arredondar((cdi * CDI) / 100), limite, custo };
+});
 
 /** Só os primeiros contos em ações pagam dividendos, como no cofre. */
 export const DIVIDENDOS_ATE = 100000;
@@ -36,13 +39,6 @@ export const fichasParaTrocar = (saldo) => Math.max(0, Math.floor((saldo - SALDO
 
 /** Quantos contos inteiros a pessoa consegue transformar de volta em fichas. */
 export const contosParaTrocar = (dinheiro) => Math.floor(dinheiro);
-
-/** A taxa depois de guardar (valor positivo) ou tirar (negativo). "sobra" é quanto fica no cofre. */
-export function taxaDepois(taxa, valor, sobra) {
-  if (sobra <= 0) return COFRE.minima;
-  if (valor < 0) return Math.max(arredondar(taxa - COFRE.passo), COFRE.minima);
-  return valor >= COFRE.deposito ? Math.min(arredondar(taxa + COFRE.passo), COFRE.maxima) : taxa;
-}
 
 /** Quanto o cofre paga na próxima hora. Só rende o que está dentro do limite do nível. */
 export const rendePorHora = (guardado, taxa, limite) => arredondar((Math.min(guardado, limite) * taxa) / 100);

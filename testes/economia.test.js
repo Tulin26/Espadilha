@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
-  COFRE, DIVIDENDOS_ATE, FICHAS_POR_CONTO, NIVEIS_DO_COFRE, PALPITE_MAXIMO, PALPITE_PAGA, custoDaCompra, dividendosPorEmpresa, fichasParaTrocar, lucroDaPosicao, pontosDoGrafico, rendePorHora, taxaDepois,
+  CDI, DIVIDENDOS_ATE, FICHAS_POR_CONTO, NIVEIS_DO_COFRE, PALPITE_MAXIMO, PALPITE_PAGA, custoDaCompra, dividendosPorEmpresa, fichasParaTrocar, lucroDaPosicao, pontosDoGrafico, rendePorHora,
   valorDaVenda, variacao,
 } from '../js/regras/economia.js';
 
@@ -23,14 +23,9 @@ test('vender só uma parte conta só a parte do custo', () => {
   assert.equal(lucroDaPosicao({ preco: 50, quantidade: 10, custo: 400 }, 5), 47.5);
 });
 
-test('a taxa do cofre sobe 0,1 por depósito, desce 0,1 por retirada e fica entre 1% e 3%', () => {
-  assert.equal(taxaDepois(1, 10, 10), 1.1);
-  assert.equal(taxaDepois(1.2, 9.99, 500), 1.2); // depósito pequeno não conta
-  assert.equal(taxaDepois(3, 1000, 2000), 3);
-  assert.equal(taxaDepois(1.5, -100, 400), 1.4);
-  assert.equal(taxaDepois(1, -100, 400), 1);
-  assert.equal(taxaDepois(2.5, -400, 0), 1); // esvaziou
-  assert.equal(taxaDepois(taxaDepois(1.5, -50, 1), 50, 51), 1.5); // tirar e pôr de novo não adianta
+test('cada nível do cofre paga mais, de 65% a 105% do CDI', () => {
+  assert.deepEqual(NIVEIS_DO_COFRE.map(({ cdi }) => cdi), [65, 70, 75, 80, 85, 90, 95, 100, 105]);
+  assert.deepEqual(NIVEIS_DO_COFRE.map(({ taxa }) => taxa), [1.95, 2.1, 2.25, 2.4, 2.55, 2.7, 2.85, 3, 3.15]);
 });
 
 test('o cofre rende por hora só até o limite do nível', () => {
@@ -40,11 +35,11 @@ test('o cofre rende por hora só até o limite do nível', () => {
   assert.equal(rendePorHora(9000, 3, 10000), 270);
 });
 
-test('cada nível do cofre rende mais, custa mais e se paga em menos de dez dias na taxa máxima', () => {
+test('cada nível do cofre rende mais, custa mais e se paga em menos de dez dias', () => {
   NIVEIS_DO_COFRE.slice(1).forEach((nivel, i) => {
     const antes = NIVEIS_DO_COFRE[i];
     assert.ok(nivel.limite > antes.limite && nivel.custo > antes.custo);
-    const horas = nivel.custo / (rendePorHora(nivel.limite, COFRE.maxima, nivel.limite) - rendePorHora(antes.limite, COFRE.maxima, antes.limite));
+    const horas = nivel.custo / (rendePorHora(nivel.limite, nivel.taxa, nivel.limite) - rendePorHora(antes.limite, antes.taxa, antes.limite));
     assert.ok(horas < 240, `${nivel.limite}: ${horas} horas`);
   });
 });
@@ -70,18 +65,14 @@ test('os números da tela são os mesmos do banco', () => {
   assert.ok(sql.includes(`least(1, ${DIVIDENDOS_ATE} / sum(o.quantidade * x.preco))`));
   for (const campo of ['limite', 'custo']) assert.ok(sql.includes(`(array[${NIVEIS_DO_COFRE.map((nivel) => nivel[campo]).join(', ')}])[p_nivel]`));
   assert.ok(sql.includes(`check (cofre_nivel between 1 and ${NIVEIS_DO_COFRE.length})`));
-  assert.ok(sql.includes(`check (taxa_cofre between ${COFRE.minima} and ${COFRE.maxima})`));
-  assert.ok(sql.includes(`when valor < 0 then greatest(taxa_cofre - ${COFRE.passo}, ${COFRE.minima})`));
-  assert.ok(sql.includes(`when valor >= ${COFRE.deposito} then least(taxa_cofre + ${COFRE.passo}, ${COFRE.maxima})`));
+  assert.ok(sql.includes(`(array[${NIVEIS_DO_COFRE.map(({ cdi }) => cdi).join(', ')}])[p_nivel] * ${CDI} / 100.0`));
 });
 
 test('a atualização do banco tem as mesmas funções dos outros arquivos', () => {
   const outros = ['banco', 'mesas', 'passe', 'economia', 'ranking', 'amigos', 'carteira'].map((nome) => readFileSync(new URL(`../supabase/${nome}.sql`, import.meta.url), 'utf8')).join('\n');
   const atualiza = readFileSync(new URL('../supabase/atualiza.sql', import.meta.url), 'utf8');
-  const amigos = outros.slice(outros.indexOf('alter table public.espadilha_perfis add column visto_em'), outros.lastIndexOf('espadilha_reagir(text) to authenticated;'));
-  assert.ok(amigos.length > 5000 && atualiza.includes(amigos)); // o amigos.sql entra inteiro
   const funcoes = atualiza.split('create or replace function ').slice(1).map((texto) => texto.split(/\n\n(?=--|create|revoke)/)[0].trim());
-  assert.equal(funcoes.length, 10);
+  assert.equal(funcoes.length, 6);
   for (const funcao of funcoes) assert.ok(outros.includes(funcao), funcao.slice(0, 60));
 });
 

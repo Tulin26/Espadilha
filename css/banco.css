@@ -75,9 +75,16 @@
 .cofre-nivel progress::-webkit-progress-value { border-radius: 99px; background: #7df0c8; }
 .cofre-nivel progress::-moz-progress-bar { border-radius: 99px; background: #7df0c8; }
 #nivel-texto { font-size: .95rem; line-height: 1.4; }
-.regras-do-cofre { display: grid; gap: 6px; font-size: .95rem; }
-.regras-do-cofre li { display: grid; grid-template-columns: 62px 1fr; gap: 10px; }
-.regras-do-cofre .sobe { color: #7df0c8; } .regras-do-cofre .desce { color: #ffb3a6; }
+.niveis-do-cofre { width: 100%; border-collapse: separate; border-spacing: 0 5px; font-size: 1rem; }
+.niveis-do-cofre th, .niveis-do-cofre td { padding: 8px 10px; text-align: right; }
+.niveis-do-cofre :is(th, td):first-child { width: 3.4em; text-align: center; border-radius: 10px 0 0 10px; }
+.niveis-do-cofre :is(th, td):nth-child(2) { text-align: left; }
+.niveis-do-cofre :is(th, td):last-child { border-radius: 0 10px 10px 0; }
+.niveis-do-cofre thead th { padding-block: 0; color: var(--texto-suave); font-size: .9rem; font-weight: 600; }
+.niveis-do-cofre tbody tr { background: #14173f; }
+.niveis-do-cofre tbody tr[aria-current] { background: #0c5c44; color: var(--creme); }
+.niveis-do-cofre tbody th { font-weight: 800; }
+.niveis-do-cofre small { display: block; font-size: .88rem; }
 #cofre-form { display: grid; align-content: start; gap: 12px; }
 
 /* ---------- Mercado ---------- */
@@ -155,6 +162,13 @@ figcaption { display: flex; justify-content: space-between; color: var(--texto-s
   .acao-nome small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .acao-detalhes { padding-inline: 12px; }
 }
+@media (max-width: 560px) {
+  .niveis-do-cofre { font-size: .95rem; }
+  .niveis-do-cofre th, .niveis-do-cofre td { padding-inline: 5px; }
+  .niveis-do-cofre :is(th, td):last-child { padding-right: 9px; }
+  .niveis-do-cofre :is(th, td):first-child { width: 2.8em; }
+}
+@media (max-width: 345px) { .niveis-do-cofre { font-size: .8rem; } .niveis-do-cofre :is(thead, tbody) :is(th, td) { padding-inline: 3px; } .niveis-do-cofre thead th { font-size: .78rem; } }
 /* Celular em pé: um valor por linha, para um número grande não quebrar no meio. */
 @media (max-width: 560px) {
   .patrimonio dl { grid-template-columns: minmax(0, 1fr); gap: 5px; }
