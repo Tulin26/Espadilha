@@ -39,7 +39,8 @@ function executar(mesa, ctx, usuario, pedido) {
     case 'pronto': Mesa.marcarPronto(mesa, ctx, usuario.id, pedido.pronto === true, pedido.cartelas); return true;
     case 'andar': return Mesa.andar(mesa, ctx);
     case 'jogar':
-      if (pedido.jogada !== mesa.jogada) return false; // clique repetido ou atrasado
+      // Clique repetido ou atrasado. No bingo não há vez: marcar o mesmo número de novo não muda nada, e as marcas chegam a qualquer hora.
+      if (pedido.jogada !== mesa.jogada && mesa.jogo !== 'bingo') return false;
       Mesa.jogar(mesa, ctx, usuario.id, pedido.jogar);
       return true;
     default: throw new Error('Pedido desconhecido.');

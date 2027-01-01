@@ -1,12 +1,14 @@
 // Regras do Bingo: 75 bolas e cartelas de 25 casas, com o meio livre.
 // As cartelas de todos formam o bolo. A primeira linha completa (quina) leva 30% dele, e a primeira cartela cheia leva 70%.
-// Não há escolha durante a rodada: cada bola marca sozinha em todas as cartelas.
+// Ninguém marca pela pessoa: só vale o número que ela marcou na cartela. Quem deixa passar "come bronha" e pode perder o prêmio.
+// Quem completa enquanto a mesma bola está na mesa divide o prêmio.
 import { embaralhar, sortearSeguro } from './sorteio.js';
 
 export const LETRAS = 'BINGO';
 export const MAXIMO_DE_CARTELAS = 3;
 export const PARTE_DA_QUINA = 0.3;
-const TOTAL = 75;
+export const TOTAL = 75;
+const BOBEIRA_DO_ROBO = 0.08; // chance de um robô só ver o número na bola seguinte
 const POR_LETRA = TOTAL / LETRAS.length;
 const MEIO = 12; // posição da casa livre
 
@@ -34,6 +36,7 @@ export function novaRodada(quantidades, preco, sortear = sortearSeguro) {
     bolas: embaralhar(Array.from({ length: TOTAL }, (_, i) => i + 1), sortear), // a ordem toda já sai sorteada
     saiu: 0,
     cartelas: quantidades.map((quantas) => Array.from({ length: quantas }, () => criarCartela(sortear))),
+    marcas: quantidades.map((quantas) => Array.from({ length: quantas }, () => [])), // os números marcados em cada cartela
     bolo: quantidades.reduce((soma, quantas) => soma + quantas, 0) * preco,
     quina: null, // { bola, ganhadores: [{ quem, cartela, linha }], premio } para cada cartela ganhadora
     bingo: null,
@@ -42,32 +45,76 @@ export function novaRodada(quantidades, preco, sortear = sortearSeguro) {
 
 export const bolasQueSairam = ({ bolas, saiu }) => bolas.slice(0, saiu);
 
-/** Quantas bolas faltam para a cartela encher. */
-export const faltamNaCartela = (cartela, sairam) => cartela.filter((numero) => numero !== 0 && !sairam.includes(numero)).length;
+/** Quantos números faltam marcar para a cartela encher. */
+export const faltamNaCartela = (cartela, marcados) => cartela.filter((numero) => numero !== 0 && !marcados.includes(numero)).length;
 
-/** Tira a próxima bola e confere todas as cartelas. Quem completa na mesma bola divide o prêmio. */
-export function tirarBola(rodada) {
-  if (rodada.fase === 'fim') throw new Error('O bingo já acabou.');
-  const nova = { ...rodada, saiu: rodada.saiu + 1 };
-  const sairam = bolasQueSairam(nova);
-  const marcada = (numero) => numero === 0 || sairam.includes(numero);
-  const conferir = (completou) => nova.cartelas.flatMap((lista, quem) => lista.flatMap((cartela, i) => {
-    const linha = completou(cartela);
-    return linha ? [{ quem, cartela: i, linha }] : [];
-  }));
-  const premiar = (ganhadores, parte) => (ganhadores.length === 0 ? null
-    : { bola: sairam.at(-1), ganhadores, premio: Math.floor((rodada.bolo * parte * 100) / ganhadores.length + 1e-6) / 100 });
+const linhaCompleta = (cartela, marcados) => LINHAS.find((linha) => linha.every((casa) => cartela[casa] === 0 || marcados.includes(cartela[casa]))) ?? null;
+const cartelaCheia = (cartela, marcados) => (faltamNaCartela(cartela, marcados) === 0 ? cartela.map((_, casa) => casa) : null);
 
-  nova.quina ??= premiar(conferir((cartela) => LINHAS.find((linha) => linha.every((casa) => marcada(cartela[casa])))), PARTE_DA_QUINA);
-  nova.bingo = premiar(conferir((cartela) => (cartela.every(marcada) ? cartela.map((_, casa) => casa) : null)), 1 - PARTE_DA_QUINA);
-  if (nova.bingo) nova.fase = 'fim';
-  return nova;
+/** Vê quem completou com a bola que está na mesa. Um prêmio que já saiu em outra bola não muda mais. */
+function conferir(rodada) {
+  const bola = rodada.bolas[rodada.saiu - 1];
+  const premiar = (premio, completou, parte) => {
+    if (premio && premio.bola !== bola) return premio;
+    const ganhadores = rodada.cartelas.flatMap((lista, quem) => lista.flatMap((cartela, i) => {
+      const linha = completou(cartela, rodada.marcas[quem][i]);
+      return linha ? [{ quem, cartela: i, linha }] : [];
+    }));
+    return ganhadores.length === 0 ? null : { bola, ganhadores, premio: Math.floor((rodada.bolo * parte * 100) / ganhadores.length + 1e-6) / 100 };
+  };
+  return { ...rodada, quina: premiar(rodada.quina, linhaCompleta, PARTE_DA_QUINA), bingo: premiar(rodada.bingo, cartelaCheia, 1 - PARTE_DA_QUINA) };
 }
 
-/** Quanto um jogador recebeu até agora, somando quina e bingo. */
-export function premioDe({ quina, bingo }, quem) {
+/** A pessoa marca números que já saíram. "pedidos" é uma lista de [cartela, número]. */
+export function marcarNumeros(rodada, quem, pedidos) {
+  if (rodada.fase === 'fim') throw new Error('O bingo já acabou.');
+  if (!Array.isArray(pedidos) || pedidos.length === 0 || pedidos.length > TOTAL * MAXIMO_DE_CARTELAS) throw new Error('Jogada inválida.');
+  const sairam = bolasQueSairam(rodada);
+  const minhas = rodada.marcas[quem].map((marcados) => new Set(marcados));
+  for (const pedido of pedidos) {
+    const [cartela, numero] = Array.isArray(pedido) ? pedido : [];
+    if (!Number.isInteger(cartela) || !Number.isInteger(numero) || numero < 1 || !rodada.cartelas[quem][cartela]?.includes(numero)) throw new Error('Jogada inválida.');
+    if (!sairam.includes(numero)) throw new Error('Este número ainda não saiu.');
+    minhas[cartela].add(numero);
+  }
+  return conferir({ ...rodada, marcas: rodada.marcas.map((lista, i) => (i === quem ? minhas.map((marcados) => [...marcados]) : lista)) });
+}
+
+/** Tira a próxima bola, e os robôs marcam as cartelas deles. Se o bingo saiu na bola anterior, a rodada acaba. */
+export function tirarBola(rodada, robos = [], sortear = sortearSeguro) {
+  if (rodada.fase === 'fim') throw new Error('O bingo já acabou.');
+  if (rodada.bingo) return { ...rodada, fase: 'fim' };
+  const acabaram = rodada.saiu === TOTAL;
+  const nova = { ...rodada, saiu: acabaram ? TOTAL : rodada.saiu + 1 };
+  const sairam = bolasQueSairam(nova);
+  const marcar = (cartela) => {
+    const bobeou = !acabaram && sortear() < BOBEIRA_DO_ROBO;
+    return cartela.filter((numero) => (bobeou ? sairam.slice(0, -1) : sairam).includes(numero));
+  };
+  nova.marcas = rodada.marcas.map((lista, quem) => (robos.includes(quem) ? rodada.cartelas[quem].map(marcar) : lista));
+  return { ...conferir(nova), fase: acabaram ? 'fim' : 'jogando' };
+}
+
+/** Quanto um jogador recebeu, somando quina e bingo. O prêmio que ninguém marcou volta dividido pelas cartelas. */
+export function premioDe({ fase, quina, bingo, bolo, cartelas }, quem) {
   const de = (premio) => (premio ? premio.ganhadores.filter((g) => g.quem === quem).length * premio.premio : 0);
-  return Math.round((de(quina) + de(bingo)) * 100) / 100;
+  const sobrou = fase === 'fim' ? (quina ? 0 : PARTE_DA_QUINA) + (bingo ? 0 : 1 - PARTE_DA_QUINA) : 0;
+  const devolvido = Math.floor((bolo * sobrou * 100 * cartelas[quem].length) / cartelas.flat().length + 1e-6) / 100;
+  return Math.round((de(quina) + de(bingo) + devolvido) * 100) / 100;
+}
+
+/**
+ * O prêmio que a pessoa deixou passar: a cartela dela já completava com as bolas que tinham saído, e ela não marcou a tempo.
+ * Devolve 'bingo', 'quina' ou null.
+ */
+export function bronhaDe({ sairam, quina, bingo }, quem, minhas) {
+  const perdeu = (premio, completou) => {
+    if (!premio || premio.ganhadores.some((g) => g.quem === quem)) return false;
+    const ateAli = sairam.slice(0, sairam.indexOf(premio.bola) + 1);
+    return minhas.some((cartela) => completou(cartela, ateAli));
+  };
+  if (perdeu(bingo, cartelaCheia)) return 'bingo';
+  return perdeu(quina, linhaCompleta) ? 'quina' : null;
 }
 
 // O que o locutor canta junto com alguns números.

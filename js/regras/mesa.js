@@ -12,7 +12,7 @@
 import { criarBaralho } from './baralho.js';
 import { PAGAMENTOS, novoBaralho } from './blackjack.js';
 import { decidirNaMesa, iniciarRodada, jogarNaMesa, podeDobrarNaMesa } from './blackjack-mesa.js';
-import { MAXIMO_DE_CARTELAS, bolasQueSairam, faltamNaCartela, novaRodada, premioDe, tirarBola } from './bingo.js';
+import { MAXIMO_DE_CARTELAS, TOTAL, bolasQueSairam, bronhaDe, faltamNaCartela, marcarNumeros, novaRodada, premioDe, tirarBola } from './bingo.js';
 import { comprarOuPassar, jogarPedra, ladosDaPedra, novaPartida, pontas, proximaRodada, semJogada } from './domino.js';
 import { escolherPedra } from './domino-bot.js';
 import { decidirAcao } from './poker-bot.js';
@@ -33,7 +33,7 @@ export const OPCOES = {
 };
 
 /** Tempos em milissegundos. */
-export const TEMPOS = { jogada: 25_000, espera: 25_000, robo: 1_200, leitura: 2_600, entreMaos: 7_000, semPedra: 1_900, batida: 5_000, bola: 1_800, sumiu: 60_000 };
+export const TEMPOS = { jogada: 25_000, espera: 25_000, robo: 1_200, leitura: 2_600, entreMaos: 7_000, semPedra: 1_900, batida: 5_000, bola: 4_000, sumiu: 60_000 };
 const FALTAS_PERMITIDAS = 1; // na segunda vez seguida sem jogar, a pessoa sai da mesa
 const BLINDS_POR_PESSOA = 100;
 export const ROBOS = ['Dona Lurdes', 'Seu Nonato', 'Tião', 'Neide', 'Zeca', 'Dona Cida'];
@@ -169,6 +169,11 @@ function comecar(mesa, ctx) {
 /** Jogada pedida por uma pessoa. */
 export function jogar(mesa, ctx, id, acao) {
   const i = mesa.fase === 'jogando' ? mesa.partida.participantes.findIndex((p) => p.id === id) : -1;
+  if (i !== -1 && mesa.jogo === 'bingo') { // marcar a cartela não tem vez, e não mexe no relógio das bolas
+    if (acao?.tipo !== 'marcar') throw new Error('Jogada inválida.');
+    mesa.partida.estado = marcarNumeros(mesa.partida.estado, i, acao.numeros);
+    return;
+  }
   if (i === -1 || !quemDecide(mesa).includes(i)) throw new Error('Não é a sua vez.');
   acharPessoa(mesa, id).faltas = 0;
   aplicar(mesa, ctx, i, acao ?? {});
@@ -207,7 +212,7 @@ export function andar(mesa, ctx) {
     return true;
   }
   if (mesa.jogo === 'bingo') {
-    partida.estado = tirarBola(partida.estado);
+    partida.estado = tirarBola(partida.estado, partida.participantes.flatMap((p, i) => (p.id ? [] : [i])));
     depoisDaJogada(mesa, ctx);
     return true;
   }
@@ -231,7 +236,7 @@ export function andar(mesa, ctx) {
   return true;
 }
 
-/** Posições de quem pode agir agora. No truco em dupla, os dois parceiros respondem a um pedido. No bingo, ninguém escolhe nada. */
+/** Posições de quem pode agir agora. No truco em dupla, os dois parceiros respondem a um pedido. No bingo não há vez: cada um marca a sua cartela. */
 function quemDecide(mesa) {
   const { estado } = mesa.partida;
   if (mesa.jogo === 'bingo') return [];
@@ -338,7 +343,7 @@ function depoisDaJogada(mesa, ctx) {
     return;
   }
   if (mesa.jogo === 'bingo') {
-    mesa.prazo = ctx.agora + TEMPOS.bola * (estado.saiu === 0 ? 1.5 : 1);
+    mesa.prazo = ctx.agora + TEMPOS.bola * (estado.saiu === TOTAL ? 3 : 1); // depois da última bola, mais tempo para procurar o que passou
     return;
   }
   if (mesa.jogo === 'domino' && estado.rodada.fim) {
@@ -498,7 +503,7 @@ function verDomino(estado, eu) {
   };
 }
 
-/** As bolas que ainda não saíram ficam só no servidor. */
+/** As bolas que ainda não saíram ficam só no servidor. As marcas dos outros aparecem só como quantos números faltam. */
 function verBingo(estado, eu) {
   const sairam = bolasQueSairam(estado);
   return {
@@ -507,7 +512,9 @@ function verBingo(estado, eu) {
     quina: estado.quina,
     bingo: estado.bingo,
     minhas: estado.cartelas[eu] ?? [],
-    cartelas: estado.cartelas.map((lista) => ({ quantas: lista.length, faltam: Math.min(...lista.map((cartela) => faltamNaCartela(cartela, sairam))) })),
+    marcas: estado.marcas[eu] ?? [],
+    bronha: estado.fase === 'fim' && eu !== -1 ? bronhaDe({ ...estado, sairam }, eu, estado.cartelas[eu]) : null,
+    cartelas: estado.cartelas.map((lista, quem) => ({ quantas: lista.length, faltam: Math.min(...lista.map((cartela, i) => faltamNaCartela(cartela, estado.marcas[quem][i]))) })),
   };
 }
 

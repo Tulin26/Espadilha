@@ -296,5 +296,27 @@ test('bingo: cada cartela tem preço, e ninguém vê as bolas que ainda vão sai
   assert.deepEqual(visao.partida.sairam, []);
   assert.ok(!JSON.stringify(visao).includes('bolas'));
   assert.deepEqual(visao.partida.cartelas.map((c) => c.quantas), [3, 1]);
-  assert.throws(() => jogar(mesa, ctx, 'ana', { tipo: 'bola' }), /sua vez/);
+  assert.throws(() => jogar(mesa, ctx, 'ana', { tipo: 'bola' }), /inválida/);
+  assert.throws(() => jogar(mesa, ctx, 'caio', { tipo: 'marcar', numeros: [[0, 1]] }), /sua vez/);
+});
+
+test('bingo: cada um marca a sua cartela, sem mexer no relógio das bolas', () => {
+  const { mesa, ctx } = montar({ jogo: 'bingo', lugares: 2, aposta: 100, robos: false });
+  marcarPronto(mesa, ctx, 'ana', true, 3);
+  marcarPronto(mesa, ctx, 'bia', true);
+  const vista = () => visaoDe(mesa, 'ana').partida;
+  const naCartela = () => vista().minhas.findIndex((cartela) => cartela.includes(vista().sairam.at(-1)));
+  do { ctx.agora = mesa.prazo; andar(mesa, ctx); } while (naCartela() === -1);
+  const { prazo } = mesa;
+  const numero = vista().sairam.at(-1);
+  const cartela = naCartela();
+  const antes = vista().cartelas[0].faltam;
+  ctx.agora += 1000;
+  jogar(mesa, ctx, 'ana', { tipo: 'marcar', numeros: [[cartela, numero]] });
+  assert.equal(mesa.prazo, prazo);
+  assert.deepEqual(vista().marcas[cartela], [numero]);
+  assert.ok(vista().cartelas[0].faltam === antes - 1);
+  assert.ok(!('marcas' in visaoDe(mesa, 'bia').partida.cartelas[0]));
+  assert.deepEqual(visaoDe(mesa, 'bia').partida.marcas, [[]]);
+  assert.equal(andar(mesa, ctx), false); // a próxima bola só sai no tempo dela
 });

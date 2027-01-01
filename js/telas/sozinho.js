@@ -31,7 +31,10 @@ export async function montarSozinho({ jogo, rotulo, inicial, lugares, convite, r
     const { texto, classe = '' } = textoDaMesa(visao);
     achar('#recado').textContent = texto;
     achar('#recado').className = `recado ${classe}`;
-    desenharPalco(achar('#palco'), visao);
+    desenharPalco(achar('#palco'), visao, (cartela, numero) => { // no bingo, a mesa segue andando sozinha enquanto a pessoa marca
+      jogar(mesa, ctx(), EU, { tipo: 'marcar', numeros: [[cartela, numero]] });
+      mostrar();
+    });
     desenharMinhasCartas(achar('#minhas-cartas'), visao, (jogada) => {
       jogar(mesa, ctx(), EU, jogada);
       rodar();
@@ -44,6 +47,7 @@ export async function montarSozinho({ jogo, rotulo, inicial, lugares, convite, r
     while (mesa.fase === 'jogando') {
       if (mostrar().partida.minhaVez) { enquadrarMesa(); return; }
       await esperar((mesa.prazo - relogio) * ritmo());
+      if (document.hidden) await new Promise((voltou) => { document.addEventListener('visibilitychange', voltou, { once: true }); }); // a mesa espera quem trocou de aplicativo
       relogio = mesa.prazo;
       andar(mesa, ctx());
     }

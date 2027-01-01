@@ -39,6 +39,8 @@ let ocupado = false; // esperando resposta de um clique
 let andando = false;
 let acoesDesenhadas = null;
 let confirmarSaida = false;
+let marcas = []; // números do bingo que a pessoa marcou e o servidor ainda não confirmou: [cartela, número]
+let enviandoMarcas = false;
 let faltaFestejar = false; // a rodada que está na mesa ainda vai contar quem ganhou
 
 const agora = () => Date.now() + diferenca;
@@ -341,7 +343,7 @@ function desenharMesa() {
   if (pronto && visao.fase === 'espera' && !visao.partida) botao.textContent = 'Cancelar';
 
   desenharLugares();
-  desenharPalco(achar('#palco'), visao);
+  desenharPalco(achar('#palco'), comMinhasMarcas(), marcarNumero);
   desenharMinhasCartas(achar('#minhas-cartas'), visao, enviarJogada);
   entregar(achar('#palco'));
 
@@ -367,6 +369,39 @@ function mostrarAcoes() {
 
 /** A "jogada" vai junto para o servidor ignorar um clique repetido. */
 const enviarJogada = (jogar) => pedir({ acao: 'jogar', jogada: visao.jogada, jogar });
+
+/** A visão do servidor mais o que a pessoa acabou de marcar, para a marca aparecer na hora do toque. */
+function comMinhasMarcas() {
+  if (visao.jogo !== 'bingo' || !visao.partida) return visao;
+  marcas = visao.fase === 'jogando' ? marcas.filter(([cartela, numero]) => visao.partida.minhas[cartela]?.includes(numero) && !visao.partida.marcas[cartela].includes(numero)) : [];
+  return { ...visao, partida: { ...visao.partida, marcas: visao.partida.marcas.map((lista, i) => [...lista, ...marcas.filter(([cartela]) => cartela === i).map(([, numero]) => numero)]) } };
+}
+
+/** No bingo, a pessoa não espera a resposta para marcar o próximo: o que ela toca durante um envio vai junto no seguinte. */
+async function marcarNumero(cartela, numero) {
+  marcas.push([cartela, numero]);
+  desenharPalco(achar('#palco'), comMinhasMarcas(), marcarNumero);
+  if (enviandoMarcas) return;
+  enviandoMarcas = true;
+  let falhas = 0;
+  while (marcas.length > 0 && visao?.fase === 'jogando') {
+    const numeros = [...marcas];
+    try {
+      const resposta = await pedirNaMesa({ acao: 'jogar', jogada: visao.jogada, jogar: { tipo: 'marcar', numeros } });
+      if (resposta.visao) receber(resposta);
+      marcas = marcas.filter((marca) => !numeros.includes(marca));
+      falhas = 0;
+    } catch (erro) {
+      console.error(erro);
+      if (++falhas === 3) { // a marca some da cartela, e a pessoa pode tocar de novo
+        marcas = [];
+        if (visao?.fase === 'jogando') mostrarErro(erro.message);
+      } else await esperar(700);
+    }
+  }
+  enviandoMarcas = false;
+  if (visao) desenharMesa();
+}
 
 function desenharLugares() {
   achar('#sentados').replaceChildren(...Array.from({ length: visao.lugares }, (_, lugar) => linhaDoLugar(lugar)));

@@ -87,7 +87,7 @@ O projeto do Supabase é dividido com o site Canto do Cupim, por causa do limite
 | Blackjack | 1 a 5 | Todos contra a banca, um de cada vez. |
 | Truco | 2 ou 4 | Um contra um, ou duplas em lugares alternados. |
 | Dominó | 2 ou 4 | Um contra um, ou duplas em lugares alternados. |
-| Bingo | 2 a 6 | Todos ouvem as mesmas bolas, e cada um escolhe de 1 a 3 cartelas. |
+| Bingo | 2 a 6 | Todos ouvem as mesmas bolas, e cada um marca as suas cartelas, de 1 a 3. |
 
 Quem cria a mesa escolhe se os lugares vazios ficam com robôs e se ela aparece na lista ou só abre pelo código.
 
@@ -311,7 +311,7 @@ Se você sair no meio de uma rodada, ela aparece como "Não terminou" e a aposta
 | Poker | Texas Hold'em contra três adversários do computador ou online, com blinds e potes paralelos. |
 | Truco paulista | Você contra o Seu Nonato, ou online em até duas duplas. Vai até 12 pontos, com truco, seis, nove, doze, mão de 11 e mão de ferro. A vitória paga 2x. |
 | Dominó | Você contra o Seu Nonato ou em dupla com um robô, e online. Sete pedras para cada um, até 5 pontos: batida simples ou jogo fechado vale 1, de carroça 2, lá e lô 3 e cruzada 4. De dois, quem não tem pedra compra do monte; de quatro, passa. A vitória paga 2x. |
-| Bingo | 75 bolas e de 1 a 3 cartelas. Todo o dinheiro das cartelas vira prêmio: 30% para a primeira linha, coluna ou diagonal (a quina) e 70% para a cartela cheia. Empate divide. |
+| Bingo | 75 bolas e de 1 a 3 cartelas. Cada um toca nos números que saem para marcar, e quem deixa passar come bronha: só conta o que foi marcado. Todo o dinheiro das cartelas vira prêmio: 30% para a primeira linha, coluna ou diagonal (a quina) e 70% para a cartela cheia. Quem completa antes da próxima bola divide. Se ninguém encher a cartela até a última bola, o dinheiro do bingo volta. |
 
 No Dominó e no Bingo, a casa não fica com nada. Em Mines, Aviãozinho, Caça-níquel, Roleta e Plinko, o retorno médio é de cerca de 97%: a cada 100 fichas apostadas, voltam cerca de 97. Os 3% são a vantagem da casa, e é por isso que, jogando bastante, o jogador tende a perder.
 

@@ -2,19 +2,19 @@
 // "visao" vem do servidor já sem as cartas que esta pessoa não pode ver.
 // O Dominó e o Bingo contra o computador usam os mesmos desenhos (sozinho.js).
 import { cadeira, encosto, rostoDe, sinalDaVez } from '../cadeiras.js';
-import { criarBola, criarCartelaNaTela } from '../cartela.js';
+import { atualizarCartela, criarBola, criarCartelaNaTela, negarCasa } from '../cartela.js';
 import { chegou, crupie, recolher } from '../crupie.js';
 import { criarCarta } from '../desenhos.js';
 import { acender, botaoDasMaos, placaDaMao, semMao } from '../mao-poker.js';
 import { criarPedra, desenharLinha } from '../pedras.js';
-import { APELIDOS, LETRAS, MAXIMO_DE_CARTELAS, PARTE_DA_QUINA, letraDaBola } from '../regras/bingo.js';
+import { APELIDOS, LETRAS, MAXIMO_DE_CARTELAS, PARTE_DA_QUINA, TOTAL, letraDaBola } from '../regras/bingo.js';
 import { somarMao } from '../regras/blackjack.js';
 import { BATIDAS } from '../regras/domino.js';
 import { avaliarMao } from '../regras/poker-maos.js';
 import { contarResultado, maoAtual } from '../regras/poker-texto.js';
 import { NOME_DO_PEDIDO, timeDe } from '../regras/truco.js';
 import { tocar } from '../som.js';
-import { criar, emFichas, fichas } from '../util.js';
+import { achar, criar, emFichas, fichas } from '../util.js';
 
 const RESULTADOS = { blackjack: 'Blackjack!', vitoria: 'Ganhou', empate: 'Empatou', derrota: 'Perdeu' };
 const vaga = () => criar('div', { classe: 'vaga' });
@@ -40,7 +40,8 @@ function chaveDaMao(jogo, p) {
   return [jogo, texto(p.vira)].join(' '); // dominó e bingo não usam o baralho do crupiê
 }
 
-export function desenharPalco(palco, visao) {
+/** "marcar(cartela, numero)" só é usado no bingo. */
+export function desenharPalco(palco, visao, marcar) {
   const classes = `palco palco-online palco-${visao.jogo}`;
   if (!visao.partida) {
     palco.className = 'palco palco-online palco-poker palco-vazio'; // sala de espera: a mesa oval serve para todos os jogos
@@ -55,7 +56,8 @@ export function desenharPalco(palco, visao) {
     recolher(palco);
   }
   palco.className = classes;
-  palco.replaceChildren(...{ poker: palcoDoPoker, blackjack: palcoDoBlackjack, truco: palcoDoTruco, domino: palcoDoDomino, bingo: palcoDoBingo }[visao.jogo](visao, p));
+  if (visao.jogo === 'bingo') { desenharBingo(palco, visao, p, marcar); return; }
+  palco.replaceChildren(...{ poker: palcoDoPoker, blackjack: palcoDoBlackjack, truco: palcoDoTruco, domino: palcoDoDomino }[visao.jogo](visao, p));
 }
 
 /** Ordem em que os outros aparecem: a partir de quem joga depois de mim. Quem só assiste vê todos. */
@@ -283,37 +285,68 @@ function desenharMinhasPedras(espaco, visao, jogar) {
 
 // ---------- Bingo ----------
 
-let bolasNaTela = null;
+let bingoNaTela = null; // { visao, marcar, bola, premios } do último desenho
 
-function palcoDoBingo(visao, p) {
-  const ultima = p.sairam.at(-1) ?? null;
-  if (bolasNaTela !== null && p.sairam.length === bolasNaTela + 1) tocar(p.quina?.bola === ultima ? 'gema' : 'bola', { tom: 1 + (ultima % 5) / 12 });
-  bolasNaTela = p.sairam.length;
+/** As cartelas ficam na tela a rodada inteira, e só o resto é refeito: assim nenhum toque se perde no meio de um desenho. */
+function desenharBingo(palco, visao, p, marcar) {
+  const bola = p.sairam.at(-1) ?? null;
+  const premios = Number(Boolean(p.quina)) + Number(Boolean(p.bingo));
+  const antes = bingoNaTela;
+  bingoNaTela = { visao, marcar, bola, premios };
+  const nova = !antes || antes.bola !== bola;
+  if (antes && premios > antes.premios) tocar('gema');
+  else if (antes && nova && bola) tocar('bola', { tom: 1 + (bola % 5) / 12 });
+
+  const chave = JSON.stringify(p.minhas);
+  let cartelas = achar('.cartelas', palco);
+  if (!cartelas || cartelas.dataset.chave !== chave) {
+    cartelas = criar('div', { classe: `cartelas de-${p.minhas.length}`, 'data-chave': chave, hidden: p.minhas.length === 0 },
+      ...p.minhas.map((cartela, i) => criarCartelaNaTela(cartela, i, (numero, casa) => tocarNaCasa(i, numero, casa))));
+    palco.replaceChildren(cartelas);
+  }
+  const acabou = visao.fase !== 'jogando';
+  p.minhas.forEach((cartela, i) => {
+    const minha = (premio) => premio?.ganhadores.find((g) => g.quem === p.eu && g.cartela === i)?.linha;
+    atualizarCartela(cartelas.children[i], cartela, { marcados: p.marcas[i], linha: minha(p.bingo) ?? minha(p.quina) ?? null, esquecidos: acabou ? p.sairam : [], parada: acabou });
+  });
+  for (const parte of [...palco.children]) if (parte !== cartelas) parte.remove();
+  cartelas.before(topoDoBingo(p, bola, nova));
+  cartelas.after(quadroDoBingo(p), genteDoBingo(visao, p));
+}
+
+/** Número que já saiu ganha a marca. O que não saiu balança. */
+function tocarNaCasa(cartela, numero, casa) {
+  const { visao: { fase, partida: p }, marcar } = bingoNaTela;
+  if (fase !== 'jogando' || p.marcas[cartela].includes(numero)) return;
+  if (!p.sairam.includes(numero)) { negarCasa(casa); tocar('parou'); return; }
+  tocar('pedra');
+  marcar(cartela, numero);
+}
+
+function topoDoBingo(p, bola, nova) {
   const premio = (nome, parte, saiu) => criar('div', { classe: juntar('bingo-premio', saiu && 'saiu') },
     criar('span', { texto: nome }), criar('strong', { texto: fichas(p.bolo * parte) }), criar('small', { texto: saiu ? maiuscula(quemGanhou(p, saiu)) : 'em jogo' }));
-  const linhaDaCartela = (cartela) => {
-    const minha = (x) => x?.ganhadores.find((g) => g.quem === p.eu && g.cartela === cartela)?.linha;
-    return minha(p.bingo) ?? minha(p.quina) ?? null;
-  };
+  return criar('div', { classe: 'bingo-topo' },
+    criar('div', { classe: 'bingo-bolas', role: 'img', 'aria-label': bola ? `Bola ${letraDaBola(bola)} ${bola}, a de número ${p.sairam.length}` : 'Nenhuma bola saiu ainda' },
+      bola ? criarBola(bola, juntar('bola-da-vez', nova && 'caindo')) : criar('span', { classe: 'bola bola-da-vez bola-girando', texto: '?' }),
+      criar('div', { classe: 'bolas-antes' }, ...p.sairam.slice(-6, -1).reverse().map((numero) => criarBola(numero)))),
+    criar('div', { classe: 'bingo-premios' }, premio('Quina', PARTE_DA_QUINA, p.quina), premio('Bingo', 1 - PARTE_DA_QUINA, p.bingo)));
+}
+
+/** Todas as bolas que já saíram, para achar na cartela o que passou. */
+const quadroDoBingo = (p) => criar('div', { classe: 'bingo-quadro', role: 'img', 'aria-label': `Já saíram: ${p.sairam.toSorted((a, b) => a - b).join(', ') || 'nenhuma'}` },
+  ...[...LETRAS].flatMap((letra, l) => [criar('b', { classe: `bola-${letra}`, texto: letra }),
+    ...Array.from({ length: 15 }, (_, i) => l * 15 + i + 1).map((numero) => criar('i', { classe: p.sairam.includes(numero) ? 'saiu' : '', texto: numero }))]));
+
+function genteDoBingo(visao, p) {
   const gente = [...p.participantes.keys()].sort((a, b) => p.cartelas[a].faltam - p.cartelas[b].faltam);
-  return [
-    criar('div', { classe: 'bingo-topo' },
-      criar('div', { classe: 'bingo-bolas', role: 'img', 'aria-label': ultima ? `Bola ${letraDaBola(ultima)} ${ultima}, a de número ${p.sairam.length}` : 'Nenhuma bola saiu ainda' },
-        ultima ? criarBola(ultima, 'bola-da-vez') : criar('span', { classe: 'bola bola-da-vez bola-girando', texto: '?' }),
-        criar('div', { classe: 'bolas-antes' }, ...p.sairam.slice(-6, -1).reverse().map((numero) => criarBola(numero)))),
-      criar('div', { classe: 'bingo-premios' }, premio('Quina', PARTE_DA_QUINA, p.quina), premio('Bingo', 1 - PARTE_DA_QUINA, p.bingo))),
-    p.minhas.length > 0 && criar('div', { classe: `cartelas de-${p.minhas.length}` },
-      ...p.minhas.map((cartela, i) => criarCartelaNaTela(cartela, { numero: i + 1, sairam: p.sairam, ultima, linha: linhaDaCartela(i) }))),
-    criar('div', { classe: 'bingo-quadro', 'aria-hidden': 'true' }, ...[...LETRAS].flatMap((letra, l) => [criar('b', { classe: `bola-${letra}`, texto: letra }),
-      ...Array.from({ length: 15 }, (_, i) => l * 15 + i + 1).map((numero) => criar('i', { classe: p.sairam.includes(numero) ? 'saiu' : '', texto: numero }))])),
-    criar('ul', { classe: 'bingo-gente', 'aria-label': 'Quem está jogando' }, ...gente.map((i) => {
-      const { quantas, faltam } = p.cartelas[i];
-      return criar('li', { classe: juntar(i === p.eu && 'eu', p.bingo?.ganhadores.some((g) => g.quem === i) && 'ganhou-bingo') },
-        rostoDe(p.participantes[i].nome, quemEsta(visao, i)),
-        criar('span', {}, criar('b', { texto: i === p.eu ? 'Você' : p.participantes[i].nome }),
-          criar('small', { texto: `${quantas} ${quantas === 1 ? 'cartela' : 'cartelas'} · ${faltam === 0 ? 'bingo!' : faltam === 1 ? 'falta 1' : `faltam ${faltam}`}` })));
-    })),
-  ].filter(Boolean);
+  return criar('ul', { classe: 'bingo-gente', 'aria-label': 'Quem está jogando' }, ...gente.map((i) => {
+    const { quantas, faltam } = p.cartelas[i];
+    return criar('li', { classe: juntar(i === p.eu && 'eu', p.bingo?.ganhadores.some((g) => g.quem === i) && 'ganhou-bingo') },
+      rostoDe(p.participantes[i].nome, quemEsta(visao, i)),
+      criar('span', {}, criar('b', { texto: i === p.eu ? 'Você' : p.participantes[i].nome }),
+        criar('small', { texto: `${quantas} ${quantas === 1 ? 'cartela' : 'cartelas'} · ${faltam === 0 ? 'bingo!' : faltam === 1 ? 'falta 1' : `faltam ${faltam}`}` })));
+  }));
 }
 
 // ---------- Botões ----------
@@ -451,7 +484,7 @@ function textoDaEspera(visao, p) {
   if (lucro !== null && lucro !== undefined) {
     const resultado = lucro > 0 ? `Você ganhou ${emFichas(lucro)}.` : lucro < 0 ? `Você perdeu ${emFichas(-lucro)}.` : 'Você não ganhou nem perdeu fichas.';
     const seguinte = contar ? ' Próxima em' : '';
-    const quem = visao.jogo === 'bingo' ? `${quemFezBingo(p)} ` : '';
+    const quem = visao.jogo === 'bingo' ? `${textoDoFimDoBingo(p)} ` : '';
     return { texto: `${quem}${resultado}${seguinte}`, classe: lucro > 0 ? 'ganhou' : lucro < 0 ? 'perdeu' : '', contar };
   }
   if (contar) return { texto: 'Começa em', contar };
@@ -462,13 +495,25 @@ function textoDaEspera(visao, p) {
 const juntarNomes = new Intl.ListFormat('pt-BR');
 const quemGanhou = (p, { ganhadores }) => juntarNomes.format([...new Set(ganhadores.map((g) => g.quem))].map((i) => (i === p.eu ? 'você' : p.participantes[i].nome)));
 const maiuscula = (texto) => texto[0].toUpperCase() + texto.slice(1);
-const quemFezBingo = (p) => `Bingo de ${quemGanhou(p, p.bingo)}!`;
+/** "premio" é 'quina' ou 'bingo'. */
+function quemFez(p, premio) {
+  const quem = quemGanhou(p, p[premio]);
+  return quem === 'você' ? `Você fez ${premio}!` : `${maiuscula(premio)} de ${quem}!`;
+}
+
+function textoDoFimDoBingo(p) {
+  const quem = p.bingo ? quemFez(p, 'bingo') : 'Ninguém encheu a cartela, e o dinheiro do bingo voltou.';
+  const bronha = { bingo: 'Você comeu bronha: o bingo era seu, e faltou marcar.', quina: 'Você comeu bronha: a quina era sua, e faltou marcar.' }[p.bronha];
+  return bronha ? `${quem} ${bronha}` : quem;
+}
 
 function textoDoBingo(p) {
-  if (p.sairam.length === 0) return { texto: 'Cartelas na mesa. A primeira bola já vem.' };
+  if (p.sairam.length === 0) return { texto: 'A primeira bola já vem. Toque nos números que saírem.' };
   const bola = p.sairam.at(-1);
   const canto = `${letraDaBola(bola)} ${bola}`;
-  if (p.quina?.bola === bola) return { texto: `${canto}. Quina de ${quemGanhou(p, p.quina)}! Agora vale a cartela cheia.`, classe: p.quina.ganhadores.some((g) => g.quem === p.eu) ? 'ganhou' : '' };
+  if (p.bingo) return { texto: `${quemFez(p, 'bingo')} Conferindo as cartelas…`, classe: p.bingo.ganhadores.some((g) => g.quem === p.eu) ? 'ganhou' : '' };
+  if (p.quina?.bola === bola) return { texto: `${canto}! ${quemFez(p, 'quina')}`, classe: p.quina.ganhadores.some((g) => g.quem === p.eu) ? 'ganhou' : '' };
+  if (p.sairam.length === TOTAL) return { texto: `${canto}, a última bola. Confira o que você não marcou!` };
   return { texto: APELIDOS[bola] ? `${canto}: ${APELIDOS[bola]}!` : `${canto}!` };
 }
 

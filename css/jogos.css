@@ -596,7 +596,8 @@
 .palco.palco-bingo { align-content: start; gap: 14px; padding: 16px; }
 .bingo-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; width: 100%; }
 .bingo-bolas { display: flex; align-items: center; gap: 12px; }
-.bola-da-vez { --bola: clamp(76px, 13vh, 112px); animation: cair-bola .38s cubic-bezier(.2, .9, .3, 1.25); }
+.bola-da-vez { --bola: clamp(76px, 13vh, 112px); }
+.bola-da-vez.caindo { animation: cair-bola .38s cubic-bezier(.2, .9, .3, 1.25); }
 @keyframes cair-bola { from { transform: translateX(-60px) rotate(-200deg) scale(.5); opacity: 0; } }
 .bola-girando { font-size: 2rem; font-weight: 800; }
 .bolas-antes { display: flex; gap: 5px; }
@@ -613,20 +614,25 @@
 .de-2 .cartela { --casa: min(54px, 6.3vh, 10cqw - 9.2px); }
 .de-3 .cartela { --casa: min(50px, 6.3vh, 100cqw / 15 - 8.6px); }
 .cartela-casas { display: grid; grid-template-columns: repeat(5, var(--casa)); gap: 3px; }
-.cartela-casas > * { display: grid; place-items: center; height: var(--casa); border-radius: 8px; background: #fff; font-size: calc(var(--casa) * .46); font-weight: 800; font-style: normal; line-height: 1; }
+.cartela-casas > * { display: grid; place-items: center; width: 100%; height: var(--alta, var(--casa)); margin: 0; padding: 0; border: 0; border-radius: 8px; background: #fff; color: inherit; font-family: inherit; font-size: calc(var(--casa) * .46); font-weight: 800; font-style: normal; line-height: 1; }
 .cartela-casas i { height: calc(var(--casa) * .62); background: var(--cor); color: #fff; }
 .cartela-casas .marcada { background: radial-gradient(circle, var(--gema) 62%, #0000 64%), #ffe9ae; }
-.cartela-casas .agora { animation: carimbar .4s cubic-bezier(.2, .9, .3, 1.5); }
+.cartela-casas .marcada { animation: carimbar .3s cubic-bezier(.2, .9, .3, 1.5); }
+.cartela-casas button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: #0000; user-select: none; } /* toques rápidos não dão zoom */
+.cartela-casas button:disabled { opacity: 1; }
+.cartela-casas .negada { animation: negar .32s; }
+.cartela-casas .esquecida { box-shadow: inset 0 0 0 3px var(--tomate); color: #c22a14; }
+.parada button { cursor: default; }
 .cartela-casas .premiada { background: #16926d; color: #fff; }
-@keyframes carimbar { from { transform: scale(1.7); } }
+@keyframes carimbar { from { transform: scale(1.5); } }
+@keyframes negar { 0%, 100% { background: #ffc9bf; } 25% { transform: translateX(-4px); } 50% { background: #ffc9bf; transform: translateX(4px); } 75% { transform: translateX(-3px); } }
 .cartela > small { display: block; margin-top: 4px; font-weight: 700; }
 .cartela.quase { box-shadow: 0 0 0 4px var(--gema), 0 12px 22px #0006; }
 .cartela.cheia { box-shadow: 0 0 0 4px #20e3b2, 0 0 30px #20e3b2aa; }
-.bingo-quadro { display: none; grid-template-columns: 1.3fr repeat(15, 1fr); gap: 3px; width: min(100%, 720px); }
+.bingo-quadro { display: grid; grid-template-columns: 1.3fr repeat(15, 1fr); gap: 3px; width: min(100%, 720px); }
 .bingo-quadro > * { display: grid; place-items: center; min-height: 25px; border-radius: 6px; background: #0d0f3080; color: #ffffff8c; font-size: .82rem; font-style: normal; font-weight: 700; }
 .bingo-quadro b { background: var(--cor); color: #fff; }
 .bingo-quadro .saiu { background: var(--gema); color: var(--noite); }
-@container (min-width: 582px) { .bingo-quadro { display: grid; } }
 @container (max-width: 581px) { /* mesa estreita: a bola da vez de um lado, e as outras e os prêmios do outro */
   .bingo-topo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; }
   .bingo-bolas { display: contents; }
@@ -640,7 +646,11 @@
   .cartela { padding: 5px 5px 4px; }
   .cartela-casas { gap: 2px; }
   .cartela-casas > * { border-radius: 6px; font-size: calc(var(--casa) * .52); }
-  .de-2 .cartela, .de-3 .cartela { --casa: min(50px, 10cqw - 7.2px); }
+  .de-2 .cartela, .de-3 .cartela { --casa: min(50px, 10cqw - 3.5px); --alta: max(var(--casa), 38px); padding-inline: 3px; } /* casa estreita e alta: cabe lado a lado e ainda é fácil de tocar */
+  .de-3 .cartela { --alta: max(var(--casa), 33px); }
+  .de-2, .de-3 { gap: 8px 6px; }
+  .bingo-quadro { grid-template-columns: repeat(16, 1fr); gap: 2px; }
+  .bingo-quadro > * { min-height: 21px; border-radius: 4px; font-size: clamp(.66rem, 3.1cqw, .82rem); }
   .cartela > small { margin-top: 2px; font-size: .84rem; }
 }
 @container (min-width: 481px) and (max-width: 581px) { .de-3 .cartela { --casa: calc(100cqw / 15 - 6.8px); } }
