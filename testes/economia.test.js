@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
-  CDI, DIVIDENDOS_ATE, FICHAS_POR_CONTO, NIVEIS_DO_COFRE, PALPITE_MAXIMO, PALPITE_PAGA, custoDaCompra, dividendosPorEmpresa, fichasParaTrocar, lucroDaPosicao, pontosDoGrafico, rendePorHora,
+  CDI, FICHAS_POR_CONTO, NIVEIS_DO_COFRE, PALPITE_MAXIMO, PALPITE_PAGA, custoDaCompra, dividendosPorEmpresa, fichasParaTrocar, lucroDaPosicao, pontosDoGrafico, rendePorHora,
   valorDaVenda, variacao,
 } from '../js/regras/economia.js';
 
@@ -23,9 +23,9 @@ test('vender só uma parte conta só a parte do custo', () => {
   assert.equal(lucroDaPosicao({ preco: 50, quantidade: 10, custo: 400 }, 5), 47.5);
 });
 
-test('cada nível do cofre paga mais, de 65% a 105% do CDI', () => {
-  assert.deepEqual(NIVEIS_DO_COFRE.map(({ cdi }) => cdi), [65, 70, 75, 80, 85, 90, 95, 100, 105]);
-  assert.deepEqual(NIVEIS_DO_COFRE.map(({ taxa }) => taxa), [1.95, 2.1, 2.25, 2.4, 2.55, 2.7, 2.85, 3, 3.15]);
+test('cada nível do cofre paga mais, de 101% a 105% do CDI, de 0,5 em 0,5', () => {
+  assert.deepEqual(NIVEIS_DO_COFRE.map(({ cdi }) => cdi), [101, 101.5, 102, 102.5, 103, 103.5, 104, 104.5, 105]);
+  assert.deepEqual(NIVEIS_DO_COFRE.map(({ taxa }) => taxa), [3.03, 3.045, 3.06, 3.075, 3.09, 3.105, 3.12, 3.135, 3.15]);
 });
 
 test('o cofre rende por hora só até o limite do nível', () => {
@@ -62,7 +62,6 @@ test('os números da tela são os mesmos do banco', () => {
   assert.ok(sql.includes(`round(p.valor * ${PALPITE_PAGA}, 2)`));
   assert.ok(sql.includes(`valor > ${PALPITE_MAXIMO} then`));
   assert.ok(sql.includes('* 0.99, 2)'));
-  assert.ok(sql.includes(`least(1, ${DIVIDENDOS_ATE} / sum(o.quantidade * x.preco))`));
   for (const campo of ['limite', 'custo']) assert.ok(sql.includes(`(array[${NIVEIS_DO_COFRE.map((nivel) => nivel[campo]).join(', ')}])[p_nivel]`));
   assert.ok(sql.includes(`check (cofre_nivel between 1 and ${NIVEIS_DO_COFRE.length})`));
   assert.ok(sql.includes(`(array[${NIVEIS_DO_COFRE.map(({ cdi }) => cdi).join(', ')}])[p_nivel] * ${CDI} / 100.0`));
@@ -72,7 +71,7 @@ test('a atualização do banco tem as mesmas funções dos outros arquivos', () 
   const outros = ['banco', 'mesas', 'passe', 'economia', 'ranking', 'amigos', 'carteira'].map((nome) => readFileSync(new URL(`../supabase/${nome}.sql`, import.meta.url), 'utf8')).join('\n');
   const atualiza = readFileSync(new URL('../supabase/atualiza.sql', import.meta.url), 'utf8');
   const funcoes = atualiza.split('create or replace function ').slice(1).map((texto) => texto.split(/\n\n(?=--|create|revoke)/)[0].trim());
-  assert.equal(funcoes.length, 6);
+  assert.equal(funcoes.length, 2);
   for (const funcao of funcoes) assert.ok(outros.includes(funcao), funcao.slice(0, 60));
 });
 
@@ -122,15 +121,8 @@ test('os dividendos de cada empresa somam o total do banco, também acima do lim
     { id: 'B', preco: 115.23, dividendo: 0.86, quantidade: 136 },
     { id: 'C', preco: 30, dividendo: 0.2, quantidade: 0 },
   ];
-  const pouco = dividendosPorEmpresa(acoes, 127.96);
-  assert.deepEqual(pouco.lista.map(({ id, paga }) => [id, paga]), [['B', 116.96], ['A', 11]]);
-  assert.equal(pouco.passou, false);
-
-  const muitas = acoes.map((acao) => ({ ...acao, quantidade: acao.quantidade * 1000 }));
-  const bolsa = 12 * 100000 + 115.23 * 136000;
-  const total = Math.round((127960 * 100000 / bolsa) * 100) / 100;
-  const muito = dividendosPorEmpresa(muitas, total);
-  assert.equal(muito.passou, true);
-  assert.equal(Math.round(muito.lista.reduce((soma, { paga }) => soma + paga, 0) * 100) / 100, total);
-  assert.deepEqual(dividendosPorEmpresa([], 0).lista, []);
+  const pagas = (lista) => dividendosPorEmpresa(lista).map(({ id, paga }) => [id, paga]);
+  assert.deepEqual(pagas(acoes), [['B', 116.96], ['A', 11]]);
+  assert.deepEqual(pagas(acoes.map((acao) => ({ ...acao, quantidade: acao.quantidade * 1000 }))), [['B', 116960], ['A', 11000]]); // sem limite
+  assert.deepEqual(pagas([]), []);
 });

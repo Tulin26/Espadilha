@@ -12,7 +12,8 @@ import { desenharMercado, desenharPalpites } from './mercado.js';
 
 const ABAS = ['trocar', 'cofre', 'acoes', 'extrato'];
 const formatoHora = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-const porcento = (taxa) => `${fichas(taxa)}%`;
+const formatoTaxa = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 });
+const porcento = (taxa) => `${formatoTaxa.format(taxa)}%`;
 
 let banco = null;
 let proximaBusca = 0; // quando o preço muda ou o cofre paga, no relógio deste aparelho
@@ -118,12 +119,12 @@ function desenharCofre() {
   achar('#guardado').textContent = emContos(guardado);
   const { cdi } = NIVEIS_DO_COFRE[banco.cofre.nivel - 1];
   const [menor, maior] = [NIVEIS_DO_COFRE[0].cdi, NIVEIS_DO_COFRE.at(-1).cdi];
-  achar('#taxa').textContent = `${cdi}% do CDI (${porcento(taxa)} por hora)`;
+  achar('#taxa').textContent = `${porcento(cdi)} do CDI (${porcento(taxa)} por hora)`;
   achar('#rende').replaceChildren(...(guardado > 0
     ? [`+${emContos(rende)} em `, criar('span', { 'data-fim': banco.pagaEm, texto: '…' })] : ['Guarde contos para começar']));
   achar('#escada').style.width = `${((cdi - menor) / (maior - menor)) * 100}%`;
-  achar('#escada-de').textContent = `${menor}%`;
-  achar('#escada-ate').textContent = `${maior}% do CDI`;
+  achar('#escada-de').textContent = `${porcento(menor)}`;
+  achar('#escada-ate').textContent = `${porcento(maior)} do CDI`;
   for (const botao of document.querySelectorAll('[data-cofre]')) botao.setAttribute('aria-pressed', String((botao.dataset.cofre === 'guardar') === guardando));
   achar('#cofre-valor').max = limite;
   achar('#cofre-ir').textContent = guardando ? 'Guardar' : 'Tirar';
@@ -140,12 +141,12 @@ function desenharNivelDoCofre() {
   achar('#nivel-barra').value = Math.min(guardado / limite, 1);
   const situacao = passou > 0 ? `Está cheio: ${emContos(passou)} ${passou === 1 ? 'está guardado' : 'estão guardados'}, mas sem render.` : '';
   let plano = 'Este é o último nível.';
-  if (proximo && falta > 0) plano = `O nível ${nivel + 1} paga ${NIVEIS_DO_COFRE[nivel].cdi}% do CDI, rende até ${emContos(proximo)} e custa ${emContos(custo)}. Faltam ${emContos(falta)}.`;
-  else if (proximo) plano = `O nível ${nivel + 1} paga ${NIVEIS_DO_COFRE[nivel].cdi}% do CDI e rende até ${emContos(proximo)}.${custo > dinheiro ? ` Saem ${dinheiro > 0 ? `${emContos(dinheiro)} da mão e ` : ''}${emContos(arredondar(custo - dinheiro))} do cofre, sem mexer no tempo do pagamento.` : ''}`;
+  if (proximo && falta > 0) plano = `O nível ${nivel + 1} paga ${porcento(NIVEIS_DO_COFRE[nivel].cdi)} do CDI, rende até ${emContos(proximo)} e custa ${emContos(custo)}. Faltam ${emContos(falta)}.`;
+  else if (proximo) plano = `O nível ${nivel + 1} paga ${porcento(NIVEIS_DO_COFRE[nivel].cdi)} do CDI e rende até ${emContos(proximo)}.${custo > dinheiro ? ` Saem ${dinheiro > 0 ? `${emContos(dinheiro)} da mão e ` : ''}${emContos(arredondar(custo - dinheiro))} do cofre, sem mexer no tempo do pagamento.` : ''}`;
   achar('#nivel-texto').textContent = `${situacao} ${plano}`.trim();
   achar('#niveis').replaceChildren(...NIVEIS_DO_COFRE.map((cada, i) => criar('tr', i + 1 === nivel ? { 'aria-current': 'true' } : {},
     criar('th', { scope: 'row', texto: String(i + 1) }),
-    criar('td', {}, criar('strong', { texto: `${cada.cdi}% do CDI` }), criar('small', { texto: `${porcento(cada.taxa)} por hora` })),
+    criar('td', {}, criar('strong', { texto: `${porcento(cada.cdi)} do CDI` }), criar('small', { texto: `${porcento(cada.taxa)} por hora` })),
     criar('td', { texto: fichas(cada.limite) }),
     criar('td', { texto: i < nivel ? (i + 1 === nivel ? 'Atual' : 'Pago') : fichas(cada.custo) }))));
   const botao = achar('#ampliar');
@@ -240,7 +241,7 @@ function ligar() {
   achar('#ampliar').addEventListener('click', async () => {
     confirmandoNivel = !confirmandoNivel;
     if (confirmandoNivel) desenhar();
-    else if (await enviar(ampliarCofre, (_, { cofre }) => `Cofre no nível ${cofre.nivel}: agora paga ${NIVEIS_DO_COFRE[cofre.nivel - 1].cdi}% do CDI e rende até ${emContos(cofre.limite)}.`)) tocar('premio');
+    else if (await enviar(ampliarCofre, (_, { cofre }) => `Cofre no nível ${cofre.nivel}: agora paga ${porcento(NIVEIS_DO_COFRE[cofre.nivel - 1].cdi)} do CDI e rende até ${emContos(cofre.limite)}.`)) tocar('premio');
   });
   achar('#cambio').addEventListener('submit', async (evento) => {
     evento.preventDefault();

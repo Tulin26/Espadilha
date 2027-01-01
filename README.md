@@ -158,23 +158,23 @@ Cada pessoa tem um código de oito letras e números, o mesmo do boteco. Ele vai
 A moeda do banco é o **conto**, também de mentira. Tudo fica salvo na conta da pessoa e aparece no extrato.
 
 - **Câmbio:** 10 fichas valem 1 conto, na ida e na volta. Na ida, só dá para trocar o que passar de 1.000 fichas, porque a recarga grátis vai até esse valor: sem isso, daria para fazer contos sem fim.
-- **Cofre (CDB):** rende por hora, mesmo com o jogo fechado: as horas que passaram são somadas quando a pessoa abre o banco. A taxa depende só do nível do cofre: o CDI do jogo é 3% por hora, e cada nível paga uma parte dele. Guardar ou tirar não muda a taxa. Cabe qualquer valor, mas só rende o que está dentro do limite do nível do cofre, para os juros não crescerem sem fim. O que rende cai no próprio cofre e também rende. Guardar ou tirar no meio da hora não recomeça a contagem: os minutos que passaram contam com o valor antigo, e os que faltam, com o novo. Só esvaziar o cofre encerra a hora.
+- **Cofre (CDB):** rende por hora, mesmo com o jogo fechado: as horas que passaram são somadas quando a pessoa abre o banco. A taxa depende só do nível do cofre: o CDI do jogo é 3% por hora, e cada nível paga um pouco mais do que ele, de 101% a 105%. Guardar ou tirar não muda a taxa. Cabe qualquer valor, mas só rende o que está dentro do limite do nível do cofre, para os juros não crescerem sem fim. O que rende cai no próprio cofre e também rende. Guardar ou tirar no meio da hora não recomeça a contagem: os minutos que passaram contam com o valor antigo, e os que faltam, com o novo. Só esvaziar o cofre encerra a hora.
 - **Níveis do cofre:** ampliar custa contos, e é o que dá uso para eles. O pagamento sai da mão e, se faltar, do próprio cofre, sem recomeçar a hora.
 
   | Nível | Paga | Rende até | Custa |
   | --- | --- | --- | --- |
-  | 1 | 65% do CDI (1,95% por hora) | 2.000 | grátis |
-  | 2 | 70% do CDI (2,1% por hora) | 3.500 | 1.500 |
-  | 3 | 75% do CDI (2,25% por hora) | 6.000 | 3.500 |
-  | 4 | 80% do CDI (2,4% por hora) | 10.000 | 7.000 |
-  | 5 | 85% do CDI (2,55% por hora) | 16.000 | 14.000 |
-  | 6 | 90% do CDI (2,7% por hora) | 25.000 | 28.000 |
-  | 7 | 95% do CDI (2,85% por hora) | 40.000 | 50.000 |
-  | 8 | 100% do CDI (3% por hora) | 60.000 | 90.000 |
+  | 1 | 101% do CDI (3,03% por hora) | 2.000 | grátis |
+  | 2 | 101,5% do CDI (3,045% por hora) | 3.500 | 1.500 |
+  | 3 | 102% do CDI (3,06% por hora) | 6.000 | 3.500 |
+  | 4 | 102,5% do CDI (3,075% por hora) | 10.000 | 7.000 |
+  | 5 | 103% do CDI (3,09% por hora) | 16.000 | 14.000 |
+  | 6 | 103,5% do CDI (3,105% por hora) | 25.000 | 28.000 |
+  | 7 | 104% do CDI (3,12% por hora) | 40.000 | 50.000 |
+  | 8 | 104,5% do CDI (3,135% por hora) | 60.000 | 90.000 |
   | 9 | 105% do CDI (3,15% por hora) | 100.000 | 150.000 |
 
 - **Ações:** seis empresas inventadas. O preço é sorteado no servidor a cada minuto, igual para todo mundo, e tende a voltar devagar ao valor de partida. Na venda, a corretora fica com 1%.
-- **Dividendos:** como na bolsa, cada empresa paga um valor por ação para quem tem a ação na data marcada. Aqui a data marcada é toda hora cheia, e o valor é uma parte do preço daquele momento: Pão de Queijo 0,95%, Boteco 0,92%, Cajuína 0,85%, Samba Discos 0,75%, Jegue 0,6% e Foguete 0,5%. Uma ação de 12 contos a 0,92% paga 0,11. O dinheiro cai na mão, e as horas com o jogo fechado são somadas ao abrir o banco. Só os primeiros 100.000 contos em ações pagam. A aba Ações mostra quanto todas pagam juntas e quanto vem de cada empresa. As taxas ficam abaixo do 1% da corretora de propósito: assim não compensa comprar um minuto antes, receber e vender. Na bolsa de verdade o preço cai depois do pagamento; aqui não, para ficar simples.
+- **Dividendos:** como na bolsa, cada empresa paga um valor por ação para quem tem a ação na data marcada. Aqui a data marcada é toda hora cheia, e o valor é uma parte do preço daquele momento: Pão de Queijo 0,95%, Boteco 0,92%, Cajuína 0,85%, Samba Discos 0,75%, Jegue 0,6% e Foguete 0,5%. Uma ação de 12 contos a 0,92% paga 0,11. O dinheiro cai na mão, e as horas com o jogo fechado são somadas ao abrir o banco. Todas as ações pagam o valor cheio, e o limite é ter 100.000 ações de cada empresa. A aba Ações mostra quanto todas pagam juntas e quanto vem de cada empresa. As taxas ficam abaixo do 1% da corretora de propósito: assim não compensa comprar um minuto antes, receber e vender. Na bolsa de verdade o preço cai depois do pagamento; aqui não, para ficar simples.
 - **Palpite:** de 1 a 500 contos em "sobe" ou "desce". Fecha entre 1 e 2 minutos depois, e quem acerta recebe 1,9 vez o valor. Em média voltam 95 de cada 100 contos.
 
 Não há tarefa agendada: quem abre o banco faz o mercado andar até a hora atual. As contas de verdade ficam em `supabase/economia.sql`. `js/regras/economia.js` repete só o que a tela mostra antes de confirmar, e um teste confere se os números são os mesmos.

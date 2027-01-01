@@ -84,7 +84,7 @@
 .niveis-do-cofre tbody tr { background: #14173f; }
 .niveis-do-cofre tbody tr[aria-current] { background: #0c5c44; color: var(--creme); }
 .niveis-do-cofre tbody th { font-weight: 800; }
-.niveis-do-cofre small { display: block; font-size: .88rem; }
+.niveis-do-cofre small { display: block; font-size: .9em; }
 #cofre-form { display: grid; align-content: start; gap: 12px; }
 
 /* ---------- Mercado ---------- */
@@ -95,11 +95,12 @@
 .dividendos-total small { font-size: .95rem; }
 .dividendos-total b { font-variant-numeric: tabular-nums; }
 .dividendos ul { display: grid; gap: 6px; }
-.dividendos li { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 12px 7px 7px; border-radius: 12px; background: #042a1e99; line-height: 1.3; }
+.dividendos li { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: center; gap: 0 10px; padding: 7px 12px 7px 7px; border-radius: 12px; background: #042a1e99; line-height: 1.3; }
 .dividendos li .sigla { min-height: 40px; font-size: .92rem; }
-.dividendos li span strong, .dividendos li small { display: block; }
+.dividendos li .sigla { grid-row: 1 / 3; }
+.dividendos-nome { grid-column: 2 / 4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dividendos li small { display: block; white-space: nowrap; }
 .dividendos li small { color: #c5e8db; font-size: .9rem; }
-.dividendos-limite { color: #c5e8db; font-size: .95rem; }
 .paga { color: var(--texto-suave); }
 .paga strong { color: var(--creme); }
 .balcao > .relogio { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; max-width: none; margin: 0 4px -6px; color: var(--creme); font-weight: 600; }
@@ -159,7 +160,6 @@ figcaption { display: flex; justify-content: space-between; color: var(--texto-s
   .acao-linha { grid-template-columns: 58px minmax(0, 1fr) 84px; gap: 10px; padding: 10px; }
   .acao-linha .risco { display: none; } /* o gráfico aparece ao tocar; aqui o espaço é do nome e do lucro */
   .sigla { font-size: .92rem; }
-  .acao-nome small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .acao-detalhes { padding-inline: 12px; }
 }
 @media (max-width: 560px) {
@@ -168,7 +168,18 @@ figcaption { display: flex; justify-content: space-between; color: var(--texto-s
   .niveis-do-cofre :is(th, td):last-child { padding-right: 9px; }
   .niveis-do-cofre :is(th, td):first-child { width: 2.8em; }
 }
-@media (max-width: 345px) { .niveis-do-cofre { font-size: .8rem; } .niveis-do-cofre :is(thead, tbody) :is(th, td) { padding-inline: 3px; } .niveis-do-cofre thead th { font-size: .78rem; } }
+@media (max-width: 385px) {
+  .acao-linha { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 8px; }
+  .acao-nome small, .dividendos li small { font-size: .82rem; }
+  .dividendos li { grid-template-columns: 48px minmax(0, 1fr) auto; column-gap: 7px; padding-right: 9px; }
+  .acao-linha .sigla, .dividendos li .sigla { min-width: 0; font-size: .8rem; }
+  .dividendos li .ganhou { font-size: .9rem; }
+  .dividendos-total > strong { font-size: 1.6rem; }
+  .niveis-do-cofre { font-size: .88rem; }
+  .niveis-do-cofre thead th { font-size: .82rem; }
+  .niveis-do-cofre th, .niveis-do-cofre td { padding-inline: 4px; }
+}
+@media (max-width: 345px) { .dividendos-total > strong { font-size: 1.4rem; } .acao-nome small, .dividendos li small { font-size: .76rem; } .dividendos li .ganhou { font-size: .82rem; } .niveis-do-cofre { font-size: .76rem; } .niveis-do-cofre :is(thead, tbody) :is(th, td) { padding-inline: 3px; } .niveis-do-cofre thead th { font-size: .78rem; } }
 /* Celular em pé: um valor por linha, para um número grande não quebrar no meio. */
 @media (max-width: 560px) {
   .patrimonio dl { grid-template-columns: minmax(0, 1fr); gap: 5px; }

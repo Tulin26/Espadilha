@@ -711,10 +711,10 @@ create function public.espadilha_custo_do_cofre(p_nivel integer) returns integer
 language sql immutable set search_path = ''
 as $$ select (array[0, 1500, 3500, 7000, 14000, 28000, 50000, 90000, 150000])[p_nivel] $$;
 
--- Quanto cada nível paga, em % por hora. O CDI do jogo é 3% por hora, e cada nível paga uma parte dele: de 65% no primeiro a 105% no último.
+-- Quanto cada nível paga, em % por hora. O CDI do jogo é 3% por hora, e cada nível paga um pouco mais: de 101% dele no primeiro a 105% no último.
 create function public.espadilha_taxa_do_cofre(p_nivel integer) returns numeric
 language sql immutable set search_path = ''
-as $$ select round((array[65, 70, 75, 80, 85, 90, 95, 100, 105])[p_nivel] * 3 / 100.0, 2) $$;
+as $$ select round((array[101, 101.5, 102, 102.5, 103, 103.5, 104, 104.5, 105])[p_nivel] * 3 / 100.0, 3) $$;
 
 -- Quanto o cofre paga pelas horas que passaram.
 create function public.espadilha_rendimento(p_guardado numeric, p_taxa numeric, p_limite numeric, p_horas numeric default 1) returns numeric
@@ -741,12 +741,12 @@ create function public.espadilha_dividendo(p_preco numeric, p_taxa numeric) retu
 language sql immutable set search_path = ''
 as $$ select greatest(trunc(p_preco * p_taxa / 100, 2), 0.01) $$;
 
--- Quanto as ações da pessoa pagam em uma hora cheia, com o preço daquela hora. Só os primeiros 100.000 contos em ações pagam:
--- quem tem mais recebe a parte proporcional, como no cofre.
+-- Quanto as ações da pessoa pagam em uma hora cheia, com o preço daquela hora. Toda ação paga.
+-- O que impede o número de crescer sem fim é o limite de 100.000 ações de cada empresa.
 create function public.espadilha_dividendos(p_user uuid, p_hora timestamptz) returns numeric
 language sql stable set search_path = ''
 as $$
-  select coalesce(round(sum(o.quantidade * public.espadilha_dividendo(x.preco, a.dividendo)) * least(1, 100000 / sum(o.quantidade * x.preco)), 2), 0)
+  select coalesce(sum(o.quantidade * public.espadilha_dividendo(x.preco, a.dividendo)), 0)
   from public.espadilha_posicoes o
     join public.espadilha_acoes a on a.id = o.acao
     -- Os preços ficam guardados por um dia. Para uma hora mais antiga, vale o primeiro que ainda existe.
