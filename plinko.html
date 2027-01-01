@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Plinko | Espadilha</title>
+  <meta name="description" content="Plinko com fichas fictícias: solte a bolinha e veja em que casa ela cai.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0d0f30">
+  <link rel="icon" href="img/espadilha.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/app/icone-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/itens.css">
+  <link rel="stylesheet" href="css/festa.css">
+  <link rel="stylesheet" href="css/jogos.css">
+  <link rel="stylesheet" href="css/celular.css">
+</head>
+<body data-pagina="plinko">
+  <main id="conteudo" class="jogo">
+    <header class="jogo-cabeca">
+      <h1>Plinko</h1>
+      <details class="ajuda">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Escolha a aposta e o risco e toque em Soltar. A bolinha desce pelos pinos, e a casa em que ela cai multiplica a aposta.</li>
+          <li>As pontas pagam mais, mas quase nunca saem. No meio, volta menos do que você apostou.</li>
+          <li>No risco alto, as pontas pagam 150 vezes, e o meio devolve bem pouco. No baixo, você perde menos em cada bolinha.</li>
+          <li>Não precisa esperar: dá para ter até cinco bolinhas caindo ao mesmo tempo. Cada uma é uma aposta.</li>
+          <li>O caminho é sorteado antes de a bolinha cair, e uma bolinha não muda a chance da próxima.</li>
+          <li>Em média, voltam 97 de cada 100 fichas apostadas, em qualquer risco.</li>
+        </ul>
+      </details>
+    </header>
+
+    <section class="painel" aria-label="Aposta">
+      <div id="aposta-espaco"></div>
+      <button class="botao botao-largo" type="button" id="principal">Soltar</button>
+    </section>
+
+    <section class="palco palco-plinko" aria-label="Mesa do Plinko">
+      <fieldset class="riscos" id="riscos"><legend>Risco</legend></fieldset>
+      <p class="recado" id="recado" role="status"></p>
+      <div class="pinos" id="pinos"></div>
+    </section>
+
+    <section class="ultimas-caixa"><h2>Suas últimas rodadas</h2><ul class="ultimas" id="ultimas"></ul></section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+  <script type="module" src="js/telas/plinko.js"></script>
+</body>
+</html>

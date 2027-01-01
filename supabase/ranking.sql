@@ -75,19 +75,27 @@ insert into public.espadilha_semanas (user_id, semana, xp, chegou_em)
   where situacao = 'encerrada' and (data at time zone 'America/Sao_Paulo')::date >= public.espadilha_semana() group by user_id;
 
 -- ---------- Funções que o site chama ----------
+-- O primeiro nome da pessoa, igual ao das mesas online.
+create function public.espadilha_nome(p_user uuid) returns text
+language sql stable set search_path = ''
+as $$
+  select coalesce(nullif(left(split_part(btrim(regexp_replace(u.raw_user_meta_data->>'nome', '\s+', ' ', 'g')), ' ', 1), 16), ''), 'Jogador')
+  from auth.users u where u.id = p_user;
+$$;
+
 -- O que os outros veem de cada pessoa: o primeiro nome (o mesmo das mesas online), o nível e o retrato. A foto fica só nas mesas.
 create function public.espadilha_no_ranking(p_user uuid) returns jsonb
 language sql stable set search_path = ''
 as $$
   select jsonb_build_object(
-    'nome', case when f.nome_escondido then 'Jogador' else coalesce(nullif(left(split_part(btrim(regexp_replace(u.raw_user_meta_data->>'nome', '\s+', ' ', 'g')), ' ', 1), 16), ''), 'Jogador') end,
+    'nome', case when f.nome_escondido then 'Jogador' else public.espadilha_nome(f.user_id) end,
     'nivel', public.espadilha_nivel(f.xp),
     'visual', coalesce((
       select jsonb_object_agg(i.tipo, i.id) from public.espadilha_compras c join public.espadilha_itens i on i.id = c.item
       where c.user_id = p_user and c.em_uso and i.tipo in ('retrato', 'moldura', 'cabeca', 'rosto', 'pescoco')
     ), '{}'::jsonb)
   )
-  from public.espadilha_perfis f join auth.users u on u.id = f.user_id where f.user_id = p_user;
+  from public.espadilha_perfis f where f.user_id = p_user;
 $$;
 
 create function public.espadilha_ranking() returns jsonb
@@ -148,6 +156,6 @@ as $$ update public.espadilha_perfis set nome_escondido = coalesce(p_esconder, f
 
 -- ---------- Quem pode chamar ----------
 revoke execute on function public.espadilha_semana(), public.espadilha_premio_da_posicao(bigint), public.espadilha_xp_para_premio(), public.espadilha_colocacao(date),
-  public.espadilha_premio_do_ranking(uuid), public.espadilha_somar_na_semana(), public.espadilha_no_ranking(uuid) from public, anon, authenticated;
+  public.espadilha_premio_do_ranking(uuid), public.espadilha_somar_na_semana(), public.espadilha_nome(uuid), public.espadilha_no_ranking(uuid) from public, anon, authenticated;
 revoke execute on function public.espadilha_ranking(), public.espadilha_pegar_ranking(), public.espadilha_esconder_nome(boolean) from public, anon;
 grant execute on function public.espadilha_ranking(), public.espadilha_pegar_ranking(), public.espadilha_esconder_nome(boolean) to authenticated;

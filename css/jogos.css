@@ -147,6 +147,33 @@
 .premios-do-niquel svg { width: 28px; height: 28px; }
 .premios-do-niquel .saiu { background: var(--gema); color: var(--noite); }
 
+/* ---------- Plinko ---------- */
+.palco-plinko { --pinos: min(100%, 560px, (100vh - 330px) * 1.08); gap: 12px; }
+.riscos { display: flex; gap: 4px; margin: 0; padding: 4px; border: 0; border-radius: 14px; background: #0d0f3099; }
+.riscos legend { float: left; align-self: center; padding: 0 8px 0 10px; font-weight: 700; } /* solta a legenda da borda, para ela ficar ao lado das opções */
+.riscos input { position: absolute; opacity: 0; pointer-events: none; }
+.riscos label { display: grid; place-items: center; min-width: 74px; min-height: 40px; margin: 0; padding: 0 12px; border-radius: 10px; font-weight: 700; cursor: pointer; }
+.riscos label:hover { background: #ffffff1f; }
+.riscos input:checked + label { background: var(--creme); color: var(--noite); text-shadow: none; }
+.riscos input:focus-visible + label { outline: 3px solid var(--gema); outline-offset: 2px; }
+.riscos:disabled label { cursor: default; }
+.riscos:disabled input:not(:checked) + label { opacity: .45; }
+.pinos { position: relative; width: var(--pinos); padding: 0; border-radius: 22px; background: linear-gradient(#171a4c, #0d0f30); box-shadow: inset 0 0 0 4px #ffffff1c, 0 7px 0 #07081c, 0 20px 34px #0006; overflow: hidden; }
+.pinos svg { display: block; width: 100%; }
+.boca { fill: var(--gema); }
+.pino { fill: #dfe3ff; transition: fill .3s; }
+.pino.bateu { fill: var(--gema); stroke: #ffc22666; stroke-width: 2.4; transition: none; }
+/* Do meio para as pontas, a casa vai do azul ao vermelho. */
+.casa-plinko { transform-box: fill-box; transform-origin: 50% 0; }
+.casa-plinko rect { fill: color-mix(in oklab, #8fb8ff, #ffc226 calc(var(--calor) * 26%)); }
+.casa-plinko:is([style*=': 4'], [style*=': 5']) rect { fill: #ff8a5c; }
+.casa-plinko[style*=': 6'] rect { fill: var(--tomate); }
+.casa-plinko text { text-shadow: none; fill: #0d0f30; font: 800 4.5px var(--letra); letter-spacing: -.1px; }
+.casa-plinko.caiu { animation: cair-na-casa .7s cubic-bezier(.3, .9, .4, 1.4); }
+.casa-plinko.caiu rect { stroke: #fff; stroke-width: .9; }
+@keyframes cair-na-casa { 35% { transform: translateY(3px) scaleY(.82); } }
+.bolinha { position: absolute; top: 0; left: 0; width: 4.03%; aspect-ratio: 1; margin: -2.015% 0 0 -2.015%; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #ffd9d0, var(--tomate) 42%, #a51f0c); box-shadow: 0 0 10px #ff6a4d99; will-change: transform; }
+
 /* ---------- Roleta ---------- */
 .palco-roleta { --alt: 42px; gap: 14px; }
 :is(.palco-roleta, .roda) .vermelho { background: #cf321b; fill: #cf321b; }
@@ -270,6 +297,7 @@
 .encosto.cadeira-praia { --cadeira: repeating-linear-gradient(90deg, #c4301b 0 14px, #1580ad 14px 28px); --madeira: #c0c8e0; }
 .encosto.cadeira-gamer { --cadeira: #1c1f4d; --madeira: #20e3b2; }
 .encosto.cadeira-trono { --cadeira: #5a1a8a; --madeira: #e0a21a; }
+.encosto.cadeira-nuvem { --cadeira: #6f86d6; --madeira: #eef3ff; }
 .voce .encosto { min-height: 56px; } /* cabe a segunda linha sem a mesa mudar de tamanho */
 .encosto .assento-acao { width: 100%; }
 .encosto .assento-acao:empty { display: none; }
@@ -435,6 +463,7 @@
 /* ---------- Mesas online ---------- */
 .jogar-online { display: inline-grid; place-items: center; margin-left: auto; padding: 0 14px; text-decoration: none; }
 .saguao { display: grid; grid-template: 'topo topo' auto 'escolha escolha' auto 'abertas criar' 1fr / minmax(0, 1fr) 330px; gap: 22px; width: 100%; max-width: 1180px; margin-inline: auto; padding: clamp(20px, 3vw, 36px); }
+[data-pagina='online'] .abas { width: fit-content; margin: clamp(16px, 3vw, 30px) auto 0 max(clamp(16px, 3vw, 36px), (100% - 1180px) / 2 + 36px); }
 .saguao header { grid-area: topo; }
 .saguao h1 { font-size: clamp(2.2rem, 4vw, 3rem); margin-bottom: 8px; }
 .saguao h2 { font-size: 1.5rem; }
@@ -446,6 +475,9 @@
 .abertas-caixa { grid-area: abertas; }
 .abertas { display: grid; gap: 8px; margin: 14px 0 26px; }
 .abertas li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 12px 12px 12px 18px; border-radius: 12px; background: var(--noite-clara); }
+#amigos-jogando .rosto { width: 46px; }
+#amigos-jogando li { padding-left: 12px; }
+#amigos-jogando span { flex: 1 1 150px; }
 .abertas li.vazio { padding: 22px 18px; }
 .abertas strong { font: 400 1.35rem/1 var(--titulo); letter-spacing: .06em; }
 .abertas .botao { margin-left: auto; }
@@ -477,8 +509,24 @@
 .acoes:empty { display: none; }
 #mesa .aposta-atalhos { margin-bottom: 12px; }
 
-.palco-moldura { grid-area: palco; display: grid; grid-template-rows: auto 1fr; gap: 10px; min-width: 0; }
-.palco-moldura .recado { padding: 10px 14px; border-radius: 12px; background: var(--noite-clara); }
+.palco-moldura { position: relative; grid-area: palco; display: grid; grid-template-rows: auto 1fr; gap: 10px; min-width: 0; }
+.recado-linha { position: relative; z-index: 13; display: flex; gap: 8px; }
+.palco-moldura .recado { flex: 1; min-width: 0; padding: 10px 14px; border-radius: 12px; background: var(--noite-clara); }
+.reagir { flex: none; display: grid; place-items: center; width: 52px; padding: 0; border: 0; border-radius: 12px; background: var(--creme); color: var(--noite); }
+.reagir svg { width: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.reagir:hover, .reagir[aria-expanded='true'] { background: var(--gema); }
+.reagir:disabled { opacity: .45; }
+.reacoes { position: absolute; top: calc(100% + 8px); right: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(100%, 380px); padding: 8px; border-radius: 16px; background: #0d0f30f2; box-shadow: 0 0 0 2px #ffffff26, 0 14px 30px #0009; }
+.reacoes[hidden] { display: none; }
+.reacoes button { min-height: 46px; padding: 0 4px; border: 0; border-radius: 11px; background: var(--creme); color: #c92f19; font: 400 1.05rem/1.1 var(--titulo); }
+.reacoes button:hover { background: var(--gema); color: var(--noite); }
+/* O balão sobe do rosto de quem reagiu e some sozinho. */
+.reacao { position: absolute; top: 74px; left: 50%; z-index: 12; padding: 5px 16px 6px; border-radius: 18px; background: #fff; color: #c92f19; font: 400 1.35rem/1.2 var(--titulo); white-space: nowrap; pointer-events: none; transform: translate(-50%, -100%); transform-origin: 50% 110%; box-shadow: 0 6px 18px #0008; animation: reagir 3.2s cubic-bezier(.2, .9, .3, 1.4) both; }
+.reacao::after { content: ''; position: absolute; top: calc(100% - 2px); left: calc(50% - 8px); border: 8px solid #0000; border-top: 10px solid #fff; border-bottom: 0; }
+.reacao-truco, .reacao-forte { background: var(--tomate); color: var(--creme); }
+.reacao-truco::after, .reacao-forte::after { border-top-color: var(--tomate); }
+@keyframes reagir { 0% { scale: 0; } 9%, 86% { scale: 1; opacity: 1; } 100% { scale: .9; opacity: 0; } }
+.amizade { color: var(--texto-suave); font-weight: 700; }
 .recado.apressado { background: var(--tomate); color: var(--noite); }
 .palco-moldura .palco { grid-area: auto; }
 .palco-online { grid-template-columns: minmax(0, 1fr); }
@@ -616,6 +664,7 @@
 }
 
 @media (max-width: 960px) {
+  [data-pagina='online'] .abas { width: auto; margin-inline: 16px; }
   .saguao { grid-template: 'topo' auto 'escolha' auto 'abertas' auto 'criar' auto / minmax(0, 1fr); padding-top: 18px; }
   .palco-online { min-height: 0; }
   .palco-online.palco-truco { --largura-carta: 60px; gap: 6px; }
@@ -638,7 +687,7 @@
   .palco-voo { padding: 0; }
   .ceu { min-height: 330px; }
   .palco-voo { min-height: 330px; }
-  :is(.palco-mines, .palco-niquel, .palco-roleta) { min-height: 0; }
+  :is(.palco-mines, .palco-niquel, .palco-roleta, .palco-plinko) { min-height: 0; }
   .campo { width: min(100%, 380px); }
   .painel { padding: 16px; }
 }

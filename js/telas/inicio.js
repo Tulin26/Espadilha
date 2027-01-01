@@ -1,5 +1,6 @@
 // Página inicial: monta o leque, a faixa e a grade a partir da lista de jogos.
 import { lerRanking } from '../banco.js';
+import { temConvite } from '../chegada.js';
 import { JOGOS, desenhoDoJogo } from '../desenhos.js';
 import { ligarInstalacao } from '../instalar.js';
 import { montarPagina } from '../layout.js';
@@ -27,12 +28,13 @@ achar('#grade').append(...JOGOS.map((jogo) => criar('a', {
     <p>${jogo.frase}</p>`,
 })));
 
-const FALAS = ['Truco!', 'Seis!', 'Pede carta', 'Bingo!', 'Pago pra ver', 'Nove!', 'Retira antes', 'Lá e lô!', 'Vinte e um', 'Três zaps!', 'Deu preto', 'All-in', 'Passo!', 'Doze!', 'Olha o zap'];
+const FALAS = ['Truco!', 'Seis!', 'Pede carta', 'Bingo!', 'Pago pra ver', 'Nove!', 'Retira antes', 'Lá e lô!', 'Vinte e um', 'Três zaps!', 'Deu preto', 'Caiu na ponta!', 'All-in', 'Passo!', 'Doze!', 'Olha o zap'];
 const trecho = FALAS.map((fala) => `<span>${fala}</span>`).join('');
 achar('#faixa').innerHTML = trecho.repeat(4); // repetido para a faixa correr sem emenda
 
 ligarInstalacao(achar('#instalar'));
 const usuario = await montarPagina();
+if (!usuario && temConvite()) achar('#chamada').textContent = 'Um amigo te chamou! Crie a conta grátis e jogue 5 rodadas: cada um de vocês ganha um presente. As fichas são de mentira.';
 if (usuario) {
   achar('#chamada').textContent = `Que bom te ver, ${usuario.nome.split(' ')[0]}. Sua mão já está aberta: toque em uma carta para jogar.`;
   achar('#botoes').replaceChildren(

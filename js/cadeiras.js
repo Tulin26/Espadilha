@@ -18,7 +18,12 @@ function visualDe(nome, { eu, robo, lugar = 0, visual }) {
 }
 
 /** Só o rosto de quem está na mesa, sem cadeira. */
-export const rostoDe = (nome, quem) => rosto(visualDe(nome, quem));
+export const rostoDe = (nome, quem) => marcar(rosto(visualDe(nome, quem)), quem);
+/** O lugar fica escrito no desenho, para a reação aparecer em cima de quem falou (js/reacoes.js). */
+function marcar(elemento, { lugar }) {
+  if (lugar !== undefined) elemento.dataset.sentado = lugar;
+  return elemento;
+}
 
 /** Cadeira vista de frente, com a pessoa ou o robô sentado. Sem nome, fica vazia. */
 export function cadeira(nome, quem = {}) {
@@ -30,13 +35,13 @@ export function cadeira(nome, quem = {}) {
     caixa.append(criar('button', { classe: 'ver-foto', type: 'button', 'aria-label': `Foto de ${nome}: ver ou denunciar`,
       onclick: () => window.dispatchEvent(new CustomEvent('ver-foto', { detail: { nome, lugar: quem.lugar, visual } })) }));
   }
-  return caixa;
+  return marcar(caixa, nome ? quem : {});
 }
 
 /** Cadeira vista de costas, para quem está do lado de cá da mesa: os textos ficam escritos no encosto. */
 export function encosto(nome, quem = {}, ...textos) {
   const visual = visualDe(nome, quem);
-  return criar('div', { classe: `encosto ${visual.cadeira ?? ''}` }, rosto(visual), ...textos);
+  return marcar(criar('div', { classe: `encosto ${visual.cadeira ?? ''}` }, rosto(visual), ...textos), quem);
 }
 
 export const sinalDaVez = (texto) => criar('span', { classe: 'sinal-vez', texto });

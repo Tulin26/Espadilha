@@ -11,6 +11,7 @@ const SONS = {
   bola: [nota(520, 0, 0.07, 0.16), nota(780, 0.06, 0.1, 0.14)],
   gema: [nota(740, 0, 0.12, 0.18), nota(1110, 0.05, 0.16, 0.12)],
   gira: [nota(300, 0, 0.03, 0.07, 'square')],
+  pino: [nota(880, 0, 0.07, 0.09, 'sine')],
   parou: [nota(170, 0, 0.09, 0.3), nota(900, 0, 0.03, 0.1, 'chiado')],
   mina: [nota(140, 0, 0.5, 0.5, 'chiado'), nota(70, 0, 0.45, 0.45, 'sine')],
   decolou: [nota(700, 0, 0.7, 0.12, 'chiado')],

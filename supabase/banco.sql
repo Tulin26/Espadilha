@@ -1,4 +1,4 @@
--- Banco do Espadilha no Supabase. Ordem dos arquivos: banco, mesas, loja, passe, economia, ranking e carteira.
+-- Banco do Espadilha no Supabase. Ordem dos arquivos: banco, mesas, loja, passe, economia, ranking, boteco, amigos e carteira.
 -- Fica no mesmo projeto do Canto do Cupim, por isso tudo aqui começa com "espadilha_".
 -- O login usa a tabela auth.users, que é do próprio Supabase. A senha nunca passa por estas tabelas.
 
@@ -12,7 +12,7 @@ create table public.espadilha_perfis (
 create table public.espadilha_apostas (
   id        uuid primary key,
   user_id   uuid not null references public.espadilha_perfis(user_id) on delete cascade,
-  jogo      text not null check (jogo in ('mines', 'aviaozinho', 'niquel', 'roleta', 'blackjack', 'poker', 'truco', 'domino', 'bingo')),
+  jogo      text not null check (jogo in ('mines', 'aviaozinho', 'niquel', 'roleta', 'plinko', 'blackjack', 'poker', 'truco', 'domino', 'bingo')),
   apostado  numeric not null check (apostado >= 1),
   retorno   numeric not null default 0 check (retorno >= 0),
   situacao  text not null default 'aberta' check (situacao in ('aberta', 'encerrada')),
@@ -113,6 +113,7 @@ begin
     when 'aviaozinho' then 10000
     when 'niquel' then 250        -- o zap nas nove casas: 50 vezes em cada uma das 5 linhas
     when 'roleta' then 36         -- todas as fichas no número que saiu
+    when 'plinko' then 150        -- a casa da ponta, no risco alto
     when 'blackjack' then 2.5
     when 'poker' then 4           -- quatro pessoas na mesa
     when 'truco' then 2

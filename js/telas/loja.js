@@ -26,6 +26,12 @@ const ehAcessorio = (tipo) => LUGARES_DO_CORPO.some((lugar) => lugar.tipo === ti
 
 let itens = [];
 let ocupado = false; // true enquanto o banco responde
+let trocaEm = 0; // quando a vitrine do dia muda
+
+/** Quem está na vitrine do dia custa o preço de hoje. */
+const precoDeHoje = ({ hoje, preco }) => hoje ?? preco;
+/** Item raro só se compra no dia dele. */
+const foraDaVitrine = ({ raro, hoje, tem }) => raro && !tem && hoje === null;
 
 /** Prateleira das fichas: todos os jeitos de conseguir mais, sem pagar. */
 function desenharFichas({ saldo, presente, passe }) {
@@ -97,12 +103,36 @@ function estaEmUso({ id, tipo, preco }, visual) {
   return id === (visual[tipo] ?? PADRAO[tipo] ?? (preco === 0 ? id : null));
 }
 
+/** Três itens que mudam todo dia: um raro e dois com desconto. */
+function desenharVitrine() {
+  const deHoje = itens.filter((item) => item.hoje !== null).sort((a, b) => b.raro - a.raro);
+  achar('#vitrine-do-dia').hidden = deHoje.length === 0;
+  if (deHoje.length === 0) return;
+  trocaEm = Date.now() + (deHoje[0].acaba_em + 2) * 1000;
+  contarVitrine();
+  const { visual } = lerCarteira();
+  achar('#itens-do-dia').replaceChildren(...deHoje.map((item) => criar('article', { classe: `item ${item.raro ? 'raro' : ''}` },
+    criar('span', { classe: 'selo', texto: item.raro ? 'Raro' : '30% a menos' }),
+    amostraDoItem(item),
+    criar('h3', { texto: item.nome }),
+    criar('p', { classe: 'item-preco' }, item.tem ? 'Seu' : criar('b', { texto: comMoeda(item.hoje, item) }), !item.tem && !item.raro && criar('s', { texto: fichas(item.preco), 'aria-label': `antes ${fichas(item.preco)}` }),
+      item.raro && !item.tem && criar('small', { texto: `Depois de hoje, só volta em ${emDias(item.volta_em)}.` })),
+    botaoDo(item, estaEmUso(item, visual)))));
+}
+const emDias = (dias) => (dias === 1 ? '1 dia' : `${dias} dias`);
+
+function contarVitrine() {
+  const minutos = Math.max(0, Math.ceil((trocaEm - Date.now()) / 60000));
+  achar('#troca-da-vitrine').textContent = minutos >= 60 ? `Troca em ${Math.floor(minutos / 60)} h ${minutos % 60} min` : `Troca em ${minutos} min`;
+}
+
 function desenhar() {
+  desenharVitrine();
   const { visual } = lerCarteira();
   desenharFichas(lerCarteira());
   desenharLugar(lerCarteira());
   desenharGuardaRoupa(visual);
-  const comFoco = document.activeElement?.closest('[data-item]')?.dataset.item;
+  const comFoco = document.activeElement?.closest('#prateleiras [data-item]')?.dataset.item;
   achar('#prateleiras').replaceChildren(...PRATELEIRAS.map(({ tipo, nome }) => criar('section', { id: `prateleira-${tipo}` },
     criar('h2', { texto: nome }),
     criar('div', { classe: 'prateleira' }, ...itens.filter((item) => item.tipo === tipo).map((item) => {
@@ -111,7 +141,7 @@ function desenhar() {
         seloDo(item) && criar('span', { classe: 'selo', texto: seloDo(item) }),
         amostraDoItem(item),
         criar('h3', { texto: item.nome }),
-        criar('p', { classe: 'item-preco', texto: precoDo(item) }),
+        criar('p', { classe: 'item-preco', texto: precoDo(item) }, !item.tem && item.hoje !== null && !item.raro && criar('s', { texto: fichas(item.preco), 'aria-label': `antes ${fichas(item.preco)}` })),
         botaoDo(item, emUso));
     })))));
   if (comFoco) { // quem usa o teclado continua no mesmo item
@@ -121,7 +151,10 @@ function desenhar() {
 }
 
 /** De onde vem o item que não se compra. */
-function seloDo({ dia, etapa, nivel, conquista }) {
+function seloDo({ dia, etapa, nivel, conquista, raro, hoje, convite }) {
+  if (raro) return 'Raro';
+  if (hoje !== null) return 'Hoje 30% a menos';
+  if (convite) return 'Convite';
   if (conquista) return 'Conquista';
   if (nivel) return `Nível ${nivel}`;
   if (etapa) return 'Passe';
@@ -129,9 +162,10 @@ function seloDo({ dia, etapa, nivel, conquista }) {
 }
 
 function precoDo(item) {
-  const { tem, preco, dia, etapa, nivel, conquista } = item;
+  const { tem, preco, dia, etapa, nivel, conquista, convite } = item;
   if (tem) return preco === 0 ? 'Vem com a conta' : 'Seu';
-  if (preco !== null) return comMoeda(preco, item);
+  if (preco !== null) return comMoeda(precoDeHoje(item), item);
+  if (convite) return 'Traga um amigo novo';
   if (conquista) return `Conquista “${conquista}”`;
   if (nivel) return `Prêmio do nível ${nivel}`;
   return etapa ? `Etapa ${etapa} do passe` : `Presente do dia ${dia}, em dias seguidos`;
@@ -152,12 +186,17 @@ function botaoDo(item, emUso) {
   } else if (item.dia) {
     texto = 'Ver presente';
     acao = abrirPresente;
+  } else if (foraDaVitrine(item)) {
+    texto = `Na vitrine em ${emDias(item.volta_em)}`;
+    acao = null;
+  } else if (item.convite) {
+    return criar('a', { classe: 'botao botao-claro', href: 'amigos.html#presente', texto: 'Ver como ganhar', 'aria-label': `Ver como ganhar: ${item.nome}` });
   } else if (item.conquista) {
     return criar('a', { classe: 'botao botao-claro', href: 'conquistas.html', texto: 'Ver conquistas', 'aria-label': `Ver como ganhar: ${item.nome}` });
   } else if (item.preco === null) {
     return criar('a', { classe: 'botao botao-claro', href: item.nivel ? 'passe.html' : 'passe.html#mes', texto: item.nivel ? 'Ver meu nível' : 'Ver o passe', 'aria-label': `Ver como ganhar: ${item.nome}` });
-  } else if (naMoeda(item) < item.preco) {
-    texto = `Faltam ${comMoeda(arredondar(item.preco - naMoeda(item)), item)}`;
+  } else if (naMoeda(item) < precoDeHoje(item)) {
+    texto = `Faltam ${comMoeda(arredondar(precoDeHoje(item) - naMoeda(item)), item)}`;
     acao = null;
   }
   return criar('button', {
@@ -179,13 +218,13 @@ function comprar(item) {
   const janela = criar('dialog', { classe: 'janela compra', 'aria-labelledby': 'compra-titulo' },
     criar('h2', { id: 'compra-titulo', texto: `Levar “${item.nome}”?` }),
     amostraDoItem(item),
-    criar('dl', {}, linha(item.moeda === 'contos' ? 'Na mão' : 'Seu saldo', tenho), linha('Preço', item.preco), linha('Vai sobrar', arredondar(tenho - item.preco))),
+    criar('dl', {}, linha(item.moeda === 'contos' ? 'Na mão' : 'Seu saldo', tenho), linha(item.hoje !== null ? 'Preço de hoje' : 'Preço', precoDeHoje(item)), linha('Vai sobrar', arredondar(tenho - precoDeHoje(item)))),
     criar('div', { classe: 'acoes' },
       criar('button', { classe: 'botao botao-claro', type: 'button', texto: 'Agora não', onclick: () => janela.close() }),
       criar('button', { classe: 'botao', type: 'button', texto: 'Comprar e usar', onclick: () => {
         janela.close();
         enviar(async () => {
-          await comprarItem(item.id);
+          await comprarItem(item.id, precoDeHoje(item));
           if (item.tipo === 'retrato') await tirarFoto();
         }, `“${item.nome}” é seu e já está em uso.`);
       } })),
@@ -254,6 +293,7 @@ async function enviar(pedido, mensagem) {
     achar('#recado').textContent = mensagem;
   } catch (erro) {
     avisar(erro.message);
+    itens = await lerLoja().catch(() => itens); // o preço pode ter mudado
   }
   ocupado = false;
   desenhar();
@@ -268,6 +308,10 @@ if (await montarPagina({ exigeLogin: true })) {
     achar('#corredor').append(...[...PRATELEIRAS.map(({ tipo, nome }) => [`prateleira-${tipo}`, nome]), ['fichas', 'Fichas de graça']]
       .map(([id, nome]) => criar('a', { href: `#${id}`, texto: nome })));
     desenhar();
+    setInterval(() => {
+      contarVitrine();
+      if (!ocupado && !document.hidden && Date.now() > trocaEm) enviar(() => {}, 'A vitrine trocou: tem três itens novos.'); // passou da meia-noite
+    }, 20000);
     if (location.hash) achar(location.hash)?.scrollIntoView(); // as prateleiras só existem agora
     achar('#foto').addEventListener('change', async (evento) => {
       const [arquivo] = evento.target.files;

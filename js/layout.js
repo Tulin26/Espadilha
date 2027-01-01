@@ -4,6 +4,7 @@ import { carregarCarteira, lerMinhaFoto } from './banco.js';
 import { meuVisual } from './cadeiras.js';
 import { sair, usuarioAtual } from './contas.js';
 import { JOGOS, LOGO } from './desenhos.js';
+import { guardarConvite, receberConvite } from './chegada.js';
 import { avisarPronta, cartaDoNivel, mostrarXpGanho, subirDeNivel } from './festa.js';
 import { icone } from './icones.js';
 import './instalar.js'; // deixa o site pronto para virar aplicativo
@@ -15,6 +16,7 @@ import { achar, avisar, contarAte, criar, fichas } from './util.js';
 // Páginas irmãs: aparecem como abas no alto uma da outra.
 const ABAS = [
   { 'carteira': 'Fichas', 'banco': 'Banco' },
+  { 'online': 'Mesas online', 'amigos': 'Amigos' },
   { 'loja': 'Loja', 'boteco': 'Meu Boteco' },
   { 'passe': 'Passe', 'conquistas': 'Missões', 'ranking': 'Ranking' },
 ];
@@ -25,12 +27,13 @@ function vestir(visual) {
   gravar('visual', visual); // na próxima página, o visual aparece antes de o banco responder
 }
 vestir(ler('visual', {}));
+guardarConvite(); // antes de a página mexer no endereço
 
 let nivelAntes = null;
 let prontasAntes = null; // { missoes, conquistas } que esperavam para ser pegas
 
 /** Atualiza o nível no topo, comemora quando ele sobe e marca o link do passe se há prêmio para pegar. */
-function mostrarNivel({ nivel, passe, conquistas = 0, missoes = 0, ranking = 0 }) {
+function mostrarNivel({ nivel, passe, conquistas = 0, missoes = 0, ranking = 0, amigos = 0 }) {
   if (nivel.xp !== nivelAntes?.xp) {
     const lugar = achar('.nivel-topo');
     lugar.setAttribute('aria-label', `Nível ${nivel.numero}, ${fichas(nivel.xp - nivel.de)} de ${fichas(nivel.ate - nivel.de)} XP`);
@@ -47,6 +50,7 @@ function mostrarNivel({ nivel, passe, conquistas = 0, missoes = 0, ranking = 0 }
   }
   for (const atalho of document.querySelectorAll('a[href="conquistas.html"]:not(.conquista-pronta)')) atalho.classList.toggle('tem-novidade', conquistas + missoes > 0);
   for (const atalho of document.querySelectorAll('nav a[href="ranking.html"]')) atalho.classList.toggle('tem-novidade', ranking > 0);
+  for (const atalho of document.querySelectorAll('nav a[href="amigos.html"], .celular a[href="online.html"]')) atalho.classList.toggle('tem-novidade', amigos > 0);
   if (prontasAntes && document.body.dataset.pagina !== 'conquistas') {
     if (missoes > prontasAntes.missoes) avisarPronta('Missão completa!');
     else if (conquistas > prontasAntes.conquistas) avisarPronta('Conquista completa!');
@@ -130,6 +134,7 @@ export async function montarPagina({ exigeLogin = false } = {}) {
     const carteira = carregarCarteira();
     if (exigeLogin) await carteira;
     else carteira.catch((erro) => avisar(erro.message));
+    carteira.then(receberConvite).catch(() => {});
   } catch (erro) {
     avisar(erro.message);
     return null;
@@ -157,6 +162,7 @@ function menuLateral(pagina, usuario) {
       pagina === jogo.id,
     )),
     link('online.html', `${icone('online')}Mesas online`, pagina === 'online'),
+    ...(usuario ? [link('amigos.html', `${icone('amigos')}Amigos`, pagina === 'amigos')] : []),
     criar('p', { classe: 'menu-titulo', texto: 'Conta' }),
   );
   if (usuario) {
@@ -216,7 +222,7 @@ function menuDoCelular(pagina, usuario) {
   if (usuario) { // cabem cinco: para o início, o caminho é o logo no topo
     menu.append(
       link('index.html#jogos', `${icone('inicio')}Jogos`, emJogo || pagina === 'inicio', ''),
-      link('online.html', `${icone('online')}Online`, pagina === 'online', ''),
+      link('online.html', `${icone('online')}Online`, pagina === 'online' || pagina === 'amigos', ''), // os amigos ficam na aba ao lado
       link('banco.html', `${icone('banco')}Banco`, pagina === 'banco' || pagina === 'carteira', ''), // a carteira fica na aba ao lado
       link('loja.html', `${icone('loja')}Loja`, pagina === 'loja' || pagina === 'boteco', ''), // o boteco também é uma aba
       link('passe.html', `${icone('passe')}Prêmios`, ['passe', 'conquistas', 'ranking'].includes(pagina), ''), // as três são abas

@@ -14,6 +14,7 @@ declare
 begin
   if eu is null then raise exception 'Entre na sua conta para jogar.'; end if;
   insert into public.espadilha_perfis (user_id) values (eu) on conflict do nothing;
+  update public.espadilha_perfis set visto_em = now() where user_id = eu and (visto_em is null or visto_em < now() - interval '1 minute'); -- os amigos veem quem está no site (amigos.sql)
   select * into perfil from public.espadilha_perfis where user_id = eu;
 
   dia_atual := case
@@ -35,6 +36,8 @@ begin
     'conquistas', public.espadilha_conquistas_prontas(eu),    -- quantas esperam para ser pegas
     'missoes', public.espadilha_missoes_prontas(eu),          -- o mesmo, para as missões de hoje
     'ranking', coalesce((select p.contos from public.espadilha_premio_do_ranking(eu) p), 0), -- contos da semana passada que esperam (ranking.sql)
+    'codigo', public.espadilha_codigo_de(eu),                 -- vai nos links que a pessoa manda (amigos.sql)
+    'amigos', public.espadilha_novidades_dos_amigos(eu),      -- pedidos de amizade e presentes de convite que esperam
     'historico', coalesce((
       select jsonb_agg(to_jsonb(a) - 'user_id' order by a.data desc)
       from (select * from public.espadilha_apostas where user_id = eu order by data desc limit 200) a

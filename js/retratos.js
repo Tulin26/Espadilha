@@ -83,6 +83,22 @@ const RETRATOS = {
     <ellipse cx="35" cy="49" rx="7" ry="7.5" fill="#c9f28a"/><ellipse cx="65" cy="49" rx="7" ry="7.5" fill="#c9f28a"/><ellipse cx="35.5" cy="49" rx="2.6" ry="6.6" fill="#1d1411"/><ellipse cx="65.5" cy="49" rx="2.6" ry="6.6" fill="#1d1411"/>
     <path fill="#d9566e" d="M45 61h10l-5 6Z"/><path fill="none" stroke="#5e2c1a" stroke-width="2" stroke-linecap="round" d="M50 67c-1 5-7 6-10 3M50 67c1 5 7 6 10 3M30 65l-17-3M30 70l-16 3M70 65l17-3M70 70l16 3"/>
     <path fill="#f4472e" d="M30 84c12 5 28 5 40 0l1 7c-13 5-29 5-42 0Z"/><circle cx="50" cy="92" r="5" fill="#ffc226"/>`],
+  'retrato-capivara': ['#8fe3d0', '#0e5a66', `
+    <path fill="#8a5a34" d="M14 104c0-22 14-32 36-32s36 10 36 32v30H14Z"/>
+    <path fill="#7a4c29" d="M29 27c-5-9 4-15 11-8l2 9ZM71 27c5-9-4-15-11-8l-2 9Z"/><path fill="#4d2c14" d="M31.5 25c-2-5 2-7 5-4ZM68.5 25c2-5-2-7-5-4Z"/>
+    <path fill="#a8703f" d="M28 44c0-15 9-22 22-22s22 7 22 22c0 5 2 9 2 17 0 15-10 23-24 23s-24-8-24-23c0-8 2-12 2-17Z"/>
+    <path fill="#ffffff1c" d="M33 42c1-10 7-15 15-16-8 4-12 9-13 18Z"/>
+    <path fill="#8a5a34" d="M32 62c0-9 8-12 18-12s18 3 18 12c0 12-7 18-18 18s-18-6-18-18Z"/>
+    <path fill="#2b1a10" d="M41 56c3-3 15-3 18 0-1 5-5 7-9 7s-8-2-9-7Z"/><path fill="none" stroke="#2b1a10" stroke-width="2" stroke-linecap="round" d="M50 63v6M42 71c4 3 12 3 16 0"/>
+    <g fill="#1d1411"><path d="M32.5 42c2-4 7-4 9 0-2 2.4-7 2.4-9 0ZM58.5 42c2-4 7-4 9 0-2 2.4-7 2.4-9 0Z"/></g><g fill="#fff"><circle cx="38.5" cy="41" r="1"/><circle cx="64.5" cy="41" r="1"/></g>
+    <circle cx="50" cy="17" r="7.5" fill="#ff9d1f"/><path fill="#fff6" d="M45.5 15c1-2.5 3-3.6 5-3.6-2 1-3 2.3-3.6 4.4Z"/><path fill="#2f9a4d" d="M50 11c1-4 5-5 8-4-1 4-4 5-8 4Z"/>`],
+  'retrato-tucano': ['#ffe07a', '#d0531a', `
+    <path fill="#15162e" d="M16 104c0-28 10-42 30-42s34 14 36 42v30H16Z"/><path fill="#fff3da" d="M30 104c0-20 6-30 17-30s19 10 20 30v30H30Z"/><path fill="#f4472e" d="M36 104c1-6 5-9 11-9s12 3 13 9v30H36Z"/>
+    <path fill="#15162e" d="M20 46c0-18 11-28 25-28s24 10 24 26c0 20-9 32-24 32S20 64 20 46Z"/>
+    <path fill="#fff3da" d="M34 60c-3-16 6-27 18-27 8 0 13 5 13 13 0 14-8 26-17 27-7 1-12-4-14-13Z"/>
+    <path fill="#ff8a1f" d="M53 41c8-11 24-12 34-3 8 8 8 22 2 32-3-9-8-13-17-13-10 0-18-4-19-16Z"/><path fill="#ffc226" d="M56 39c8-8 21-9 30 0 4 4 6 10 6 15-4-8-10-11-18-11-7 0-13 0-18-4Z"/>
+    <path fill="#15162e" d="M91 50c2 7 1 14-2 20-1-4-3-7-5-9 4-2 6-6 7-11Z"/><path fill="none" stroke="#b3470a" stroke-width="1.6" stroke-linecap="round" d="M58 53c9 1 20-1 26 6"/>
+    <circle cx="46" cy="42" r="7.5" fill="#35c9ff"/><circle cx="46" cy="42" r="4.6" fill="#15162e"/><circle cx="47.6" cy="40.4" r="1.5" fill="#fff"/>`],
   'retrato-dj': ['#ff8ad1', '#4b1a8a', pessoa({ pele: '#b9774a', cabelo: 'curto', cor: '#1d1411', roupa: '#1b1d4d', gola: '<path fill="none" stroke="#ffc226" stroke-width="3" d="M38 72c3 12 21 12 24 0"/>', oculos: `
     <path fill="#0d0e24" d="M35 41h30v5c0 5-3 7-7 7s-6-2-7-6h-2c-1 4-3 6-7 6s-7-2-7-7Z"/><path fill="#7fe9ff" opacity=".75" d="m38 43 6 0-5 7c-1-1-2-4-1-7ZM53 43h6l-5 6c-1-2-1-4-1-6Z"/>`, chapeu: `
     <path fill="none" stroke="#20c9e8" stroke-width="4.5" d="M31 46c-3-22 8-31 19-31s22 9 19 31"/><rect x="26" y="40" width="9" height="17" rx="4.5" fill="#20c9e8"/><rect x="65" y="40" width="9" height="17" rx="4.5" fill="#168da6"/>` })],
@@ -141,6 +157,13 @@ const MOLDURAS = {
   'moldura-fogo': volta(14, (i) => `<path fill="${i % 2 ? '#f4472e' : '#ff7a1a'}" d="M50 14c1-6 4-7 5-${i % 2 ? 12 : 15} 4 3 5 5 5 8 2-1 3-3 3-5 5 5 7 10 5 14Z"/><path fill="#ffc226" d="M56 13c0-4 2-5 3-8 3 3 4 5 3 8Z"/>`) + aro(47.5, '#8a1a0a', 8) + aro(47.5, '#ffc226', 3),
   'moldura-coroa': aro(48.5, '#8a5a00', 12) + aro(48.5, '#ffc226', 9) + aro(52, '#fff0b8', 1.8) + aro(45, '#d98a00', 1.8) + volta(16, (i) => (i === 0 ? '' : `<circle cx="60" cy="11.5" r="2.6" fill="${i % 2 ? '#fff3da' : '#f4472e'}"/>`))
     + '<path fill="#ffc226" stroke="#8a5a00" stroke-width="2" stroke-linejoin="round" d="M42 19 38-1l12 8L60-6 70 7l12-8-4 20c-11-4-25-4-36 0Z"/><circle cx="60" cy="10" r="3.5" fill="#f4472e"/><circle cx="49" cy="12" r="2.4" fill="#35c9ff"/><circle cx="71" cy="12" r="2.4" fill="#35c9ff"/>',
+  'moldura-diamante': aro(48.5, '#123a5e', 13) + aro(48.5, '#5fb6e8', 10) + aro(53, '#e8fbff', 1.6) + aro(44, '#e8fbff', 1.6)
+    + volta(12, (i) => `<g transform="translate(60 11.5) scale(${i % 3 ? 0.72 : 1.15})"><path fill="#dff8ff" stroke="#123a5e" stroke-width="1.3" stroke-linejoin="round" d="M-6.5-6h13L11-1 0 10-11-1Z"/><path fill="#8fdcff" d="M-4-1h8L0 9Z"/><path fill="#fff" d="M-6-5.4h5L-4-1.2h-6.2Z"/></g>`),
+  'moldura-arcoiris': aro(48.5, '#1b1d4d', 14) + ['#f4472e', '#ff9d1f', '#ffe14d', '#2cc295', '#35a8ff', '#a45fff'].map((cor, i) => aro(53.4 - i * 2, cor, 2.2)).join('')
+    + '<g fill="#fff"><path d="M12 92c-7 0-9-9-2-11 1-7 11-7 13-1 8-1 9 11 1 12Z"/><path d="M96 92c-8-1-7-13 1-12 2-6 12-6 13 1 7 2 5 11-2 11Z"/></g><g fill="#cfe0ff"><path d="M9 92c-4-1-5-4-4-6 3 4 12 4 19 3-1 2-2 3-4 3ZM96 92c-2 0-3-1-4-3 7 1 16 1 19-3 1 2 0 5-4 6Z"/></g>',
+  'moldura-amizade': aro(48.5, '#5e1236', 12) + aro(48.5, '#ff6f9f', 9) + aro(48.5, '#ffd0de', 9, 'stroke-dasharray="6 9.2"')
+    + volta(6, (i) => (i === 3 ? '' : `<path transform="translate(${i === 0 ? '60 10' : '60 11.5'}) scale(${i === 0 ? 0.2 : 0.13}) translate(-50 -50)" fill="${i % 2 ? '#fff3da' : '#f4472e'}" stroke="#5e1236" stroke-width="7" d="${CAMINHO_DO_NAIPE.copas}"/>`))
+    + '<g stroke="#5e1236" stroke-width="2"><circle cx="52" cy="107" r="9" fill="#ffc226"/><circle cx="68" cy="107" r="9" fill="#2cc295"/></g><g fill="none" stroke="#5e1236" stroke-width="1.6" stroke-linecap="round"><path d="M49 105v1.5M54 105v1.5M48.5 109.5c2 2.4 5 2.4 7 0M66 105v1.5M71 105v1.5M65 109.5c2 2.4 5 2.4 7 0"/></g>',
   'moldura-zap': aro(48.5, '#04261b', 12) + aro(48.5, '#127a56', 8) + aro(53, '#ffc226', 1.8) + aro(44, '#ffc226', 1.8)
     + volta(4, () => `<circle cx="60" cy="10" r="10" fill="#ffc226"/><path transform="translate(53.5 3.2) scale(.13)" fill="#04261b" d="${CAMINHO_DO_NAIPE.paus}"/>`),
 };
@@ -173,6 +196,13 @@ const CADEIRAS = {
     <path fill="#8a5a00" d="M8 124V40L2 24l14 4 10-14 14 6L60-2l20 22 14-6 10 14 14-4-6 16v84Z"/><path fill="#ffc226" d="M12 124V42L8 30l10 3 10-13 13 6L60 4l19 22 13-6 10 13 10-3-4 12v82Z"/>
     <path fill="#5a1a8a" d="M24 124V54c0-18 14-28 36-28s36 10 36 28v70Z"/><path fill="#0003" d="M74 28c14 4 22 13 22 26v70H80V54c0-11-2-19-6-26Z"/>
     <path fill="none" stroke="#b87bff" stroke-width="1.5" opacity=".7" d="M30 44l30 34 30-34M30 78l30 34 30-34"/><circle cx="60" cy="15" r="5" fill="#f4472e"/><circle cx="60" cy="15" r="5" fill="none" stroke="#8a5a00" stroke-width="1.5"/><circle cx="28" cy="29" r="3.2" fill="#35c9ff"/><circle cx="92" cy="29" r="3.2" fill="#35c9ff"/>`,
+  // Nuvem fofa, com a lua e as estrelas atrás
+  'cadeira-nuvem': `
+    <circle cx="92" cy="22" r="17" fill="#ffe08a"/><circle cx="99" cy="17" r="14" fill="#fff3c4"/>
+    <path fill="#8fa6e8" d="M14 124C-2 112 0 88 14 82 6 62 22 44 38 48 40 26 78 22 84 46c18-4 32 14 24 34 14 8 14 32 0 44Z"/>
+    <path fill="#eef3ff" d="M18 124C4 112 6 92 20 86 12 68 26 52 41 55 44 34 74 30 81 52c16-3 28 12 20 31 12 8 12 30-1 41Z"/>
+    <path fill="#c7d5ff" d="M24 124c-8-6-10-16-6-24 6 12 22 14 30 6 8 12 28 12 34 0 8 8 20 4 24-6 2 10-2 18-8 24Z"/><path fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" d="M48 50c4-8 12-11 20-8M25 72c1-6 5-9 10-10"/>
+    <g fill="#ffe08a"><polygon points="${estrela(18, 26, 5, 8, 3.4)}"/><polygon points="${estrela(40, 12, 5, 5, 2.2)}"/></g>`,
 };
 
 // ---------- Montagem ----------

@@ -1,4 +1,5 @@
 // Tela de login. As funções exportadas também são usadas pela tela de cadastro.
+import { temConvite } from '../chegada.js';
 import { entrar } from '../contas.js';
 import { JOGOS, desenhoDoJogo } from '../desenhos.js';
 import { montarPagina } from '../layout.js';
@@ -7,7 +8,7 @@ import { achar, mostrarErros } from '../util.js';
 /** Página para onde ir depois de entrar. Só aceita páginas do próprio site. */
 function destino() {
   const voltar = new URLSearchParams(location.search).get('voltar');
-  const permitidas = [...JOGOS.map((jogo) => jogo.id), 'carteira', 'loja', 'passe', 'conquistas', 'ranking', 'banco', 'online', 'boteco'];
+  const permitidas = [...JOGOS.map((jogo) => jogo.id), 'carteira', 'loja', 'passe', 'conquistas', 'ranking', 'banco', 'online', 'amigos', 'boteco'];
   return permitidas.includes(voltar) ? `${voltar}.html` : 'index.html';
 }
 
@@ -60,7 +61,8 @@ export async function prepararFormulario({ jogoDaCarta, textoEnviando, enviar })
 
 if (document.body.dataset.pagina === 'entrar') {
   const veioDeUmJogo = new URLSearchParams(location.search).has('voltar');
-  if (veioDeUmJogo) achar('#apoio').textContent = 'Entre para usar suas fichas e guardar o histórico.';
+  if (temConvite()) achar('#apoio').textContent = 'Um amigo te chamou. Entre para aceitar o convite.';
+  else if (veioDeUmJogo) achar('#apoio').textContent = 'Entre para usar suas fichas e guardar o histórico.';
 
   prepararFormulario({
     jogoDaCarta: 'truco',

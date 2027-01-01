@@ -45,6 +45,10 @@
       </div>
 
       <section class="abertas-caixa">
+        <div id="amigos-jogando" hidden>
+          <h2>Amigos jogando agora</h2>
+          <ul class="abertas" id="mesas-dos-amigos"></ul>
+        </div>
         <h2>Mesas abertas</h2>
         <ul class="abertas" id="abertas"><li class="vazio">Procurando mesas…</li></ul>
         <form class="por-codigo" id="por-codigo">
@@ -87,7 +91,11 @@
       </section>
 
       <div class="palco-moldura">
-        <p class="recado" id="recado" role="status"></p>
+        <div class="recado-linha">
+          <p class="recado" id="recado" role="status"></p>
+          <button class="reagir" type="button" id="reagir" aria-expanded="false" aria-controls="reacoes" aria-label="Reagir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c5.5 0 9.5 3.4 9.5 8s-4 8-9.5 8c-1 0-2-.1-2.9-.4L4.5 21l.9-4C3.6 15.6 2.5 13.5 2.5 11c0-4.6 4-8 9.5-8Z"/><path class="riso" d="M8.5 9v1M15.5 9v1M8 13c2 2.6 6 2.6 8 0"/></svg></button>
+          <div class="reacoes" id="reacoes" role="group" aria-label="Reações" hidden></div>
+        </div>
         <section id="palco" aria-label="Mesa"></section>
       </div>
     </div>

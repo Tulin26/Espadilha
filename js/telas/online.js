@@ -1,6 +1,6 @@
 // Mesas online: o saguão (lista e criação de mesas) e a moldura da mesa.
 // O desenho de cada jogo fica em online-jogos.js. As regras rodam no servidor (js/regras/mesa.js).
-import { carregarCarteira, denunciarFoto } from '../banco.js';
+import { carregarCarteira, denunciarFoto, lerAmigos, pedirAmizade, reagir } from '../banco.js';
 import { abrirConvite } from '../convite.js';
 import { entregar } from '../crupie.js';
 import { JOGOS } from '../desenhos.js';
@@ -10,6 +10,7 @@ import { montarPagina } from '../layout.js';
 import { lerMesasAbertas, lerMinhaMesa, lerRostos, pedirNaMesa } from '../mesas.js';
 import { OPCOES } from '../regras/mesa.js';
 import { patenteDoNivel } from '../regras/nivel.js';
+import { REACOES, mostrarReacao } from '../reacoes.js';
 import { rosto } from '../retratos.js';
 import { tocar } from '../som.js';
 import { achar, avisar, criar, emFichas, enquadrarMesa, esperar } from '../util.js';
@@ -17,6 +18,8 @@ import { desenharAcoes, desenharMinhasCartas, desenharPalco, guardarRostos, text
 
 const INTERVALO_DA_MESA = 1200; // de quanto em quanto tempo pergunta se algo mudou
 const INTERVALO_DO_SAGUAO = 4000;
+const INTERVALO_DOS_AMIGOS = 15000;
+const ENTRE_REACOES = 2200; // o banco ignora quem reage antes disso
 const CONVITE = 'espadilha:convite';
 const nomeDoJogo = Object.fromEntries(JOGOS.map((jogo) => [jogo.id, jogo.nome]));
 
@@ -25,6 +28,9 @@ let jogoEscolhido = Object.hasOwn(OPCOES, parametros.get('jogo') ?? '') ? parame
 
 let visao = null; // o que o servidor deixa esta pessoa ver; null quando está no saguão
 let niveis = {}; // nível da pessoa de cada lugar
+let amizades = {}; // por lugar: 'amigos', 'pedido' (eu pedi) ou 'recebido' (pediu para mim)
+let reacoesVistas = {}; // a hora da última reação de cada lugar que já apareceu
+let amigosLidosEm = 0;
 let sentados = ''; // quem estava na mesa da última vez que buscamos os rostos
 let codigo = null;
 let versao = null;
@@ -63,6 +69,10 @@ async function iniciar(usuario) {
   achar('#convidar').addEventListener('click', () => abrirConvite({ de: usuario.nome, jogo: visao.jogo, codigo }));
   achar('#chamar').addEventListener('click', () => abrirConvite({ de: usuario.nome }));
   window.addEventListener('ver-foto', abrirFoto);
+  achar('#reacoes').append(...REACOES.map(({ id, texto }) => criar('button', { type: 'button', texto, onclick: () => mandarReacao(id) })));
+  achar('#reagir').addEventListener('click', () => abrirReacoes(achar('#reacoes').hidden));
+  document.addEventListener('click', (evento) => { if (!evento.target.closest('.recado-linha')) abrirReacoes(false); });
+  document.addEventListener('keydown', (evento) => { if (evento.key === 'Escape') abrirReacoes(false); });
 
   desenharSaguao();
   setInterval(desenharTempo, 250);
@@ -78,7 +88,7 @@ async function iniciar(usuario) {
 /** Fica perguntando se há novidade enquanto a página estiver aberta. */
 async function acompanhar() {
   while (true) {
-    if (!visao) await listarMesas();
+    if (!visao) await Promise.all([listarMesas(), listarAmigos()]);
     await esperar(visao ? INTERVALO_DA_MESA : INTERVALO_DO_SAGUAO);
     await atualizar();
   }
@@ -138,7 +148,8 @@ async function andarSeVenceu() {
 
 function receber(resposta) {
   diferenca = resposta.agora - Date.now();
-  if (resposta.niveis) mostrarNiveis(resposta.niveis);
+  if (resposta.niveis) mostrarNiveis(resposta.niveis, resposta.amizades ?? {});
+  mostrarReacoes(resposta.reacoes ?? {});
   if (!resposta.visao || (versao !== null && resposta.versao < versao)) return;
   const faseAntes = visao?.fase;
   const eraMinhaVez = visao?.partida?.minhaVez;
@@ -194,10 +205,38 @@ function abrirFoto({ detail: { nome, lugar, visual } }) {
 }
 
 /** O nível vem do banco a cada pergunta, mesmo quando a mesa não mudou. */
-function mostrarNiveis(novos) {
-  if (JSON.stringify(novos) === JSON.stringify(niveis)) return;
+function mostrarNiveis(novos, novasAmizades) {
+  if (JSON.stringify([novos, novasAmizades]) === JSON.stringify([niveis, amizades])) return;
   niveis = novos;
+  amizades = novasAmizades;
   if (visao) desenharLugares();
+}
+
+// ---------- Reações ----------
+
+function abrirReacoes(abrir) {
+  achar('#reacoes').hidden = !abrir;
+  achar('#reagir').setAttribute('aria-expanded', String(abrir));
+}
+
+/** A minha aparece na hora. Os outros recebem na próxima pergunta deles ao banco. */
+function mandarReacao(id) {
+  abrirReacoes(false);
+  const botao = achar('#reagir');
+  if (botao.disabled || !visao) return;
+  botao.disabled = true;
+  setTimeout(() => { botao.disabled = false; }, ENTRE_REACOES);
+  mostrarReacao(achar('.palco-moldura'), euNaMesa().lugar, id, 'Você');
+  reagir(id).catch((erro) => avisar(erro.message));
+}
+
+function mostrarReacoes(novas) {
+  for (const [lugar, { id, em }] of Object.entries(novas)) {
+    if (reacoesVistas[lugar] === em) continue;
+    reacoesVistas[lugar] = em;
+    const pessoa = visao?.pessoas.find((p) => p.lugar === Number(lugar));
+    if (pessoa && !pessoa.eu) mostrarReacao(achar('.palco-moldura'), lugar, id, pessoa.nome);
+  }
 }
 
 function deixarMesa() {
@@ -206,6 +245,10 @@ function deixarMesa() {
   codigo = null;
   faltaFestejar = false;
   confirmarSaida = false;
+  amizades = {};
+  reacoesVistas = {};
+  amigosLidosEm = 0;
+  abrirReacoes(false);
   scrollTo(0, 0);
   carregarCarteira().catch(() => {});
   desenharSaguao();
@@ -247,6 +290,25 @@ async function listarMesas() {
     classe: 'vazio',
     texto: mesas ? `Nenhuma mesa de ${nomeDoJogo[jogo]} aberta agora. Crie uma e chame os amigos pelo código.` : 'Não foi possível buscar as mesas. Tentando de novo…',
   })]));
+}
+
+/** Amigos que estão em uma mesa aberta, com o botão para sentar junto. Sem eles, esta parte não aparece. */
+async function listarAmigos() {
+  if (Date.now() - amigosLidosEm < INTERVALO_DOS_AMIGOS) return;
+  amigosLidosEm = Date.now();
+  try {
+    const { lista } = await lerAmigos();
+    if (visao) return;
+    const jogando = lista.filter(({ mesa }) => mesa?.codigo);
+    achar('#amigos-jogando').hidden = jogando.length === 0;
+    achar('#mesas-dos-amigos').replaceChildren(...jogando.map(({ nome, visual, mesa }) => criar('li', {},
+      rosto(visual),
+      criar('span', { texto: `${nome} está no ${nomeDoJogo[mesa.jogo]}, ${mesa.pessoas} de ${mesa.lugares} lugares` }),
+      criar('button', { classe: 'botao', type: 'button', disabled: mesa.pessoas >= mesa.lugares, 'data-sempre-travado': mesa.pessoas >= mesa.lugares ? 'sim' : null,
+        texto: mesa.pessoas >= mesa.lugares ? 'Cheia' : 'Sentar', 'aria-label': `Sentar na mesa de ${nome}`, onclick: () => pedir({ acao: 'entrar', codigo: mesa.codigo }) }))));
+  } catch (erro) {
+    console.error(erro); // sem os amigos, o saguão funciona igual
+  }
 }
 
 function linhaDaMesa(mesa) {
@@ -317,11 +379,29 @@ function linhaDoLugar(lugar) {
   if (emDuplas) linha.append(criar('span', { classe: `dupla dupla-${lugar % 2}`, texto: `Dupla ${lugar % 2 + 1}` }));
   linha.append(criar('span', { classe: pessoa ? 'nome' : 'vazio', texto: pessoa ? `${pessoa.nome}${pessoa.eu ? ' (você)' : ''}` : visao.robos ? 'Livre ou robô' : 'Livre' }));
   if (pessoa && niveis[lugar]) achar('.nome', linha).append(criar('small', { texto: `Nível ${niveis[lugar]} · ${patenteDoNivel(niveis[lugar]).nome}` }));
+  if (pessoa && !pessoa.eu) linha.append(botaoDeAmizade(lugar, pessoa.nome));
   if (pessoa) linha.append(criar('span', { classe: pessoa.pronto ? 'ganhou' : 'vazio', texto: pessoa.pronto ? 'Pronto' : 'Olhando' }));
   else if (emDuplas && visao.fase === 'espera') {
     linha.append(criar('button', { classe: 'atalho', type: 'button', texto: 'Trocar', 'aria-label': `Trocar para o lugar ${lugar + 1}, da dupla ${lugar % 2 + 1}`, onclick: () => pedir({ acao: 'lugar', lugar }) }));
   }
   return linha;
+}
+
+/** Pede amizade a quem está na mesa, ou diz em que pé ela está. */
+function botaoDeAmizade(lugar, nome) {
+  const situacao = amizades[lugar];
+  if (situacao === 'amigos' || situacao === 'pedido') return criar('small', { classe: 'amizade', texto: situacao === 'amigos' ? 'Amigo' : 'Pedido enviado' });
+  return criar('button', { classe: 'atalho', type: 'button', texto: situacao === 'recebido' ? 'Aceitar amigo' : '+ Amigo', 'aria-label': situacao === 'recebido' ? `Aceitar a amizade de ${nome}` : `Pedir amizade para ${nome}`, onclick: async (evento) => {
+    evento.target.disabled = true;
+    try {
+      // A pessoa pode ter saído e outra sentado no lugar dela.
+      if (visao?.pessoas.find((p) => p.lugar === lugar)?.nome !== nome) throw new Error('Esta pessoa já saiu da mesa.');
+      amizades = { ...amizades, [lugar]: await pedirAmizade(lugar) };
+    } catch (erro) {
+      avisar(erro.message);
+    }
+    if (visao) desenharLugares();
+  } });
 }
 
 /** Recado principal, com a contagem do tempo. Roda várias vezes por segundo. */

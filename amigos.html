@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Amigos | Espadilha</title>
+  <meta name="description" content="Seus amigos no Espadilha: quem está no site, em que mesa está e o presente de quem chama gente nova.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0d0f30">
+  <link rel="icon" href="img/espadilha.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/app/icone-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Shrikhand&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/itens.css">
+  <link rel="stylesheet" href="css/festa.css">
+  <link rel="stylesheet" href="css/amigos.css">
+</head>
+<body data-pagina="amigos">
+  <main id="conteudo" class="amigos">
+    <header>
+      <h1>Amigos</h1>
+      <p id="apoio">Buscando seus amigos…</p>
+    </header>
+    <section class="amigos-pedidos" id="pedidos" hidden><h2>Querem ser seus amigos</h2><ul></ul></section>
+    <section class="amigos-presente" id="presente" hidden>
+      <div id="presente-item"></div>
+      <div>
+        <h2>Presente para os dois</h2>
+        <p id="presente-texto"></p>
+        <ul id="convidados"></ul>
+        <div class="amigos-botoes">
+          <button class="botao" type="button" id="pegar" hidden></button>
+          <button class="botao" type="button" id="chamar">Chamar amigos</button>
+        </div>
+        <p class="amigos-regra" id="presente-regra"></p>
+      </div>
+    </section>
+    <section id="lista" hidden><h2>Sua lista</h2><ul></ul></section>
+    <section class="amigos-codigo" id="codigos" hidden>
+      <div><h2>Seu código</h2><p>Quem digitar este código vira seu amigo na hora.</p><button class="meu-codigo" type="button" id="meu-codigo"></button></div>
+      <form id="adicionar">
+        <h2>Adicionar amigo</h2>
+        <label for="codigo">Código do seu amigo</label>
+        <div><input id="codigo" name="codigo" maxlength="8" minlength="8" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="A1B2C3D4"><button class="botao botao-claro" type="submit">Adicionar</button></div>
+        <p class="erro" id="erro" role="alert"></p>
+      </form>
+      <p class="amigos-regra">Seus amigos veem seu primeiro nome, seu nível, seu retrato, se você está no site e em que mesa online está. Sua foto continua só nas mesas, se você deixar. Tirar alguém da lista vale para os dois, e a pessoa não é avisada.</p>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+  <script type="module" src="js/telas/amigos.js"></script>
+</body>
+</html>

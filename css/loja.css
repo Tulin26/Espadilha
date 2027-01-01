@@ -4,6 +4,18 @@
 .loja header p { max-width: 62ch; color: var(--texto-suave); }
 .loja-prateleiras { display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px; }
 #recado:not(:empty) { margin-top: 12px; color: var(--gema); font-weight: 700; }
+/* ---------- Vitrine do dia ---------- */
+.vitrine-do-dia { padding: clamp(14px, 2.4vw, 24px); border-radius: 20px; background: radial-gradient(70% 130% at 85% 0, #35c9ff40, #0000), var(--estampa), linear-gradient(110deg, #2a1a7a, #57208c); box-shadow: inset 0 0 0 2px #b9a8ff4d, 0 10px 24px #0005; }
+.vitrine-do-dia[hidden] { display: none; }
+.vitrine-do-dia h2 { margin-bottom: 4px; }
+.vitrine-do-dia b { color: var(--gema); white-space: nowrap; }
+.itens-do-dia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+.itens-do-dia .item { background: #0d0f308c; }
+.itens-do-dia .item-preco b { color: inherit; }
+.item-preco s { margin-left: 8px; opacity: .75; }
+.item-preco small { display: block; font-size: inherit; line-height: 1.3; }
+.item.raro { box-shadow: 0 0 0 3px var(--gema), 0 0 26px #ffc22640; }
+.item.raro .selo { background: linear-gradient(100deg, #ffe07a, #f7a80d); }
 /* ---------- Seu lugar na mesa ---------- */
 .seu-lugar { display: grid; grid-template-columns: 190px minmax(0, 1fr) 210px; align-items: center; gap: 18px 28px; padding: clamp(16px, 2.6vw, 26px); border-radius: 20px; background: radial-gradient(60% 120% at 12% 30%, #ffb35c4d, #0000), var(--estampa), linear-gradient(110deg, #641a49, #2a0c26); box-shadow: inset 0 0 0 2px #ffd98a40, 0 10px 24px #0005; scroll-margin-top: 80px; }
 .vitrine { --cad: 150px; --cadeira: #9c2a1c; --madeira: #5e3014; display: grid; justify-items: center; padding-top: 14px; isolation: isolate; }
@@ -70,6 +82,12 @@
 .compra .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 @media (max-width: 560px) {
+  .itens-do-dia { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  /* O raro ocupa a linha inteira, deitado. */
+  .itens-do-dia .raro { grid-column: 1 / -1; grid-template: 'amostra nome' auto 'amostra preco' 1fr 'amostra botao' auto / 132px minmax(0, 1fr); column-gap: 10px; }
+  .itens-do-dia .raro .amostra { grid-area: amostra; }
+  .itens-do-dia .raro .item-preco { grid-area: preco; }
+  .itens-do-dia .raro .botao { grid-area: botao; }
   .prateleira { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .item { grid-template-rows: 128px auto auto 1fr; padding: 7px 7px 10px; }
   .item > :not(.amostra, .selo) { margin-inline: 3px; }

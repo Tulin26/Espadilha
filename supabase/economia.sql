@@ -115,12 +115,14 @@ insert into public.espadilha_conquistas (id, ordem, grupo, nome, texto, chave, m
   ('truqueiro',  15, 'jogos',  'Truqueiro',           'Ganhe 5 partidas de Truco',               'vitorias-truco',      5,   80,  60),
   ('girador',    27, 'jogos',  'Três iguais',         'Ganhe 10 giros no Caça-níquel',           'vitorias-niquel',     10,  40,  30),
   ('croupier',   28, 'jogos',  'Bola na casa',        'Ganhe 10 giros na Roleta',                'vitorias-roleta',     10,  40,  30),
+  ('bolinha',    35, 'jogos',  'Bolinha de ouro',     'Saia no lucro em 15 bolinhas do Plinko',  'vitorias-plinko',     15,  40,  30),
   ('zapeiro',    16, 'jogos',  'Dono do zap',         'Ganhe 25 partidas de Truco',              'vitorias-truco',      25,  250, 250),
   ('bate-pedra', 30, 'jogos',  'Bate-pedra',          'Ganhe 5 partidas de Dominó',              'vitorias-domino',     5,   70,  50),
   ('bingou',     31, 'jogos',  'Bingou!',             'Saia no lucro em 5 rodadas de Bingo',     'vitorias-bingo',      5,   50,  40),
   ('mesa-cheia', 17, 'online', 'Mesa de amigos',      'Termine uma rodada em uma mesa online',   'rodadas-online',      1,   40,  30),
   ('rei-online', 18, 'online', 'Ninguém me segura',   'Ganhe 15 rodadas em mesas online',        'vitorias-online',     15,  200, 200),
   ('bom-de-copo', 34, 'online', 'Amigo do peito',     'Deixe 5 brindes em botecos de amigos',    'brindes',             5,   60,  40),
+  ('chama-o-povo', 36, 'online', 'Chama o povo',      'Traga 3 amigos novos com o seu link',     'convites',            3,   150, 150),
   ('cambio',     19, 'banco',  'Conta aberta',        'Troque fichas por contos',                'trocas',              1,   20,  10),
   ('cofre',      20, 'banco',  'Pé-de-meia',          'Tenha 300 contos no cofre',               'guardado',            300, 60,  40),
   ('cofre-cheio',21, 'banco',  'Cofre cheio',         'Tenha 5.000 contos no cofre',             'guardado',            5000, 250, 400),
@@ -174,6 +176,7 @@ insert into public.espadilha_missoes (id, grupo, ordem, texto, chave, meta, xp, 
   ('jogo-roleta',  'jogo',  6, 'Ganhe 3 giros na Roleta',               'vitorias-roleta',     3,  20, 25, 'roleta.html'),
   ('jogo-niquel',  'jogo',  7, 'Gire o Caça-níquel 10 vezes',           'rodadas-niquel',      10, 20, 20, 'niquel.html'),
   ('jogo-truco',   'jogo',  8, 'Ganhe 1 partida de Truco',              'vitorias-truco',      1,  30, 40, 'truco.html'),
+  ('jogo-plinko',  'jogo',  9, 'Solte 10 bolinhas no Plinko',           'rodadas-plinko',      10, 20, 20, 'plinko.html'),
   ('banco-cofre',  'banco', 0, 'Guarde 10 contos ou mais no cofre',     'depositos',           1,  15, 20, 'banco.html#cofre'),
   ('banco-online', 'banco', 1, 'Termine 1 rodada em uma mesa online',   'rodadas-online',      1,  25, 30, 'online.html'),
   ('banco-acao',   'banco', 2, 'Compre ações de qualquer empresa',      'compras-de-acoes',    1,  15, 20, 'banco.html#acoes'),
@@ -193,6 +196,8 @@ create table public.espadilha_missoes_pegas (
 alter table public.espadilha_itens
   add column moeda     text not null default 'fichas' check (moeda in ('fichas', 'contos')),
   add column conquista text references public.espadilha_conquistas(id), -- ganha o item quem pegar esta conquista
+  add column raro      boolean not null default false, -- só se compra no dia em que aparece na vitrine
+  add column convite   boolean not null default false, -- presente de quem chama um amigo e do amigo (amigos.sql)
   drop constraint espadilha_itens_tipo_check,
   drop constraint espadilha_itens_check,
   add constraint espadilha_itens_tipo_check check (tipo in ('verso', 'mesa', 'aviao', 'retrato', 'moldura', 'cadeira', 'cabeca', 'rosto', 'pescoco')),
@@ -200,7 +205,7 @@ alter table public.espadilha_itens
   -- Os contos não precisam dessa regra, porque a recarga não vira conto.
   add constraint espadilha_itens_check check (
     preco = 0 or preco > 1000 or (moeda = 'contos' and preco > 0)
-    or (preco is null and (dia is not null or etapa is not null or nivel is not null or conquista is not null))
+    or (preco is null and (dia is not null or etapa is not null or nivel is not null or conquista is not null or convite))
   );
 
 insert into public.espadilha_itens (id, tipo, nome, preco, moeda, conquista) values
@@ -243,6 +248,19 @@ insert into public.espadilha_itens (id, tipo, nome, preco, moeda, conquista) val
   ('pescoco-cachecol',   'pescoco', 'Cachecol',            90,   'contos', null),
   ('pescoco-flores',     'pescoco', 'Colar de flores',     120,  'contos', null),
   ('pescoco-corrente',   'pescoco', 'Corrente de ouro',    400,  'contos', null);
+
+-- Itens raros: um por dia, só na vitrine.
+insert into public.espadilha_itens (id, tipo, nome, preco, moeda, raro) values
+  ('retrato-capivara',   'retrato', 'Capivara',            1200, 'contos', true),
+  ('retrato-tucano',     'retrato', 'Tucano',              1000, 'contos', true),
+  ('moldura-diamante',   'moldura', 'Diamantes',           2200, 'contos', true),
+  ('moldura-arcoiris',   'moldura', 'Arco-íris',           900,  'contos', true),
+  ('cadeira-nuvem',      'cadeira', 'Nuvem',               1400, 'contos', true),
+  ('cabeca-rei',         'cabeca',  'Coroa de rei',        1600, 'contos', true),
+  ('rosto-coracao',      'rosto',   'Óculos de coração',   600,  'contos', true),
+  ('pescoco-medalha',    'pescoco', 'Medalha de ouro',     700,  'contos', true);
+insert into public.espadilha_itens (id, tipo, nome, moeda, convite) values
+  ('moldura-amizade',    'moldura', 'Bons amigos',         'contos', true);
 
 -- ---------- Foto da pessoa ----------
 -- Só entra aqui a foto que a pessoa escolheu mostrar na mesa. A que é só para ela nunca sai do aparelho.
@@ -500,16 +518,34 @@ begin
 end $$;
 
 -- ---------- Loja ----------
--- Todos os itens, dizendo quais a pessoa já tem.
+-- A vitrine de um dia: um item raro, pelo preço cheio, e dois da loja com 30% de desconto. É igual para todo mundo.
+-- A ordem é embaralhada pelo id e anda um pouco por dia, então nada se repete antes de passarem todos.
+create function public.espadilha_vitrine(p_dia date) returns table (item text, preco numeric)
+language sql stable set search_path = ''
+as $$
+  select x.id, case when x.raro then x.preco else round(x.preco * 0.7) end
+  from (
+    select i.id, i.raro, i.preco, row_number() over (partition by i.raro order by md5(i.id) collate "C") - 1 as posicao, count(*) over (partition by i.raro) as total
+    from public.espadilha_itens i where i.preco > 0
+  ) x
+  cross join lateral (select p_dia - date '2026-01-01' as n) d
+  where case when x.raro then x.posicao = d.n % x.total else x.posicao in (d.n * 2 % x.total, (d.n * 2 + 1) % x.total) end;
+$$;
+
+-- Todos os itens, dizendo quais a pessoa já tem. "hoje" é o preço de quem está na vitrine, e "volta_em", em quantos dias o item raro aparece de novo.
 create or replace function public.espadilha_loja() returns jsonb
 language sql stable security definer set search_path = ''
 as $$
   select jsonb_agg(jsonb_build_object(
     'id', i.id, 'tipo', i.tipo, 'nome', i.nome, 'preco', i.preco, 'moeda', i.moeda, 'dia', i.dia, 'etapa', i.etapa, 'nivel', i.nivel,
     'conquista', (select q.nome from public.espadilha_conquistas q where q.id = i.conquista),
+    'convite', i.convite, 'raro', i.raro, 'hoje', v.preco,
+    'acaba_em', case when v.item is not null then extract(epoch from ((public.espadilha_hoje() + 1)::timestamp at time zone 'America/Sao_Paulo') - now())::integer end,
+    'volta_em', case when i.raro then (select min(n) from generate_series(1, 30) n where exists (select 1 from public.espadilha_vitrine(public.espadilha_hoje() + n) f where f.item = i.id)) end,
     'tem', i.preco is not distinct from 0 or c.item is not null
   ) order by i.preco nulls last, i.dia, i.etapa, i.nivel, i.id)
   from public.espadilha_itens i
+  left join public.espadilha_vitrine(public.espadilha_hoje()) v on v.item = i.id
   left join public.espadilha_compras c on c.item = i.id and c.user_id = auth.uid();
 $$;
 
@@ -549,19 +585,26 @@ begin
 end $$;
 
 -- Compra com fichas ou contos e já põe em uso. Repetir o pedido não cobra de novo.
-create or replace function public.espadilha_comprar(p_item text) returns jsonb
+-- p_preco é o que a tela mostrou: se a vitrine trocou enquanto a pessoa pensava, a compra para e nada é cobrado.
+create function public.espadilha_comprar(p_item text, p_preco numeric default null) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
 declare
   eu uuid := auth.uid();
   perfil public.espadilha_perfis;
   escolhido public.espadilha_itens;
+  de_hoje numeric;
 begin
   select * into perfil from public.espadilha_perfis where user_id = eu for update;
   if perfil.user_id is null then raise exception 'Entre na sua conta para jogar.'; end if;
   select * into escolhido from public.espadilha_itens where id = p_item;
 
   if escolhido.preco > 0 and not exists (select 1 from public.espadilha_compras where user_id = eu and item = p_item) then
+    select v.preco into de_hoje from public.espadilha_vitrine(public.espadilha_hoje()) v where v.item = p_item;
+    if escolhido.raro and de_hoje is null then raise exception 'Este item é raro e só se compra no dia em que aparece na vitrine.'; end if;
+    escolhido.preco := coalesce(de_hoje, escolhido.preco);
+    if p_preco < escolhido.preco then raise exception 'A vitrine acabou de trocar, e o preço deste item mudou. Nada foi cobrado.'; end if;
+
     if escolhido.moeda = 'contos' then
       if escolhido.preco > perfil.dinheiro then raise exception 'Você não tem contos suficientes na mão para este item.'; end if;
       update public.espadilha_perfis set dinheiro = dinheiro - escolhido.preco where user_id = eu;
@@ -1067,7 +1110,7 @@ end $$;
 
 -- ---------- Quem pode chamar ----------
 revoke execute on function public.espadilha_contar(uuid, text, numeric), public.espadilha_recorde(uuid, text, numeric),
-  public.espadilha_contar_aposta(), public.espadilha_contar_dias(), public.espadilha_progresso(uuid), public.espadilha_conquistas_prontas(uuid),
+  public.espadilha_contar_aposta(), public.espadilha_contar_dias(), public.espadilha_vitrine(date), public.espadilha_progresso(uuid), public.espadilha_conquistas_prontas(uuid),
   public.espadilha_anotar(uuid, uuid, text, numeric), public.espadilha_rendimento(numeric, numeric, numeric, numeric), public.espadilha_pregao(),
   public.espadilha_limite_do_cofre(integer), public.espadilha_custo_do_cofre(integer), public.espadilha_rendido_ate(public.espadilha_perfis, timestamptz),
   public.espadilha_missoes_de(date), public.espadilha_andamento(uuid), public.espadilha_missoes_prontas(uuid),
@@ -1075,13 +1118,13 @@ revoke execute on function public.espadilha_contar(uuid, text, numeric), public.
   public.espadilha_dividendo(numeric, numeric), public.espadilha_dividendos(uuid, timestamptz),
   public.espadilha_mover_precos(), public.espadilha_abrir_banco(), public.espadilha_ja_feito(uuid), public.espadilha_ver_banco()
   from public, anon, authenticated;
-revoke execute on function public.espadilha_loja(), public.espadilha_usar(text), public.espadilha_comprar(text), public.espadilha_rostos(),
+revoke execute on function public.espadilha_loja(), public.espadilha_usar(text), public.espadilha_comprar(text, numeric), public.espadilha_rostos(),
   public.espadilha_tirar(text), public.espadilha_minha_foto(), public.espadilha_mostrar_foto(text), public.espadilha_denunciar_foto(integer),
   public.espadilha_missoes_do_dia(), public.espadilha_pegar_missao(text), public.espadilha_ampliar_cofre(uuid),
   public.espadilha_conquistas(), public.espadilha_pegar_conquista(text), public.espadilha_banco(), public.espadilha_trocar(uuid, integer),
   public.espadilha_guardar(uuid, numeric), public.espadilha_negociar(uuid, text, integer), public.espadilha_palpitar(uuid, text, text, numeric)
   from public, anon;
-grant execute on function public.espadilha_loja(), public.espadilha_usar(text), public.espadilha_comprar(text), public.espadilha_rostos(),
+grant execute on function public.espadilha_loja(), public.espadilha_usar(text), public.espadilha_comprar(text, numeric), public.espadilha_rostos(),
   public.espadilha_tirar(text), public.espadilha_minha_foto(), public.espadilha_mostrar_foto(text), public.espadilha_denunciar_foto(integer),
   public.espadilha_missoes_do_dia(), public.espadilha_pegar_missao(text), public.espadilha_ampliar_cofre(uuid),
   public.espadilha_conquistas(), public.espadilha_pegar_conquista(text), public.espadilha_banco(), public.espadilha_trocar(uuid, integer),

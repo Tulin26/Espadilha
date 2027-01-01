@@ -12,6 +12,7 @@ export const JOGOS = [
   { id: 'aviaozinho', nome: 'Aviãozinho', letra: 'A', frase: 'O multiplicador sobe com o avião. Retire antes que ele suma.' },
   { id: 'niquel', nome: 'Caça-níquel', letra: 'C', frase: 'Três figuras iguais na linha pagam na hora. O zap completa qualquer uma.' },
   { id: 'roleta', nome: 'Roleta', letra: 'R', frase: 'Ponha as fichas em um número, em uma cor ou em vários lugares, e gire.' },
+  { id: 'plinko', nome: 'Plinko', letra: 'L', frase: 'Solte a bolinha e veja em que casa ela cai. As pontas pagam até 150 vezes.' },
   { id: 'blackjack', nome: 'Blackjack', letra: 'B', frase: 'Chegue mais perto de 21 do que a banca. Sozinho ou em mesa online.' },
   { id: 'poker', nome: 'Poker', letra: 'P', frase: "Texas Hold'em contra o computador ou online, com até seis na mesa." },
   { id: 'truco', nome: 'Truco', letra: 'T', frase: 'Truco paulista até 12, um contra um ou em duplas nas mesas online.' },
@@ -224,6 +225,11 @@ const DESENHO_DO_JOGO = {
     <circle cx="100" cy="100" r="35" fill="#6d3415" stroke="var(--gema)" stroke-width="5"/>
     <path transform="translate(80 79) scale(.4)" fill="var(--gema)" d="${CAMINHO_DO_NAIPE.espadas}"/>
     <circle cx="126" cy="50" r="9" fill="var(--creme)"/>`,
+  plinko: `
+    ${[3, 4, 5, 6].flatMap((quantos, l) => Array.from({ length: quantos }, (_, i) => `<circle cx="${100 + (i - (quantos - 1) / 2) * 32}" cy="${56 + l * 29}" r="7" fill="var(--noite)"/>`)).join('')}
+    ${['var(--tomate)', 'var(--gema)', 'var(--creme)', 'var(--gema)', 'var(--tomate)'].map((cor, i) => `<rect x="${22 + i * 32}" y="160" width="28" height="26" rx="7" fill="${cor}"/>`).join('')}
+    <path d="M100 16v12M104 40l10 14M118 70l-2 12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+    <circle cx="126" cy="101" r="17" fill="#b3230f"/><circle cx="126" cy="98" r="17" fill="var(--tomate)"/><circle cx="120" cy="92" r="5" fill="#ffd0c7"/>`,
   blackjack: `
     ${cartaPequena(74, 104, -13, 'A', 'espadas', 'var(--noite)')}
     ${cartaPequena(122, 100, 11, 'J', 'copas', 'var(--tomate)')}

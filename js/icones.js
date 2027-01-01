@@ -27,6 +27,11 @@ const DESENHOS = {
     <circle cx="24" cy="24" r="21" fill="#8a4a1f"/><circle cx="24" cy="24" r="18" fill="var(--creme)"/>
     ${[0, 60, 120, 180, 240, 300].map((graus) => `<path transform="rotate(${graus} 24 24)" fill="${graus % 120 ? '#1b1e54' : 'var(--tomate)'}" d="M24 24 15 8.4a18 18 0 0 1 18 0Z"/>`).join('')}
     <circle cx="24" cy="24" r="8" fill="var(--gema)"/><circle cx="31" cy="12" r="3.6" fill="#fff" stroke="#1b1e54" stroke-width="1.5"/>`,
+  // Pinos, com a bolinha caindo
+  plinko: `
+    ${[[24, 9], [15, 20], [33, 20], [6, 31], [24, 31], [42, 31]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.6" fill="var(--creme)"/>`).join('')}
+    <rect x="2" y="39" width="13" height="7" rx="3" fill="var(--tomate)"/><rect x="17.5" y="39" width="13" height="7" rx="3" fill="var(--gema)"/><rect x="33" y="39" width="13" height="7" rx="3" fill="var(--tomate)"/>
+    <circle cx="33" cy="9" r="7" fill="#4fd0e0"/><circle cx="30.5" cy="6.5" r="2" fill="#fff"/>`,
   // Duas cartas, com o 21
   blackjack: `
     <rect x="6" y="8" width="24" height="33" rx="4" transform="rotate(-14 18 24)" fill="var(--menta)"/>
@@ -63,6 +68,11 @@ const DESENHOS = {
     <path fill="#8fb8ff" d="M22 38c0-9 4-14 11-14s12 5 12 14Z"/>
     <circle cx="17" cy="18" r="8.5" fill="var(--creme)" stroke="var(--noite)" stroke-width="2"/>
     <path fill="var(--creme)" stroke="var(--noite)" stroke-width="2" d="M2 43c0-10 6-15 15-15s15 5 15 15Z"/>`,
+  // Dois rostos sorrindo e um coração
+  amigos: `
+    <circle cx="33" cy="31" r="13" fill="var(--menta)"/><circle cx="16" cy="31" r="14.5" fill="var(--gema)" stroke="var(--noite)" stroke-width="2.5"/>
+    <path fill="none" stroke="var(--noite)" stroke-width="2.6" stroke-linecap="round" d="M12 27v3M20 27v3M10.5 35c3 3.8 8 3.8 11 0M35.5 27v3M33 35.5c2.5 1.5 5 1 7-1"/>
+    <path transform="translate(18 2) scale(.15)" fill="var(--tomate)" d="${CAMINHO_DO_NAIPE.copas}"/>`,
   // Carteira com uma nota aparecendo
   carteira: `
     <rect x="9" y="7" width="28" height="18" rx="3" transform="rotate(-6 23 16)" fill="var(--menta)"/>

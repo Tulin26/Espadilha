@@ -1,4 +1,4 @@
-// Banco de fichas: conversa com as funções do Supabase que estão em supabase/ (banco.sql, loja.sql, passe.sql, economia.sql, ranking.sql, boteco.sql e carteira.sql).
+// Banco de fichas: conversa com as funções do Supabase que estão em supabase/ (banco.sql, loja.sql, passe.sql, economia.sql, ranking.sql, boteco.sql, amigos.sql e carteira.sql).
 //
 // Quem decide o saldo é sempre o banco. A página guarda uma cópia da carteira para desenhar a tela.
 import { abrirAposta, aumentarAposta, criarCarteira, encerrarAposta } from './regras/carteira.js';
@@ -61,7 +61,8 @@ export const pegarPresente = () => naFila(async () => guardar(await chamar('espa
 
 /** Itens da loja, com os que a pessoa já tem marcados. */
 export const lerLoja = () => chamar('espadilha_loja');
-export const comprarItem = (id) => naFila(async () => guardar(await chamar('espadilha_comprar', { p_item: id })));
+/** O preço é o que está na tela: se a vitrine do dia trocou nesse meio-tempo, o banco recusa em vez de cobrar mais. */
+export const comprarItem = (id, preco) => naFila(async () => guardar(await chamar('espadilha_comprar', { p_item: id, p_preco: preco })));
 export const usarItem = (id) => naFila(async () => guardar(await chamar('espadilha_usar', { p_item: id })));
 /** Tira o acessório de um lugar do corpo: 'cabeca', 'rosto' ou 'pescoco'. */
 export const tirarAcessorio = (tipo) => naFila(async () => guardar(await chamar('espadilha_tirar', { p_tipo: tipo })));
@@ -106,6 +107,20 @@ const noBoteco = (funcao, dados) => naFila(async () => {
   carregarCarteira().catch(() => {}); // mudam os contos e talvez uma conquista
   return boteco;
 });
+
+// ---------- Amigos ----------
+/** Amigos, pedidos, o código da pessoa e os presentes de convite. */
+export const lerAmigos = () => chamar('espadilha_amigos');
+/** De quem é o código de um convite. Com "aceitar", vira amigo e, se a conta é nova, começa a valer o presente. */
+export const abrirConviteDe = (codigo, aceitar = false) => chamar('espadilha_convite', { p_codigo: codigo, p_aceitar: aceitar });
+/** Aceita um pedido. Com false, recusa o pedido ou desfaz a amizade. */
+export const responderAmigo = (codigo, aceitar) => chamar('espadilha_responder_amigo', { p_codigo: codigo, p_aceitar: aceitar });
+/** Pede amizade para quem está em um lugar da mesa online. Devolve 'pedido' ou 'amigos'. */
+export const pedirAmizade = (lugar) => chamar('espadilha_pedir_amizade', { p_lugar: lugar });
+/** Entrega os presentes de convite que estão prontos. O banco não entrega o mesmo duas vezes. */
+export const pegarConvites = () => naFila(async () => guardar(await chamar('espadilha_pegar_convites')));
+/** Mostra uma reação (js/reacoes.js) para quem está na mesma mesa online. */
+export const reagir = (reacao) => chamar('espadilha_reagir', { p_reacao: reacao });
 
 // ---------- Banco: câmbio, cofre e mercado ----------
 // Toda resposta traz o banco inteiro: contos, cofre, ações, palpites e extrato.

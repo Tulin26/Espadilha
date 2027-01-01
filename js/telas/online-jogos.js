@@ -215,7 +215,7 @@ function palcoDoTruco(visao, p) {
     criar('div', { classe: `mesa-truco de-${total}` }, ...p.participantes.map((_, i) => naMesa(i)), vira),
     criar('div', { classe: 'vazas', role: 'img', 'aria-label': `${p.vazas.length} vazas jogadas` }, ...[0, 1, 2].map((i) => criar('i', { classe: classeDaVaza(p.vazas[i]?.vencedor) }))),
     p.eu !== -1 && criar('div', { classe: juntar('minhas', naVez(visao, p, p.eu) && 'na-vez') }, sinal(p, p.eu), fala(p, p.eu),
-      criar('div', { classe: 'mao', id: 'minhas-cartas' }), encosto('Você', { eu: true }, nomeDe(p, p.eu))),
+      criar('div', { classe: 'mao', id: 'minhas-cartas' }), encosto('Você', quemEsta(visao, p.eu), nomeDe(p, p.eu))),
   ].filter(Boolean);
 }
 
@@ -248,7 +248,7 @@ function palcoDoDomino(visao, p) {
     fileira(outros(p).reverse(), assento), // quem joga depois de mim fica à direita
     desenharLinha(p.linha, p.inicio, { limite: matchMedia('(max-width: 600px)').matches ? 7 : 13, nova }),
     p.eu !== -1 && criar('div', { classe: juntar('minhas', naVez(visao, p, p.eu) && 'na-vez', p.fim?.quem === p.eu && 'bateu') }, sinal(p, p.eu), fala(p, p.eu),
-      criar('div', { id: 'minhas-cartas' }), encosto('Você', { eu: true }, nomeDe(p, p.eu))),
+      criar('div', { id: 'minhas-cartas' }), encosto('Você', quemEsta(visao, p.eu), nomeDe(p, p.eu))),
   ].filter(Boolean);
 }
 

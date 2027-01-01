@@ -25,7 +25,7 @@
 /* ---------- Leque: cada jogo é uma carta na mão ---------- */
 .leque { --carta: clamp(120px, 14.8vw, 226px); position: relative; height: calc(var(--carta) * 2.05); }
 .leque a {
-  --giro: calc((var(--i) - 4) * 7deg);
+  --giro: calc((var(--i) - 4.5) * 6.4deg);
   position: absolute;
   left: 50%;
   bottom: 0;
@@ -92,7 +92,7 @@
 /* ---------- Grade dos jogos ---------- */
 .jogos { padding: 84px clamp(16px, 4vw, 56px) 72px; scroll-margin-top: 60px; }
 .jogos h2, .regras h2 { font-size: clamp(2.2rem, 4.6vw, 3.6rem); margin-bottom: 28px; }
-.grade { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; } /* nove jogos: três linhas de três */
+.grade { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; } /* dez jogos: dois grandes em cima e três, três e dois embaixo */
 .grade a {
   position: relative;
   display: flex;
@@ -115,6 +115,7 @@
 .grade a:hover .desenho { transform: rotate(-5deg) scale(1.07); }
 .grade .letra { position: absolute; top: 16px; left: 22px; font-size: 1.7rem; font-weight: 800; }
 
+@media (min-width: 1200px) { .grade a:is(:nth-child(-n + 2), :nth-last-child(-n + 2)) { grid-column: span 6; } }
 @media (max-width: 1199px) {
   .grade a { grid-column: span 6; min-height: 280px; }
   .grade a:last-child:nth-child(odd) { grid-column: 1 / -1; }
@@ -129,7 +130,7 @@
 @media (max-width: 960px) {
   .abertura { grid-template-columns: 1fr; gap: 34px; min-height: 0; padding: 36px 20px 92px; }
   .leque { --carta: clamp(116px, 33vw, 210px); height: calc(var(--carta) * 1.62); }
-  .leque a { --giro: calc((var(--i) - 4) * 6deg); }
+  .leque a { --giro: calc((var(--i) - 4.5) * 5.4deg); }
   .regras-lista { grid-template-columns: 1fr; gap: 24px; }
 }
 @media (max-width: 600px) {

@@ -1,6 +1,6 @@
 # Espadilha
 
-Simulador de cassino para estudo, com nove jogos: Mines, Aviãozinho, Caça-níquel, Roleta, Blackjack, Poker, Truco paulista, Dominó e Bingo. Os cinco últimos também têm mesas online, com outras pessoas e robôs.
+Simulador de cassino para estudo, com dez jogos: Mines, Aviãozinho, Caça-níquel, Roleta, Plinko, Blackjack, Poker, Truco paulista, Dominó e Bingo. Os cinco últimos também têm mesas online, com outras pessoas e robôs.
 
 **As fichas são fictícias.** Não existe depósito, saque, Pix, cartão nem prêmio. O site é só diversão, para maiores de 18 anos.
 
@@ -31,14 +31,15 @@ npm test
 1. Crie uma conta com e-mail e senha.
 2. Você recebe 1.000 fichas.
 3. Escolha um jogo, defina a aposta e jogue. Cada jogo tem um botão "Como jogar".
-4. Para jogar com amigos, abra Mesas online, crie uma mesa e toque em Convidar: o convite vai pelo WhatsApp com uma imagem e o código de quatro letras.
+4. Para jogar com amigos, abra Mesas online, crie uma mesa e toque em Convidar: o convite vai pelo WhatsApp com uma imagem e o código de quatro letras. Na mesa, o botão do balão manda reações, como "Truco!" e "Chora!".
 5. Na Carteira ficam o saldo, o histórico e a recarga grátis até 1.000 fichas.
-6. Volte todo dia para pegar o presente e monte seu lugar na mesa na Loja, com retratos, acessórios, molduras, cadeiras, versos de carta, toalhas e aviões.
+6. Volte todo dia para pegar o presente e monte seu lugar na mesa na Loja, com retratos, acessórios, molduras, cadeiras, versos de carta, toalhas e aviões. A vitrine do dia troca três itens à meia-noite.
 7. Cada rodada dá XP: ele sobe seu nível e avança o passe do mês, que entrega fichas e itens de graça.
 8. No Banco, troque fichas por contos (dinheiro de mentira), guarde no cofre, que rende por hora, e invista em ações inventadas.
 9. Faça as três Missões do dia e complete as Conquistas para ganhar XP, contos e itens.
 10. O XP da semana também vale no Ranking, que dá contos para os dez primeiros.
-11. O botão de alto-falante, em cada jogo e no rodapé, liga e desliga o som e a vibração.
+11. Em Amigos, veja quem está no site, sente na mesma mesa e chame gente nova: os dois ganham um presente.
+12. O botão de alto-falante, em cada jogo e no rodapé, liga e desliga o som e a vibração.
 
 ## Instalar no celular
 
@@ -71,7 +72,7 @@ flowchart LR
 O banco protege as fichas assim:
 
 - cada pessoa só enxerga a própria carteira (RLS, a regra de acesso por linha);
-- o site não grava direto nas tabelas, só chama as funções de `supabase/banco.sql`, `supabase/loja.sql`, `supabase/passe.sql`, `supabase/economia.sql`, `supabase/ranking.sql`, `supabase/boteco.sql` e `supabase/carteira.sql`;
+- o site não grava direto nas tabelas, só chama as funções de `supabase/banco.sql`, `supabase/loja.sql`, `supabase/passe.sql`, `supabase/economia.sql`, `supabase/ranking.sql`, `supabase/boteco.sql`, `supabase/amigos.sql` e `supabase/carteira.sql`;
 - as funções conferem o saldo, recusam prêmio maior do que o jogo poderia pagar e não cobram nem pagam duas vezes se a internet falhar e o pedido for repetido.
 
 **Limite conhecido:** nos jogos contra o computador, que rodam no navegador, quem entende de programação consegue inventar uma vitória dentro do prêmio máximo. Nas mesas online isso não acontece, porque o sorteio é no servidor. Aqui é aceitável porque as fichas não valem nada.
@@ -101,6 +102,8 @@ Cada pessoa tem 25 segundos para jogar. Quem perde a vez duas vezes seguidas sai
 
 Um robô só joga enquanto alguém está com a mesa aberta, porque são os navegadores que avisam o servidor de que o tempo passou. O servidor confere a hora antes de aceitar.
 
+**Reações:** são nove frases prontas, para ninguém escrever ofensa, e cada pessoa manda uma a cada 2 segundos. Elas não passam pela função da mesa: o navegador chama `espadilha_reagir`, e os outros recebem na próxima pergunta ao banco. O balão fica em `js/reacoes.js`, por cima da mesa, que é redesenhada a cada jogada. Para criar uma frase, acrescente nesse arquivo e em `supabase/amigos.sql`; um teste confere se as duas listas são iguais.
+
 ## Presente do dia e loja
 
 O presente vale 200 fichas no primeiro dia e sobe 200 a cada dia seguido: 400, 600, 800 e assim por diante. No dia 7 e no dia 30 vem também um item que não está à venda. Quem pula um dia volta ao dia 1.
@@ -115,7 +118,9 @@ Como funciona por dentro:
 - os desenhos dos versos e das toalhas são arquivos SVG em `img/itens/`, com o mesmo nome do item. As estampas dos aviões ficam em `js/desenhos.js`;
 - os retratos, as molduras e as cadeiras são desenhados em `js/retratos.js`, e os acessórios em `js/acessorios.js`.
 
-**Acessórios:** a pessoa pode usar um na cabeça, um no rosto e um no pescoço, sobre qualquer retrato, e trocar tudo em “Monte seu personagem”, no alto da loja. O boné e os óculos redondos são grátis. Todos são desenhados com as medidas de um rosto de pessoa, e a tabela `ENCAIXES` leva o desenho para o lugar certo no gato, na onça, no robô e no astronauta. Eles também valem na foto da pessoa.
+**Vitrine do dia:** são três itens, iguais para todos, que trocam à meia-noite de Brasília: um raro, pelo preço cheio, e dois da loja com 30% de desconto. Item raro só se compra no dia dele, e a loja diz em quantos dias volta. A lista sai de uma conta com a data (`espadilha_vitrine`), sem tarefa agendada, e nada se repete antes de passarem todos. A compra leva o preço que a tela mostrou: se a vitrine trocou nesse meio-tempo, o banco recusa em vez de cobrar mais. Para criar um raro, ponha `true` na coluna `raro`.
+
+**Acessórios:** a pessoa pode usar um na cabeça, um no rosto e um no pescoço, sobre qualquer retrato, e trocar tudo em “Monte seu personagem”, no alto da loja. O boné e os óculos redondos são grátis. Todos são desenhados com as medidas de um rosto de pessoa, e a tabela `ENCAIXES` leva o desenho para o lugar certo no gato, na onça, na capivara, no tucano, no robô e no astronauta. Eles também valem na foto da pessoa.
 
 Para criar um verso ou uma toalha, acrescente uma linha na tabela `espadilha_itens`, uma classe com o mesmo nome em `css/itens.css` e o desenho em `img/itens/`. Para um retrato, moldura, cadeira ou acessório, bastam a linha na tabela e o desenho no arquivo dele.
 
@@ -138,6 +143,15 @@ Cada pessoa tem um bar vazio e compra seis peças com os contos que estão na m�
 - **Visita:** quem tem conta abre o bar dos outros pelo link ou pelo código. O bar mostra só o primeiro nome do dono, que é o mesmo do ranking: quem esconde o nome lá aparece como "Jogador" aqui também.
 - **Brinde:** a visita pode deixar um por dia em cada bar. O dono ganha 5 contos, e só os dez primeiros brindes do dia pagam, para ninguém viver de contas falsas. Quem brinda não gasta nada.
 - **Por dentro:** preços, visitas e brindes ficam em `supabase/boteco.sql`. O desenho é um SVG só, montado em `js/boteco.js` conforme o nível de cada peça, e a mesma cena entra na imagem do convite. Para criar um nível, são precisos a linha na tabela `espadilha_pecas` e o desenho.
+
+## Amigos e presente do convite
+
+Cada pessoa tem um código de oito letras e números, o mesmo do boteco. Ele vai em todo link que ela manda (`?de=CODIGO`), e quem abre o link escolhe se aceita. Também dá para digitar o código ou tocar em "+ Amigo" ao lado do nome de alguém na mesa online; nesse caso, a pessoa precisa aceitar.
+
+- **O que um vê do outro:** primeiro nome, nível, retrato, se está no site e em que mesa online está. O botão para sentar junto só aparece em mesa que está na lista para todos.
+- **Sair da lista:** vale para os dois, e a pessoa não é avisada. Quem foi tirado não consegue se adicionar de novo; só quem tirou pode recomeçar.
+- **Presente:** quem cria a conta pelo link de um amigo e termina 5 rodadas ganha 50 contos e a moldura "Bons amigos", e quem chamou ganha o mesmo. Só vale para conta com menos de 3 dias, uma vez por conta, e cada pessoa ganha por até 10 convidados. O limite existe porque o cadastro não confirma o e-mail, e alguém poderia criar contas falsas.
+- **Por dentro:** tudo fica em `supabase/amigos.sql`. `js/chegada.js` guarda o código do link até a pessoa entrar e faz a pergunta.
 
 ## Banco e mercado
 
@@ -173,7 +187,7 @@ As missões ficam na tabela `espadilha_missoes`, no `supabase/economia.sql`, e p
 
 ## Conquistas
 
-São 34, em quatro grupos: salão, cada jogo, mesas online e banco. Elas dão XP e contos, e duas dão um item que não está à venda. Um gatilho do banco conta as rodadas e vitórias, então o progresso não depende da tela. Para criar uma, acrescente uma linha em `espadilha_conquistas`, no `supabase/economia.sql`.
+São 36, em quatro grupos: salão, cada jogo, mesas online e banco. Elas dão XP e contos, e duas dão um item que não está à venda. Um gatilho do banco conta as rodadas e vitórias, então o progresso não depende da tela. Para criar uma, acrescente uma linha em `espadilha_conquistas`, no `supabase/economia.sql`.
 
 ## Ranking da semana
 
@@ -189,7 +203,7 @@ Tudo é feito no banco, em `supabase/ranking.sql`: um gatilho soma o XP na tabel
 
 ## Nível e passe do mês
 
-Cada rodada terminada dá XP: 25 no Truco, 20 no Dominó, 10 no Poker, 8 no Bingo, 3 na Roleta e 1 no Caça-níquel, que são mais rápidos, e 5 nos outros jogos. Vale ganhar ou perder, com qualquer aposta, para ninguém precisar apostar alto para subir.
+Cada rodada terminada dá XP: 25 no Truco, 20 no Dominó, 10 no Poker, 8 no Bingo, 3 na Roleta e 1 no Caça-níquel e no Plinko, que são mais rápidos, e 5 nos outros jogos. Vale ganhar ou perder, com qualquer aposta, para ninguém precisar apostar alto para subir.
 
 - **Nível:** nunca zera. Cada nível pede 100 XP a mais que o anterior (100, 200, 300...). Aparece no topo e ao lado do nome nas mesas online. Cada nível novo dá 200 fichas vezes o número do nível (400 no 2, 600 no 3), e os níveis 5, 10, 15 e 20 dão também um item.
 - **Patente:** o nome do nível, tirado das manilhas do truco, da mais fraca para a mais forte: Pica-fumo (1), Espadilha (5), Copeta (10) e Zap (15). Fica em `js/regras/nivel.js`.
@@ -209,7 +223,7 @@ No fim de cada rodada, a tela do jogo chama `festejarRodada(apostado, recebido)`
 
 ```
 *.html              uma página para cada tela
-css/                base (tudo), inicio, jogos, loja, passe, banco, missoes, conquistas, ranking, boteco, festa (comemorações), itens (visual dos itens) e celular (jogos em tela pequena)
+css/                base (tudo), inicio, jogos, loja, passe, banco, missoes, conquistas, ranking, boteco, amigos, festa (comemorações), itens (visual dos itens) e celular (jogos em tela pequena)
 img/app/            ícones do aplicativo e a prévia do link
 img/itens/          desenhos dos versos de carta e das toalhas
 js/regras/          regras dos jogos, sem mexer na tela
@@ -228,8 +242,11 @@ js/telas/mercado.js ações: lista, gráfico, compra, venda e palpite
 js/telas/conquistas.js  conquistas e prêmios
 js/telas/ranking.js ranking da semana
 js/telas/boteco.js  o boteco da pessoa e a visita ao dos amigos
+js/telas/amigos.js  amigos, pedidos e presente do convite
 js/telas/sozinho.js mesa contra robôs no navegador, usada por dominó e bingo
 js/convite.js       convite com imagem
+js/chegada.js       quem chega pelo link de um amigo
+js/reacoes.js       frases e balões das mesas online
 js/mesas.js         conversa com as mesas online
 js/armazenamento.js lembranças do navegador (últimos voos, visual em uso e foto)
 js/layout.js        topo, menu e rodapé
@@ -253,6 +270,7 @@ supabase/passe.sql  XP, nível e passe do mês
 supabase/economia.sql  banco, mercado, missões, conquistas e itens em contos
 supabase/ranking.sql   ranking da semana
 supabase/boteco.sql    peças do boteco, visitas e brindes
+supabase/amigos.sql    amigos, reações e presente do convite
 supabase/atualiza.sql  a última mudança dos outros arquivos, para o banco que já está no ar
 supabase/carteira.sql  função que junta tudo que as páginas mostram
 supabase/functions/ funções do servidor: mesas e cadastro
@@ -282,13 +300,14 @@ Se você sair no meio de uma rodada, ela aparece como "Não terminou" e a aposta
 | Aviãozinho | O multiplicador sobe até o avião sumir. Dá para retirar na mão ou marcar uma retirada automática. |
 | Caça-níquel | Três colunas e cinco linhas: três deitadas e duas inclinadas. Três iguais pagam de 1 a 50 vezes a aposta, e o zap completa qualquer figura. |
 | Roleta | Números de 0 a 36, com um zero só. Número paga 36x, dúzia paga 3x, e cor, par ou ímpar e metade pagam 2x. |
+| Plinko | A bolinha bate em 12 fileiras de pinos e cai em uma de 13 casas. São três riscos: as pontas pagam 10, 25 ou 150 vezes, e o meio devolve de 0,5 a 0,2 da aposta. Dá para ter cinco bolinhas caindo ao mesmo tempo. |
 | Blackjack | 6 baralhos. A banca para em 17, e blackjack paga 3 para 2. Dá para pedir, parar e dobrar. |
 | Poker | Texas Hold'em contra três adversários do computador ou online, com blinds e potes paralelos. |
 | Truco paulista | Você contra o Seu Nonato, ou online em até duas duplas. Vai até 12 pontos, com truco, seis, nove, doze, mão de 11 e mão de ferro. A vitória paga 2x. |
 | Dominó | Você contra o Seu Nonato ou em dupla com um robô, e online. Sete pedras para cada um, até 5 pontos: batida simples ou jogo fechado vale 1, de carroça 2, lá e lô 3 e cruzada 4. De dois, quem não tem pedra compra do monte; de quatro, passa. A vitória paga 2x. |
 | Bingo | 75 bolas e de 1 a 3 cartelas. Todo o dinheiro das cartelas vira prêmio: 30% para a primeira linha, coluna ou diagonal (a quina) e 70% para a cartela cheia. Empate divide. |
 
-No Dominó e no Bingo, a casa não fica com nada. Em Mines, Aviãozinho, Caça-níquel e Roleta, o retorno médio é de cerca de 97%: a cada 100 fichas apostadas, voltam cerca de 97. Os 3% são a vantagem da casa, e é por isso que, jogando bastante, o jogador tende a perder.
+No Dominó e no Bingo, a casa não fica com nada. Em Mines, Aviãozinho, Caça-níquel, Roleta e Plinko, o retorno médio é de cerca de 97%: a cada 100 fichas apostadas, voltam cerca de 97. Os 3% são a vantagem da casa, e é por isso que, jogando bastante, o jogador tende a perder.
 
 Os sorteios usam `crypto.getRandomValues`, mais imprevisível que o `Math.random`.
 
@@ -304,7 +323,7 @@ Mesmo assim, este é um projeto de estudo: não use uma senha que você usa em o
 
 O código fica no GitHub, e cada `git push` na `main` atualiza o site na Vercel sozinho. O banco já está criado. Se você mudar algo em `js/regras/` que as mesas ou o cadastro usam, publique as funções de novo (passo 2), porque o servidor tem as próprias cópias. Para recriar em outro projeto do Supabase:
 
-1. rode os arquivos `banco.sql`, `mesas.sql`, `loja.sql`, `passe.sql`, `economia.sql`, `ranking.sql`, `boteco.sql` e `carteira.sql` da pasta `supabase/`, nesta ordem, no SQL Editor. O `atualiza.sql` é só para um banco que já existia antes da última mudança;
+1. rode os arquivos `banco.sql`, `mesas.sql`, `loja.sql`, `passe.sql`, `economia.sql`, `ranking.sql`, `boteco.sql`, `amigos.sql` e `carteira.sql` da pasta `supabase/`, nesta ordem, no SQL Editor. O `atualiza.sql` é só para um banco que já existia antes da última mudança;
 2. publique as funções com `npx supabase functions deploy --use-api --project-ref CODIGO_DO_PROJETO`;
 3. troque o endereço e a chave pública em `js/config.js`.
 

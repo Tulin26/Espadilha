@@ -2,20 +2,23 @@
 // A imagem é desenhada no próprio aparelho (canvas) e não passa por nenhum servidor nosso.
 import { JOGOS, LOGO, desenhoDoJogo } from './desenhos.js';
 import { ALTURA, LARGURA, desenharBoteco, linhasDoLetreiro } from './boteco.js';
+import { lerCarteira } from './banco.js';
 import { avisar, criar } from './util.js';
 
 const LADO = 1080; // tamanho da imagem, em pixels
-const COR_DO_JOGO = { mines: '#f4472e', aviaozinho: '#8fb8ff', niquel: '#d9a5f5', roleta: '#ff8a5c', blackjack: '#2cc295', poker: '#ff9dbb', truco: '#3145e6', domino: '#a6de7e', bingo: '#ffc226' };
+const COR_DO_JOGO = { mines: '#f4472e', aviaozinho: '#8fb8ff', niquel: '#d9a5f5', roleta: '#ff8a5c', plinko: '#4fd0e0', blackjack: '#2cc295', poker: '#ff9dbb', truco: '#3145e6', domino: '#a6de7e', bingo: '#ffc226' };
 
 /**
  * Abre a janela do convite. "de" é o nome de quem convida.
  * Com "jogo" e "codigo", o convite é para uma mesa online. Com "boteco", é para visitar o bar. Sem eles, é para conhecer o site.
+ * O link sempre leva o código de quem convida, para quem chega virar amigo (js/chegada.js).
  */
 export async function abrirConvite({ de, jogo = null, codigo = null, boteco = null }) {
   const nome = de.trim().split(/\s+/)[0].slice(0, 16);
   const nomeDoJogo = JOGOS.find(({ id }) => id === jogo)?.nome;
-  const endereco = `${location.origin}/${codigo ? `online.html?mesa=${codigo}` : boteco ? `boteco.html?bar=${boteco.codigo}` : ''}`;
-  const texto = `${codigo ? `${nome} te chamou para uma mesa de ${nomeDoJogo} no Espadilha. O código é ${codigo}.` : boteco ? `${nome} te chamou para conhecer o boteco que montou no Espadilha. Passe lá e deixe um brinde!` : `${nome} te chamou para jogar no Espadilha: poker, truco, dominó, bingo e mais.`} As fichas são de mentira, sem dinheiro real. Para maiores de 18.\n${endereco}`;
+  const meuCodigo = lerCarteira().codigo;
+  const endereco = `${location.origin}/${boteco ? `boteco.html?bar=${boteco.codigo}` : `${codigo ? `online.html?mesa=${codigo}` : '?'}${meuCodigo ? `${codigo ? '&' : ''}de=${meuCodigo}` : ''}`}`;
+  const texto = `${codigo ? `${nome} te chamou para uma mesa de ${nomeDoJogo} no Espadilha. O código é ${codigo}.` : boteco ? `${nome} te chamou para conhecer o boteco que montou no Espadilha. Passe lá e deixe um brinde!` : `${nome} te chamou para jogar no Espadilha: poker, truco, dominó, bingo e mais. Crie a conta pelo link e jogue 5 rodadas: vocês dois ganham um item de presente.`} As fichas são de mentira, sem dinheiro real. Para maiores de 18.\n${endereco}`;
 
   const imagem = criar('img', { classe: 'convite-imagem', width: LADO, height: LADO, alt: codigo ? `Convite de ${nome} para ${nomeDoJogo}, com o código ${codigo}` : boteco ? `Convite de ${nome} para visitar o boteco` : `Convite de ${nome} para o Espadilha` });
   const botoes = criar('div', { classe: 'convite-botoes' });

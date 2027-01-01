@@ -45,6 +45,16 @@ begin
     'niveis', ( -- nível de quem está em cada lugar (passe.sql)
       select jsonb_object_agg(p->>'lugar', public.espadilha_nivel(f.xp))
       from jsonb_array_elements(m.estado->'pessoas') p join public.espadilha_perfis f on f.user_id = (p->>'id')::uuid
+    ),
+    'reacoes', ( -- o que cada lugar acabou de dizer (amigos.sql). "em" diferencia duas reações iguais
+      select jsonb_object_agg(p->>'lugar', jsonb_build_object('id', r.reacao, 'em', floor(extract(epoch from r.em) * 1000)))
+      from jsonb_array_elements(m.estado->'pessoas') p join public.espadilha_reacoes r on r.user_id = (p->>'id')::uuid
+      where r.em > now() - interval '5 seconds'
+    ),
+    'amizades', ( -- quem da mesa já é amigo ou já recebeu o pedido: nos outros aparece o botão
+      select jsonb_object_agg(p->>'lugar', case when d.situacao = 'amigos' then 'amigos' when d.situacao = 'pedido' and d.por <> eu then 'recebido' else 'pedido' end)
+      from jsonb_array_elements(m.estado->'pessoas') p join public.espadilha_duplas_de(eu) d on d.outro = (p->>'id')::uuid
+      where d.situacao <> 'desfeita' or d.por <> eu
     )
   ) into resposta
   from public.espadilha_lugares l join public.espadilha_mesas m on m.id = l.mesa_id
